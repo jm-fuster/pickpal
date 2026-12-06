@@ -2951,6 +2951,16 @@ La página `Playground` y su separador `-----` se borraron del Figma antes de re
 
 **La frase de estado de la 07, corregida (6-dic-2026).** La cabecera decía «PickPal is live and in daily use by the people who tested it, in a private beta. No public metrics, and none claimed.», y ya no era cierto: la beta se abrió al público el 20 de septiembre, el uso cayó en julio y el caso del portfolio publica las cifras de la beta. Ahora dice «PickPal is live, with a waitlist since 20 September, when the private beta opened to the public. Usage dropped in July; I still use it with my family.» Ocupa las mismas dos líneas, así que la cabecera no se movió, y la frase antigua no aparecía en ninguna otra página. En la 04 quedan dos frases que vienen del caso antiguo y no están comprobadas («with a real birthday the following week» y «Among the ten were both extremes, the last-minute impulse gifter and the early planner»): se quedan hasta saber si son ciertas tal cual. Como el resto de la v1.2, llega a Community cuando se publique la librería.
 
+**La historia, alineada con el caso del portfolio (7-dic-2026).** El caso de PickPal del portfolio se reescribió con datos de producción, y la historia del archivo seguía contando la beta antigua. Se cambió todo lo que lo contradecía:
+
+- **La beta en cifras.** Portada, «Start here» y la 04 decían «10 beta users», «24–58», «2 weeks» y «~40 observations». Ninguna de esas cifras se puede comprobar, y la beta duró meses, no dos semanas. Ahora dicen lo mismo que el portfolio: 11 cuentas; de las 10 que no son de Jorge, 7 llegaron a generar ideas; 31 tandas en mayo y junio, y 25 fichas. Los recuadros de la 04 quedan en 11 · 7 · 31 · 25 · 4, y los de «Start here», en 11 · 7 · 4 · 6 · 7.
+- **La 04, sin lo que no se puede sostener.** Fuera «with a real birthday the following week», «Among the ten were both extremes…» y «Of about forty observations». También fuera las citas «he only wears Nike» y «she always buys at Sephora», que además contradecían la frase de la misma página «this page quotes no one». Los gustos llevan ahora la cifra real (mediana de 4 antes de mediados de junio, de 7 después).
+- **Los avisos.** La nota final de la 04 cuenta que la beta nunca probó los avisos de fechas, porque hasta el 29 de julio salían desde la dirección de pruebas del servicio de correo. El índice de «Start here» lo resume: «Eleven accounts, four changes, and the reminders that never arrived».
+- **La 05.** La tarjeta de tiendas decía que la IA elige entre las tiendas guardadas. Ahora explica cómo funciona de verdad: propone entre once, la tarjeta enseña las que guardaste y ofrece idealo cuando ninguna encaja. La de la cuota dice ahora «and the model sometimes fails».
+- **Una fila de cifras duplicada.** «Start here» tenía dos marcos `figures` idénticos, uno debajo del otro, desde antes de este repaso. Se borró el segundo.
+
+Comprobado con capturas de la 04, la 05 y «Start here»: ningún texto desborda y la página se recoloca sola. Las escrituras de varios textos seguidos se pasaban del tiempo límite, aunque se aplicaban igual. Hay que hacerlas en tandas de tres a seis y comprobar después qué quedó escrito.
+
 ## El logo nuevo llega a las imágenes (20-oct-2026)
 
 Revisando dónde seguía el logo viejo salieron las imágenes que lo llevan pintado, que no se actualizan solas:
