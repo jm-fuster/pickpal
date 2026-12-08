@@ -227,6 +227,8 @@
    se anima, y cambia al momento: sin esto, la página lo tapaba al navegar. */
 ::view-transition-group(bottom-nav) {
   animation: none;
+  /* Encima de la página aunque el navegador ordene las capas de otra forma. */
+  z-index: 100;
 }
 ::view-transition-old(bottom-nav) {
   display: none;

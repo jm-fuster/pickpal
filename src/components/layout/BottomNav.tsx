@@ -29,7 +29,8 @@ export function BottomNav() {
     <nav
       aria-label="Principal"
       data-bottom-nav
-      className="fixed inset-x-0 bottom-0 z-40 grid [view-transition-name:bottom-nav] grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] xl:hidden"
+      style={{ viewTransitionName: "bottom-nav" }}
+      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] xl:hidden"
     >
       {/* La raya de la activa es una sola y se desliza de pestaña en pestaña. */}
       {activeIndex !== -1 && (
