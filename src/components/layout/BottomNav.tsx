@@ -18,7 +18,9 @@ const TABS = [
  * cuatro secciones a un toque y siempre a mano del pulgar. La activa lleva una
  * raya de 3 px arriba en `bg-brand`, además del color y el peso, para no
  * depender solo del color. Las hojas inferiores (z-50) la tapan mientras están
- * abiertas. Ver docs/design-system.md · «Menú de abajo en móvil».
+ * abiertas. Lleva su propio `view-transition-name`: sin él, la página que
+ * entra al cambiar de sección (PageTransition) se pinta encima y la tapa.
+ * Ver docs/design-system.md · «Menú de abajo en móvil».
  */
 export function BottomNav() {
   const pathname = usePathname();
@@ -26,7 +28,7 @@ export function BottomNav() {
     <nav
       aria-label="Principal"
       data-bottom-nav
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] xl:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 grid [view-transition-name:bottom-nav] grid-cols-4 border-t border-border bg-card pb-[env(safe-area-inset-bottom)] xl:hidden"
     >
       {TABS.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(href + "/");

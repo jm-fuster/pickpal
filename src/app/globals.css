@@ -223,6 +223,17 @@
 ::view-transition-new(root) {
   animation: none;
 }
+/* El menú de abajo (BottomNav) va en su propia capa, encima de la página que
+   se anima, y cambia al momento: sin esto, la página lo tapaba al navegar. */
+::view-transition-group(bottom-nav) {
+  animation: none;
+}
+::view-transition-old(bottom-nav) {
+  display: none;
+}
+::view-transition-new(bottom-nav) {
+  animation: none;
+}
 /* La página que se va se apaga deprisa; la que llega espera ese instante y
    sube 6 px mientras aparece: una sola página a la vez, nunca dos mezcladas. */
 ::view-transition-old(.page-exit) {
