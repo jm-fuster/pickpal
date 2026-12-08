@@ -347,6 +347,8 @@ En el código son tres intercambios de clase, ninguno estructural: `app/(app)/la
 - **Listas a cargo:** fuera la frase fija «Ves qué está cogido…»; lo dice la hoja de Compartir.
 - **Las otras listas, en dos grupos** ("Otras listas" no se entendía): «Te las comparten» (`lists.sharedSummary`), filas «Lista de Marta · 12 cosas · 2 las regalas tú» que llevan a su ficha (`#lista`), o a «Seres queridos» si aún no está asociada; y «Listas que gestionas» (antes «Listas que llevas»), «Lista de Lucía · 8 cosas · la escribes tú». Sin tarjeta ni explicación, con `ChevronRight`; cada grupo solo aparece si tiene alguna. Se crean desde el «⋯» con «Crear una lista para otra persona», en un diálogo.
 
+**Revisión de accesibilidad de tamaños (8-dic-2026).** Medido en producción a 320 px, en claro y en oscuro. El botón `destructive` pasa de fondo `/10` a `/6` (hover `/12`): con `/10` el texto daba 4,29:1 y ahora 4,63:1. Con el texto al 200 % (1.4.4) ya no hay scroll lateral: la cabecera móvil, la fila de una fecha en la Agenda, los nombres de tienda y los botones de Ajustes pasan a la línea siguiente en vez de salirse.
+
 **Menú de abajo en móvil (8-dic-2026).**
 
 - **Qué cambia:** por debajo de xl, el menú lateral que se abría con ☰ (`MobileNavSheet`, borrado) pasa a una barra fija abajo, `BottomNav`, con las cuatro secciones: Agenda, Seres queridos, Mi lista y Ajustes. Se probó en una maqueta HTML y Jorge eligió la «B · Raya arriba».

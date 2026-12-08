@@ -77,7 +77,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 flex-col min-w-0">
         {/* En táctil la campana mide 44: el relleno baja a 6 px para que la
             barra siga en 56. Las secciones van en el menú de abajo (BottomNav). */}
-        <header className="xl:hidden flex items-center justify-between border-b px-4 py-3 pointer-coarse:py-1.5">
+        <header className="xl:hidden flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-3 pointer-coarse:py-1.5">
           <Link href="/agenda" className="flex">
             <Logo />
           </Link>

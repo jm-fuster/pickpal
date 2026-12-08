@@ -55,7 +55,7 @@ export function UpcomingDateCard({
             : "border-border/60 shadow-sm",
       )}
     >
-      <CardContent className="flex items-center gap-3 p-4 sm:gap-4">
+      <CardContent className="flex flex-wrap items-center gap-3 p-4 sm:gap-4">
         <Link
           href={`/seres-queridos/${person._id}`}
           aria-label={`Ver ficha de ${person.name}`}

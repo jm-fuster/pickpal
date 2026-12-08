@@ -407,7 +407,7 @@ export default function SettingsPage() {
                 />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={STORE_ICONS[store]} alt="" className="size-4 rounded-sm object-contain bg-white p-px" aria-hidden />
-                <span className="font-medium">{STORE_LABELS[store]}</span>
+                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{STORE_LABELS[store]}</span>
               </label>
             );
           })}
@@ -448,7 +448,7 @@ export default function SettingsPage() {
             gestiona Clerk y se piden allí.
           </p>
         </div>
-        <Button variant="outline" onClick={handleExport} disabled={exporting}>
+        <Button variant="outline" className="h-auto min-h-8 whitespace-normal py-1.5" onClick={handleExport} disabled={exporting}>
           <Download className="size-4" aria-hidden />
           {exporting ? "Preparando…" : "Descargar JSON"}
         </Button>
@@ -463,7 +463,7 @@ export default function SettingsPage() {
             están.
           </p>
         </div>
-        <Button variant="outline" onClick={handleSignOut} disabled={signingOut}>
+        <Button variant="outline" className="h-auto min-h-8 whitespace-normal py-1.5" onClick={handleSignOut} disabled={signingOut}>
           <LogOut className="size-4" aria-hidden />
           {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
         </Button>
