@@ -42,9 +42,7 @@ export function UpcomingDateCard({
 }: UpcomingDateCardProps) {
   const urgent = daysUntil <= 7;
 
-  const budget =
-    budgetLabel(date.budgetMin, date.budgetMax) ??
-    budgetLabel(person.budgetMin, person.budgetMax);
+  const budget = budgetLabel(date.budgetMin, date.budgetMax);
 
   return (
     <Card

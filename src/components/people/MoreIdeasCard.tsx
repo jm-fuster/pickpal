@@ -36,7 +36,6 @@ export function MoreIdeasCard({
   lists,
   people,
   dates,
-  personBudget,
   ideas,
   hiddenItemIds,
   favoriteStores,
@@ -48,7 +47,6 @@ export function MoreIdeasCard({
   lists: SharedList[];
   people: Array<{ _id: Id<"people">; name: string }>;
   dates: ImportantDate[];
-  personBudget: { budgetMin?: number; budgetMax?: number };
   /** Las ideas guardadas que no están ya en «Lo que tienes pensado». */
   ideas: SavedIdea[];
   hiddenItemIds: ReadonlySet<string>;
@@ -73,7 +71,6 @@ export function MoreIdeasCard({
               personId={personId}
               people={people}
               dates={dates}
-              personBudget={personBudget}
               favoriteStores={favoriteStores}
               hiddenItemIds={hiddenItemIds}
               onGive={onGive}

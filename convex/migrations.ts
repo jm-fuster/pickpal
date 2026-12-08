@@ -384,3 +384,32 @@ export const purgeOrphanRecommendations = internalMutation({
     };
   },
 });
+
+/**
+ * Borra el presupuesto antiguo de `people` (8-dic-2026). Desde el 5-may-2026
+ * el presupuesto vive en cada fecha (`importantDates`) y la ficha ya no lo
+ * acepta, pero 4 fichas de antes lo conservaban, en euros y no en céntimos,
+ * sin que nadie pudiera verlo ni editarlo. Antes de borrarlo se comprobó que
+ * todas sus fechas tienen presupuesto propio: no hay nada que copiar.
+ *
+ * Paso previo para quitar `budgetMin`/`budgetMax` de `people` en el schema.
+ *
+ *   npx convex run migrations:clearLegacyPersonBudget '{"dryRun":true}' --prod
+ *   npx convex run migrations:clearLegacyPersonBudget '{"dryRun":false}' --prod
+ *
+ * Idempotente: una ficha ya limpia no vuelve a contar.
+ */
+export const clearLegacyPersonBudget = internalMutation({
+  args: { dryRun: v.boolean() },
+  handler: async (ctx, { dryRun }) => {
+    let cleared = 0;
+    for (const person of await ctx.db.query("people").collect()) {
+      if (person.budgetMin === undefined && person.budgetMax === undefined) continue;
+      cleared++;
+      if (!dryRun) {
+        await ctx.db.patch(person._id, { budgetMin: undefined, budgetMax: undefined });
+      }
+    }
+    return { cleared, dryRun };
+  },
+});

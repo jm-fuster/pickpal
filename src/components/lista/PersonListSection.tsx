@@ -55,8 +55,6 @@ import {
 import { cn } from "@/lib/utils";
 import { useNewSince } from "@/components/lista/useNewSince";
 
-type Budget = { budgetMin?: number; budgetMax?: number };
-
 /**
  * «La lista de {nombre}» en la ficha de quien la recibe (decisión 11 de
  * docs/encargo-lista.md), como sección de la tarjeta «Más ideas». Solo existe
@@ -80,7 +78,6 @@ export function SharedListSection({
   personId,
   people,
   dates,
-  personBudget,
   favoriteStores,
   hiddenItemIds,
   onGive,
@@ -90,7 +87,6 @@ export function SharedListSection({
   personId: Id<"people">;
   people: Array<{ _id: Id<"people">; name: string }>;
   dates: ImportantDate[];
-  personBudget: Budget;
   /** Las tiendas de quien lee, para «Otras tiendas». */
   favoriteStores: StoreId[];
   /** Lo que ya enseña «Lo que tienes pensado»: no se repite aquí. */
@@ -173,7 +169,7 @@ export function SharedListSection({
   // El filtro de presupuesto sustituye a la frase que contaba cuántas cosas
   // caben en lo que pensabas gastar. Se calcula aquí; tu presupuesto no sale
   // de tu navegador ni llega a la dueña.
-  const target = budgetTarget(dates, personBudget);
+  const target = budgetTarget(dates);
   const fits = (i: SharedItem) => target !== null && i.priceCents !== null && fitsBudget(i.priceCents, target.budget);
   const shown = list.items.filter((i) => !hiddenItemIds.has(i._id));
   const fitting = shown.filter(fits).length;
@@ -312,11 +308,7 @@ export function SharedListSection({
           <FilterChip
             pressed={budgetOn}
             onClick={() => setOnlyBudget(true)}
-            title={
-              target.label
-                ? `Lo que encaja en lo que pensabas gastar para ${target.label}`
-                : `Lo que encaja en el presupuesto que tienes para ${name}`
-            }
+            title={`Lo que encaja en lo que pensabas gastar para ${target.label}`}
           >
             En tu presupuesto<Count inverted={budgetOn}>{fitting}</Count>
           </FilterChip>

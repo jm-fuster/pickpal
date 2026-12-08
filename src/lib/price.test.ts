@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetTarget, occasionBudget, fitsBudget, formatApproxPrice, parsePriceInput, priceInputValue, splitTrailingPrice } from "./price";
+import { budgetTarget, fitsBudget, formatApproxPrice, parsePriceInput, priceInputValue, splitTrailingPrice } from "./price";
 
 describe("splitTrailingPrice", () => {
   it("separa el importe con moneda del final", () => {
@@ -106,16 +106,15 @@ describe("budgetTarget", () => {
       date("Cumpleaños", 11, 3, { budgetMin: 2000, budgetMax: 4000 }),
       date("Santo", 10, 20),
     ];
-    expect(budgetTarget(dates, {}, from)).toEqual({
+    expect(budgetTarget(dates, from)).toEqual({
       label: "Cumpleaños",
       budget: { budgetMin: 2000, budgetMax: 4000 },
     });
   });
 
-  it("salta las fechas únicas ya pasadas y cae al presupuesto de la ficha", () => {
+  it("salta las fechas únicas ya pasadas y sin ninguna devuelve null", () => {
     const dates = [date("Boda", 5, 1, { recurring: false, year: 2026, budgetMax: 9000 })];
-    expect(budgetTarget(dates, { budgetMax: 3000 }, from)).toEqual({ label: null, budget: { budgetMax: 3000 } });
-    expect(budgetTarget(dates, {}, from)).toBeNull();
+    expect(budgetTarget(dates, from)).toBeNull();
   });
 });
 
@@ -129,24 +128,5 @@ describe("fitsBudget", () => {
     expect(fitsBudget(6000, { budgetMax: 5000 })).toBe(false);
     expect(fitsBudget(2000, { budgetMin: 3000 })).toBe(false);
     expect(fitsBudget(3000, { budgetMin: 3000, budgetMax: 5000 })).toBe(true);
-  });
-});
-
-describe("occasionBudget", () => {
-  it("usa el de la fecha cuando tiene alguno", () => {
-    expect(occasionBudget({ budgetMin: 2000, budgetMax: 5000 }, { budgetMax: 9000 })).toEqual({ budgetMin: 2000, budgetMax: 5000 });
-  });
-
-  it("no mezcla extremos: una fecha con solo máximo no hereda el mínimo de la ficha", () => {
-    expect(occasionBudget({ budgetMax: 5000 }, { budgetMin: 1000, budgetMax: 9000 })).toEqual({ budgetMin: undefined, budgetMax: 5000 });
-  });
-
-  it("cae al de la ficha si la fecha no tiene", () => {
-    expect(occasionBudget({}, { budgetMin: 1000, budgetMax: 3000 })).toEqual({ budgetMin: 1000, budgetMax: 3000 });
-    expect(occasionBudget(undefined, { budgetMax: 3000 })).toEqual({ budgetMin: undefined, budgetMax: 3000 });
-  });
-
-  it("sin ninguno, sin límite", () => {
-    expect(occasionBudget({}, {})).toEqual({ budgetMin: undefined, budgetMax: undefined });
   });
 });

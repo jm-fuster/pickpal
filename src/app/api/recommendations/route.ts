@@ -20,7 +20,6 @@ import { normalizeInterest } from "@/lib/interests";
 import { classifyProviderError } from "@/lib/errors";
 import { buildPrompt, firstNameOf } from "@/lib/giftPrompt";
 import { ageBandForPrompt } from "@/lib/ageBand";
-import { occasionBudget } from "@/lib/price";
 
 const GIFT_TYPE_VALUES = GIFT_TYPES.map((t) => t.value) as [GiftType, ...GiftType[]];
 
@@ -345,9 +344,7 @@ export async function POST(req: NextRequest) {
   }
 
   const ageBand = ageBandForPrompt({ events: allDates, occasion: matchingDate, firstName: firstNameOf(person.name) });
-  // Si la fecha no tiene presupuesto vale el de la ficha, como en la agenda.
-  const budget = occasionBudget(matchingDate, person);
-  const prompt = buildPrompt(person, budget.budgetMin, budget.budgetMax, occasionLabel, giftType, history, discardedTitles, ageBand);
+  const prompt = buildPrompt(person, matchingDate.budgetMin, matchingDate.budgetMax, occasionLabel, giftType, history, discardedTitles, ageBand);
 
   const noStores = giftType === "experiencia" || giftType === "tiempo-juntos";
 

@@ -114,28 +114,15 @@ type DatedBudget = Budget & {
 const hasBudget = (b: Budget) => b.budgetMin !== undefined || b.budgetMax !== undefined;
 
 /**
- * El presupuesto de una ocasión: el de la fecha si tiene alguno de los dos
- * extremos y, si no, el de la ficha. Va por parejas, no campo a campo: una
- * fecha con solo «hasta 50 €» no hereda el mínimo de la ficha. El de la ficha
- * ya no se puede editar (solo lo tienen fichas antiguas), pero la agenda lo
- * enseña y la IA tiene que usar el mismo que ve la persona.
- */
-export function occasionBudget(date: Budget | null | undefined, person: Budget): Budget {
-  if (date && hasBudget(date)) return { budgetMin: date.budgetMin, budgetMax: date.budgetMax };
-  return { budgetMin: person.budgetMin, budgetMax: person.budgetMax };
-}
-
-/**
  * Con qué presupuesto compara la ficha la lista de quien te la compartió: el
- * de la próxima fecha que tenga presupuesto («para Cumpleaños») o, si ninguna
- * lo tiene, el de la propia ficha. `null` si no hay ninguno. Se calcula en el
+ * de la próxima fecha que tenga presupuesto («para Cumpleaños»). `null` si
+ * ninguna lo tiene. Se calcula en el
  * navegador: el presupuesto es de quien regala y nunca viaja a la dueña.
  */
 export function budgetTarget(
   dates: ReadonlyArray<DatedBudget>,
-  personBudget: Budget,
   from: Date = new Date(),
-): { label: string | null; budget: Budget } | null {
+): { label: string; budget: Budget } | null {
   let best: { label: string; budget: Budget; days: number } | null = null;
   for (const d of dates) {
     if (!hasBudget(d)) continue;
@@ -145,8 +132,7 @@ export function budgetTarget(
       best = { label: d.label, budget: { budgetMin: d.budgetMin, budgetMax: d.budgetMax }, days };
     }
   }
-  if (best) return { label: best.label, budget: best.budget };
-  return hasBudget(personBudget) ? { label: null, budget: personBudget } : null;
+  return best ? { label: best.label, budget: best.budget } : null;
 }
 
 /**

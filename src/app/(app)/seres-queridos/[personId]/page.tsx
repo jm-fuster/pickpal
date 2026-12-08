@@ -306,7 +306,6 @@ function PersonDetailContent({
             lists={lists}
             people={people}
             dates={dates}
-            personBudget={{ budgetMin: person.budgetMin, budgetMax: person.budgetMax }}
             ideas={otherIdeas}
             hiddenItemIds={hiddenItemIds}
             favoriteStores={favoriteStores}
