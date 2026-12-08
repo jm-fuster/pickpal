@@ -30,7 +30,6 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Count } from "@/components/layout/Count";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { useFlip } from "@/components/layout/useFlip";
 import { ActionMenu, type MenuGroup } from "@/components/people/ActionMenu";
@@ -41,24 +40,18 @@ import { AboutNote } from "@/components/lista/AboutNote";
 import { OwnerBirthday } from "@/components/lista/OwnerBirthday";
 import { QuickAddItem } from "@/components/lista/QuickAddItem";
 import {
-  AddPhotoButton,
   FavoriteToggle,
-  GroupTitle,
   ItemRow,
   ItemSheet,
   hasItemMeta,
   ItemMeta,
   SheetActions,
   SheetLinkRow,
-  SHOWCASE,
-  SHOWCASE_ITEM,
-  ShowcaseTile,
 } from "@/components/lista/ListParts";
 import { usePhotoUpload } from "@/components/lista/usePhotoUpload";
 import { closestOccasionLabel, formatDayMonth } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
 import { ITEMS_COUNTER_FROM, MAX_LIST_FAVORITES, MAX_LIST_ITEMS } from "@/lib/listLimits";
-import { cn } from "@/lib/utils";
 
 // El formulario (react-hook-form + zod) solo aparece al editar algo; lo nuevo
 // se apunta en la línea de `QuickAddItem`. Va en su propio chunk, que se pide
@@ -404,7 +397,6 @@ export function OwnerListView({
       <ListItemForm item={item} listId={listId} onDone={() => setEditingId(null)} />
     </div>
   );
-  const editingFavorite = favorites.find((i) => i._id === editingId);
 
   return (
     <div className="space-y-4">
@@ -501,56 +493,23 @@ export function OwnerListView({
               />
             )}
 
-            {favorites.length > 0 && (
-              <section aria-labelledby={`${t.idPrefix}-mas-ilusion`} className="space-y-3">
-                <GroupTitle id={`${t.idPrefix}-mas-ilusion`} flipKey="titulo-mas-ilusion">
-                  {t.top}
-                  {favoritesFull && (
-                    <Count>
-                      {favoriteCount} de {MAX_LIST_FAVORITES}
-                    </Count>
-                  )}
-                </GroupTitle>
-                {editingFavorite && editForm(editingFavorite)}
-                <ul className={SHOWCASE}>
-                  {favorites.map((item) => (
-                    <li
-                      key={item._id}
-                      id={`elemento-${item._id}`}
-                      data-flip={item._id}
-                      className={cn(SHOWCASE_ITEM, "rounded-xl transition-shadow duration-700", highlightId === item._id && "ring-4 ring-secondary/20")}
-                    >
-                      <ShowcaseTile
-                        visual={itemVisual(item)}
-                        title={item.title}
-                        meta={sub(item)}
-                        dimmed={item.state === "taken"}
-                        corner={<FavoriteToggle {...heart(item)} overlay />}
-                        visualAction={
-                          !item.photoUrl && !uploading.has(item._id) ? (
-                            <AddPhotoButton title={item.title} onClick={() => pickPhoto(item)} />
-                          ) : null
-                        }
-                        onOpen={() => open(item._id)}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {rest.length > 0 && (
-              <section aria-labelledby={favorites.length > 0 ? `${t.idPrefix}-resto` : undefined} className="space-y-1">
-                {favorites.length > 0 && (
-                  <GroupTitle id={`${t.idPrefix}-resto`} muted flipKey="titulo-resto">
-                    El resto
-                  </GroupTitle>
+            {/* Una sola lista (8-dic-2026): las favoritas primero, con «Favorito»
+                bajo el título. Quien la lee sigue viendo el escaparate. */}
+            {favorites.length + rest.length > 0 && (
+              <section aria-labelledby={`${t.idPrefix}-cosas`} className="space-y-1">
+                <h3 id={`${t.idPrefix}-cosas`} className="sr-only">{t.heading}</h3>
+                {favoritesFull && (
+                  <p className="text-xs text-muted-foreground">
+                    {favoriteCount} de {MAX_LIST_FAVORITES} favoritos
+                  </p>
                 )}
                 <ul>
-                  {rest.map((item) =>
-                    editingId === item._id ? (
-                      <li key={item._id} className="py-1.5">{editForm(item)}</li>
-                    ) : (
+                  {[...favorites, ...rest].map((item) => {
+                    if (editingId === item._id) {
+                      return <li key={item._id} className="py-1.5">{editForm(item)}</li>;
+                    }
+                    const meta = sub(item);
+                    return (
                       <ItemRow
                         key={item._id}
                         id={`elemento-${item._id}`}
@@ -558,13 +517,25 @@ export function OwnerListView({
                         highlighted={highlightId === item._id}
                         visual={itemVisual(item)}
                         title={item.title}
-                        sub={sub(item)}
+                        sub={
+                          item.favorite ? (
+                            <>
+                              <span className="inline-flex items-center gap-1 text-brand-secondary">
+                                <Heart className="size-3 fill-current" aria-hidden />
+                                Favorito
+                              </span>
+                              {meta && <>, {meta}</>}
+                            </>
+                          ) : (
+                            meta
+                          )
+                        }
                         dimmed={item.state === "taken"}
                         onOpen={() => open(item._id)}
                         action={<FavoriteToggle {...heart(item)} />}
                       />
-                    ),
-                  )}
+                    );
+                  })}
                 </ul>
               </section>
             )}
