@@ -37,7 +37,7 @@ El presupuesto (`budgetMin` / `budgetMax`) se asocia a cada **fecha importante**
 - Almacenado en **céntimos** de euro en Convex (`budgetMin`, `budgetMax` en `importantDates`).
 - Convertido a euros en los formularios (`value * 100` al guardar, `value / 100` al cargar).
 - Al generar recomendaciones, `/api/recommendations` busca la `importantDate` cuyo `label` coincide con `occasionLabel` mediante `api.importantDates.getByPersonAndLabel`. Si la fecha no tiene presupuesto, se pasa `undefined` y el prompt dice "sin límite definido".
-- La tabla `people` ya no tiene presupuesto. El que guardaban algunas fichas de antes de mayo de 2026 (en euros, no en céntimos, y sin forma de verlo ni editarlo) se borró el 8-dic-2026 con `migrations:clearLegacyPersonBudget`; todas sus fechas tenían presupuesto propio.
+- La tabla `people` ya no tiene presupuesto. El que guardaban algunas fichas de antes de mayo de 2026 (en euros, no en céntimos, y sin forma de verlo ni editarlo) se borró el 8-dic-2026 (migración de un solo uso en cfc34e9, retirada después junto con el campo del schema); todas sus fechas tenían presupuesto propio.
 
 ---
 

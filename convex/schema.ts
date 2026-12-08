@@ -17,8 +17,8 @@ export default defineSchema({
     interests: v.array(v.string()),
     favoriteBrands: v.optional(v.array(v.string())),
     notes: v.optional(v.string()),
-    budgetMin: v.optional(v.number()),
-    budgetMax: v.optional(v.number()),
+    // Sin presupuesto: vive en cada fecha (`importantDates`). El de la ficha
+    // se dejó de usar en mayo de 2026 y se borró el 8-dic-2026.
     shoeSize: v.optional(v.string()),
     clothingSize: v.optional(v.string()),
     allergies: v.optional(v.string()),
