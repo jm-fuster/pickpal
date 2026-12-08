@@ -9,6 +9,20 @@ function escapeRegExp(value: string): string {
 }
 
 /**
+ * Marcas que también son palabras corrientes («batido de mango», «puma de
+ * peluche»). Para estas solo cuenta si salen en el título con mayúscula y no
+ * de primera palabra, que es como la IA escribe una marca; en la query, que va en minúsculas, no.
+ */
+const COMMON_WORD_BRANDS = new Set([
+  "mango", "puma", "camper", "desigual", "natura", "salsa", "tous", "dove",
+  "guess", "only", "vans", "converse", "coach", "shark", "jaguar", "mustang",
+]);
+
+function deaccent(value: string): string {
+  return value.normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+/**
  * Marcas favoritas que aparecen mencionadas en una idea (en el título o en la
  * query de búsqueda), comparando sin acentos ni mayúsculas y con límite de
  * palabra para no casar una marca corta dentro de otra palabra (p. ej. "HP"
@@ -32,6 +46,18 @@ export function matchFavoriteBrands(
     const needle = normalizeInterest(brand);
     if (!needle || seen.has(needle)) continue;
     seen.add(needle);
+    if (COMMON_WORD_BRANDS.has(needle)) {
+      const inTitle = new RegExp(`(^|[^A-Za-z0-9])(${escapeRegExp(needle)})(?![A-Za-z0-9])`, "gi");
+      const title = deaccent(idea.title);
+      let found = false;
+      for (const m of title.matchAll(inTitle)) {
+        // La primera palabra va siempre en mayúscula: ahí no dice nada.
+        const start = (m.index ?? 0) + m[1].length;
+        if (start > 0 && /[A-Z]/.test(m[2][0])) found = true;
+      }
+      if (found) matched.push(brand.trim());
+      continue;
+    }
     const re = new RegExp(`(^|[^a-z0-9])${escapeRegExp(needle)}([^a-z0-9]|$)`);
     if (re.test(haystack)) matched.push(brand.trim());
   }

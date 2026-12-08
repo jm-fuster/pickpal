@@ -211,6 +211,25 @@ export function QuickAddItem({
     return false;
   };
 
+  // Un pegado de varias líneas sin evento de pegar (el portapapeles de
+  // Gboard, soltar texto arrastrado) llega al `onChange` con los saltos ya
+  // quitados por el <input>. `beforeinput` todavía los trae: ahí se parte.
+  const handleTextRef = useRef(handleText);
+  useEffect(() => {
+    handleTextRef.current = handleText;
+  });
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    const onBeforeInput = (e: InputEvent) => {
+      const raw = e.data ?? e.dataTransfer?.getData("text/plain") ?? "";
+      if (!raw.includes("\n")) return;
+      if (handleTextRef.current(raw)) e.preventDefault();
+    };
+    el.addEventListener("beforeinput", onBeforeInput);
+    return () => el.removeEventListener("beforeinput", onBeforeInput);
+  }, []);
+
   const onPaste = (e: ClipboardEvent<HTMLInputElement>) => {
     const image = Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/"));
     if (image) {

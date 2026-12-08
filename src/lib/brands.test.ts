@@ -39,6 +39,14 @@ describe("matchFavoriteBrands", () => {
     expect(matchFavoriteBrands(idea("Champú hidratante", "champu"), ["HP"])).toEqual([]);
   });
 
+  it("una marca que es palabra corriente solo cuenta con mayúscula en el título", () => {
+    expect(matchFavoriteBrands(idea("Batido de mango y fresa", "batido mango"), ["Mango"])).toEqual([]);
+    expect(matchFavoriteBrands(idea("Puma de peluche", "peluche puma"), ["Puma"])).toEqual([]);
+    expect(matchFavoriteBrands(idea("Zapatillas Puma Suede", "zapatillas puma"), ["Puma"])).toEqual(["Puma"]);
+    expect(matchFavoriteBrands(idea("peluche de puma", "peluche puma"), ["Puma"])).toEqual([]);
+    expect(matchFavoriteBrands(idea("Bolso de Mango", "bolso mango"), ["mango"])).toEqual(["mango"]);
+  });
+
   it("casa marcas de varias palabras", () => {
     expect(
       matchFavoriteBrands(idea("Vale El Corte Inglés", "tarjeta regalo el corte ingles"), [

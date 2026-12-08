@@ -14,6 +14,7 @@ import {
   validateBirthday,
   validateListItemInput,
   validateListItemPrice,
+  isAllowedListPhoto,
 } from "./validators";
 import { INVITE_LOOKUP_DAILY_LIMIT, personHasAccess } from "./personShares";
 import { isUsablePhoto } from "./ideaPhotos";
@@ -1154,7 +1155,44 @@ export const generatePhotoUploadUrl = mutation({
       "list_photo_upload",
       PHOTO_UPLOAD_DAILY_LIMIT,
     );
+    // La dirección de subida no admite tope de tamaño. Lo que no podrá ser
+    // foto (demasiado grande o de otro tipo) se borra a los 15 minutos, sin
+    // esperar al barrido de huérfanas del día siguiente.
+    await ctx.scheduler.runAfter(UPLOAD_CHECK_DELAY_MS, internal.lists.dropUnusableUploads, {
+      after: Date.now() - 1000,
+    });
     return await ctx.storage.generateUploadUrl();
+  },
+});
+
+const UPLOAD_CHECK_DELAY_MS = 15 * 60 * 1000;
+
+/** Subidas recientes que nunca podrán ser foto: fuera ya. */
+export const dropUnusableUploads = internalMutation({
+  args: { after: v.number() },
+  handler: async (ctx, { after }) => {
+    const files = await ctx.db.system
+      .query("_storage")
+      .withIndex("by_creation_time", (q) => q.gt("_creationTime", after))
+      .take(ORPHAN_SWEEP_BATCH);
+    let deleted = 0;
+    for (const f of files) {
+      if (isAllowedListPhoto({ contentType: f.contentType, size: f.size })) continue;
+      const enUso =
+        (await ctx.db
+          .query("listItems")
+          .withIndex("by_photo", (q) => q.eq("photoStorageId", f._id))
+          .first()) ??
+        (await ctx.db
+          .query("savedIdeas")
+          .withIndex("by_photo", (q) => q.eq("photoStorageId", f._id))
+          .first());
+      if (!enUso) {
+        await ctx.storage.delete(f._id);
+        deleted++;
+      }
+    }
+    return { deleted };
   },
 });
 

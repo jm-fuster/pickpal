@@ -581,7 +581,11 @@ a uno solo:
   `lists.sweepOrphanPhotos`, una `internalMutation` que corre a diario desde
   `convex/crons.ts`: mira los archivos de `_storage` subidos entre hace 3 días
   y hace 1 y borra los que no use ningún elemento (`by_photo`). El día de
-  margen es para no quitarle el archivo a una subida a medias. **Supone que
+  margen es para no quitarle el archivo a una subida a medias. La dirección
+  de subida no admite tope de tamaño, así que cada `generatePhotoUploadUrl`
+  programa además `lists.dropUnusableUploads` a los 15 minutos: borra lo
+  subido desde entonces que nunca podrá ser foto (más de 1,5 MB o de otro
+  tipo) y que nada usa. **Supone que
   «Mi lista» es lo único que guarda archivos en `_storage`:** si otra función
   empieza a usarlo, el barrido tiene que saber de ella o le borrará los
   archivos.

@@ -66,7 +66,11 @@ export function ListItemForm({
   } = useForm({
     resolver: zodResolver(listItemSchema),
     defaultValues: {
-      title: item?.title ?? initial?.title ?? "",
+      // Compartir solo un enlace llega sin título: se saca de la ruta, como al pegarlo.
+      title:
+        item?.title ??
+        (initial?.title || (initial?.url ? prepareListLink(initial.url).suggestedTitle : undefined)) ??
+        "",
       url: item?.url ?? initial?.url ?? "",
       note: item?.note ?? "",
       price: priceInputValue(item ? item.priceCents : initial?.priceCents),
