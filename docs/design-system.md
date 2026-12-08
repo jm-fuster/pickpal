@@ -344,7 +344,7 @@ En el código son tres intercambios de clase, ninguno estructural: `app/(app)/la
 - **Nota y cumpleaños:** una línea pequeña `text-sm text-muted-foreground` con `CakeSlice` + fecha y `StickyNote` «Nota», que abren su editor. Vacíos no se ven: se añaden desde el «⋯» («Añadir una nota», «Añadir tu cumpleaños»). La nota ya no se cita en la tarjeta del dueño; quien la lee la sigue viendo citada.
 - **Contadores:** «N de 6» en «Lo que más ilusión» solo con el tope lleno; «N de 100» sigue desde 80, ahora en esa misma línea.
 - **Listas a cargo:** fuera la frase fija «Ves qué está cogido…»; lo dice la hoja de Compartir.
-- **«Otras listas»** (antes «Listas que llevas»): sin tarjeta ni explicación, filas «Lista de Lucía · 8 cosas» con `ChevronRight`; sin ninguna, no aparece. Se crean desde el «⋯» con «Crear una lista para otra persona», en un diálogo.
+- **Las otras listas, en dos grupos** ("Otras listas" no se entendía): «Te las comparten» (`lists.sharedSummary`), filas «Lista de Marta · 12 cosas · 2 las regalas tú» que llevan a su ficha (`#lista`), o a «Seres queridos» si aún no está asociada; y «Listas que gestionas» (antes «Listas que llevas»), «Lista de Lucía · 8 cosas · la escribes tú». Sin tarjeta ni explicación, con `ChevronRight`; cada grupo solo aparece si tiene alguna. Se crean desde el «⋯» con «Crear una lista para otra persona», en un diálogo.
 
 **Menú de abajo en móvil (8-dic-2026).**
 

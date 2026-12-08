@@ -22,9 +22,30 @@ import { userErrorMessage } from "@/lib/errors";
 import { MAX_MANAGED_LISTS } from "@/lib/listLimits";
 
 const things = (n: number) => (n === 1 ? "1 cosa" : `${n} cosas`);
+const firstName = (name: string) => name.trim().split(/[\s@]+/)[0];
+
+const ROW =
+  "flex items-center justify-between gap-3 py-3 text-sm transition-colors hover:bg-muted/40";
+
+function ListRow({ href, title, sub }: { href: string; title: string; sub: string }) {
+  return (
+    <li>
+      <Link href={href} className={ROW}>
+        <span className="min-w-0">
+          <span className="block font-medium">{title}</span>
+          <span className="text-xs text-muted-foreground">{sub}</span>
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      </Link>
+    </li>
+  );
+}
 
 /**
- * «Otras listas»: las listas de quien no tiene cuenta (casi siempre un niño)
+ * Bajo «Mi lista», las otras listas en dos grupos (8-dic-2026):
+ *
+ * - «Te las comparten»: las que lees. Llevan a su ficha, donde se marcan.
+ * - «Listas que gestionas»: las de quien no tiene cuenta (casi siempre un niño)
  * que llevas tú, cada una con su página (docs/encargo-listas-ninos.md, opción
  * A). Solo el nombre de pila: ni edad ni fecha de nacimiento. Se crean desde
  * el «⋯» de «Mi lista» («Crear una lista para otra persona»); sin ninguna, la
@@ -40,6 +61,7 @@ export function ManagedListsCard({
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
   const lists = useQuery(api.lists.myManagedLists, isLoaded && isSignedIn ? {} : "skip");
+  const shared = useQuery(api.lists.sharedSummary, isLoaded && isSignedIn ? {} : "skip");
   const createList = useMutation(api.lists.createManagedList);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -63,25 +85,37 @@ export function ManagedListsCard({
 
   return (
     <>
+      {shared && shared.length > 0 && (
+        <section aria-labelledby="listas-compartidas" className="space-y-2">
+          <h2 id="listas-compartidas" className="font-heading text-base font-semibold">
+            Te las comparten
+          </h2>
+          <ul className="divide-y divide-border/60 border-y border-border/60">
+            {shared.map((l) => (
+              <ListRow
+                key={l.shareId}
+                href={l.personId ? `/seres-queridos/${l.personId}#lista` : "/seres-queridos"}
+                title={`Lista de ${l.forName ?? (l.ownerName ? firstName(l.ownerName) : "alguien")}`}
+                sub={l.mineCount > 0 ? `${things(l.itemCount)} · ${l.mineCount} las regalas tú` : things(l.itemCount)}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+
       {lists.length > 0 && (
-        <section aria-labelledby="otras-listas" className="space-y-2">
-          <h2 id="otras-listas" className="font-heading text-base font-semibold">
-            Otras listas
+        <section aria-labelledby="listas-gestionas" className="space-y-2">
+          <h2 id="listas-gestionas" className="font-heading text-base font-semibold">
+            Listas que gestionas
           </h2>
           <ul className="divide-y divide-border/60 border-y border-border/60">
             {lists.map((l) => (
-              <li key={l.listId}>
-                <Link
-                  href={`/mi-lista/llevas/${l.listId}`}
-                  className="flex items-center justify-between gap-3 py-3 text-sm transition-colors hover:bg-muted/40"
-                >
-                  <span className="min-w-0">
-                    <span className="block font-medium">Lista de {l.forName}</span>
-                    <span className="text-xs text-muted-foreground">{things(l.itemCount)}</span>
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-                </Link>
-              </li>
+              <ListRow
+                key={l.listId}
+                href={`/mi-lista/llevas/${l.listId}`}
+                title={`Lista de ${l.forName}`}
+                sub={`${things(l.itemCount)} · la escribes tú`}
+              />
             ))}
           </ul>
         </section>

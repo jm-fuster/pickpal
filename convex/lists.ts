@@ -1373,6 +1373,43 @@ export const sharedWithMe = query({
 });
 
 /**
+ * «Te las comparten» en «Mi lista»: cada lista que puedes leer, con cuántas
+ * cosas tiene y cuántas has marcado tú para regalar. Las de quien tienes
+ * bloqueado no salen. `personId`: la ficha a la que lleva, o `null` si
+ * aún no la has asociado.
+ */
+export const sharedSummary = query({
+  args: {},
+  handler: async (ctx) => {
+    const clerkUserId = await requireUser(ctx);
+    const shares = await readerShares(ctx, clerkUserId);
+    return Promise.all(
+      shares.map(async (s) => {
+        const items = await ownerItems(ctx, s.ownerClerkUserId, s.managedListId);
+        const ids = new Set(items.map((i) => i._id));
+        const claims = await ctx.db
+          .query("listClaims")
+          .withIndex("by_owner_list_reader", (q) =>
+            q
+              .eq("ownerClerkUserId", s.ownerClerkUserId)
+              .eq("managedListId", s.managedListId)
+              .eq("readerClerkUserId", clerkUserId),
+          )
+          .take(MAX_ITEMS_PER_LIST);
+        return {
+          shareId: s._id,
+          ownerName: s.ownerName ?? s.ownerEmail ?? null,
+          forName: await forNameOf(ctx, s.managedListId),
+          personId: await validPersonId(ctx, s),
+          itemCount: items.length,
+          mineCount: claims.filter((c) => c.status === "marked" && c.itemId && ids.has(c.itemId)).length,
+        };
+      }),
+    );
+  },
+});
+
+/**
  * Las listas que TÚ has asociado a esta ficha, con el estado de cada elemento
  * visto por ti. Otro invitado de la misma ficha recibe `[]` aunque la ficha
  * sea la misma: lo que cuenta es el permiso del dueño de la lista.
