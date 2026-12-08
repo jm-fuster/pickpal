@@ -335,6 +335,8 @@ En el código son tres intercambios de clase, ninguno estructural: `app/(app)/la
 
 **Un hallazgo de contraste que sólo aparece en oscuro.** En la hoja de navegación, la fila activa pinta `color/fill/brand-subtle` (#0c2912) sobre `color/bg/surface-raised` (#211914): **1,11:1**. El estado activo se distingue casi sólo por el color del texto, que sí cumple AA con 6,19:1. No es un fallo duro —`aria-current` da la pista programática— pero el indicador visual se apoya en el color del texto y en nada más. Decisión pendiente: o el `brand-subtle` de oscuro sube un paso, o la fila activa gana un borde. (Resuelto el 20-nov-2026 con una barra a la izquierda; ver «Fila activa del menú móvil».)
 
+**Avisos de tus fechas en Ajustes (8-dic-2026).** La sección del correo pasa a «Avisos de tus fechas»: «En este móvil» (`PushToggle`, solo si el navegador admite push), «Por correo» con el email debajo en `text-xs`, el interruptor de las listas y «Cuándo avisarte» como píldoras `aria-pressed` (la elegida en `bg-foreground`), compartidas por las dos vías. Sin frases de explicación; maqueta HTML aprobada por Jorge.
+
 **Menú de abajo en móvil (8-dic-2026).**
 
 - **Qué cambia:** por debajo de xl, el menú lateral que se abría con ☰ (`MobileNavSheet`, borrado) pasa a una barra fija abajo, `BottomNav`, con las cuatro secciones: Agenda, Seres queridos, Mi lista y Ajustes. Se probó en una maqueta HTML y Jorge eligió la «B · Raya arriba».

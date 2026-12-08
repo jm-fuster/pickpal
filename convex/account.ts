@@ -5,6 +5,7 @@ import { deleteSharesForUser, transferToOldestInviteeOrNull } from "./personShar
 import { deleteListDataForUser } from "./lists";
 import { deleteSavedIdea } from "./ideaPhotos";
 import { deleteGiftAskDismissalsForUser } from "./giftAsks";
+import { deletePushSubscriptionsForUser } from "./push";
 
 /**
  * Borra todos los datos del usuario autenticado en Convex.
@@ -87,6 +88,7 @@ export const deleteMyAccount = mutation({
     }
 
     await deleteGiftAskDismissalsForUser(ctx, clerkUserId);
+    await deletePushSubscriptionsForUser(ctx, clerkUserId);
 
     const settings = await ctx.db
       .query("userSettings")

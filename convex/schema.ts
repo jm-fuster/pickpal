@@ -228,6 +228,20 @@ export default defineSchema({
     priceCents: v.optional(v.number()),
   }).index("by_person", ["personId"]),
 
+  // Avisos en el móvil (Web Push, convex/push.ts): una fila por navegador o
+  // app instalada en la que se encendió «En este móvil». `endpoint` es la
+  // dirección del servicio de notificaciones del navegador (Google, Apple,
+  // Mozilla); `p256dh` y `auth`, las claves con que se cifra cada aviso. Se
+  // borra al apagarlo, cuando el servicio dice que ya no existe y con la cuenta.
+  pushSubscriptions: defineTable({
+    clerkUserId: v.string(),
+    endpoint: v.string(),
+    p256dh: v.string(),
+    auth: v.string(),
+  })
+    .index("by_user", ["clerkUserId"])
+    .index("by_endpoint", ["endpoint"]),
+
   // «Ahora no» a la pregunta de la agenda «¿Qué le regalaste?»
   // (`convex/giftAsks.ts`): una fila por persona que la descartó, evento y año
   // de la ocurrencia. Por usuario, porque en una ficha compartida cada uno

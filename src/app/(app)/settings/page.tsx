@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { LoadingFallback } from "@/components/layout/LoadingFallback";
 import { BlockedLists } from "@/components/lista/BlockedLists";
+import { PushToggle } from "@/components/layout/PushToggle";
 import {
   ALL_STORES,
   STORE_ICONS,
@@ -48,8 +49,8 @@ const NOTIFY_WINDOW_OPTIONS: { value: number; label: string }[] = [
 const EMAIL_LEAD_OPTIONS: { value: number; label: string }[] = [
   { value: 0, label: "El mismo día" },
   { value: 2, label: "2 días antes" },
-  { value: 7, label: "7 días antes" },
-  { value: 14, label: "2 semanas antes" },
+  { value: 7, label: "1 semana" },
+  { value: 14, label: "2 semanas" },
 ];
 
 export default function SettingsPage() {
@@ -68,6 +69,7 @@ export default function SettingsPage() {
   const [emailEnabled, setEmailEnabled] = useState(false);
   const [emailDays, setEmailDays] = useState<number[]>([]);
   const [listUpdates, setListUpdates] = useState(true);
+  const [pushOn, setPushOn] = useState(false);
   const [favoriteStores, setFavoriteStores] = useState<StoreId[]>([]);
   const [mounted, setMounted] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -316,78 +318,63 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <section className="space-y-4 rounded-xl border p-5">
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <Label htmlFor="email-toggle">Notificaciones por correo</Label>
-              <p className="text-xs text-muted-foreground">
-                Recibe un email cuando se acerquen tus eventos importantes.
-              </p>
-            </div>
+      <section className="space-y-3 rounded-xl border p-5">
+        <h2 className="text-sm font-medium">Avisos de tus fechas</h2>
+        <PushToggle onChange={setPushOn} />
+        <div className="space-y-1">
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="email-toggle">Por correo</Label>
             <Switch
               id="email-toggle"
               checked={emailEnabled}
               onCheckedChange={handleEmailToggle}
             />
           </div>
-
-          {emailEnabled && (
-            <div className="space-y-3 pt-1">
-              {settings.email ? (
-                <p className="text-xs text-muted-foreground">
-                  Los avisos llegarán a{" "}
-                  <span className="font-medium text-foreground">
-                    {settings.email}
-                  </span>
-                  .
-                </p>
-              ) : (
-                <p className="text-xs text-destructive">
-                  No encontramos tu email. Verifícalo en tu cuenta para activar
-                  las notificaciones.
-                </p>
-              )}
-              <div className="space-y-2">
-                <Label>Cuándo enviarte el correo</Label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {EMAIL_LEAD_OPTIONS.map((opt) => {
-                    const checked = emailDays.includes(opt.value);
-                    return (
-                      <label
-                        key={opt.value}
-                        htmlFor={`email-day-${opt.value}`}
-                        className={[
-                          "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer transition-colors",
-                          checked
-                            ? "border-border bg-muted"
-                            : "border-border/50 hover:border-border hover:bg-muted/40",
-                        ].join(" ")}
-                      >
-                        <input
-                          id={`email-day-${opt.value}`}
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => handleEmailDayToggle(opt.value)}
-                          className="size-4 rounded border-input accent-primary"
-                        />
-                        <span className="font-medium">{opt.label}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-              <div id="listas" className="flex items-center justify-between gap-3 border-t pt-3">
-                <Label htmlFor="list-updates-toggle">Cuando alguien apunta algo en su lista</Label>
-                <Switch
-                  id="list-updates-toggle"
-                  checked={listUpdates}
-                  onCheckedChange={handleListUpdatesToggle}
-                />
-              </div>
-            </div>
-          )}
+          {emailEnabled &&
+            (settings.email ? (
+              <p className="text-xs text-muted-foreground">{settings.email}</p>
+            ) : (
+              <p className="text-xs text-destructive">
+                No encontramos tu email. Verifícalo en tu cuenta.
+              </p>
+            ))}
         </div>
+        {emailEnabled && (
+          <div id="listas" className="flex items-center justify-between gap-3">
+            <Label htmlFor="list-updates-toggle">Cuando alguien apunta algo en su lista</Label>
+            <Switch
+              id="list-updates-toggle"
+              checked={listUpdates}
+              onCheckedChange={handleListUpdatesToggle}
+            />
+          </div>
+        )}
+        {(emailEnabled || pushOn) && (
+          <div className="space-y-2 border-t pt-3">
+            <Label>Cuándo avisarte</Label>
+            <div className="flex flex-wrap gap-2">
+              {EMAIL_LEAD_OPTIONS.map((opt) => {
+                const checked = emailDays.includes(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={checked}
+                    onClick={() => handleEmailDayToggle(opt.value)}
+                    className={[
+                      "rounded-full border px-3 py-1.5 text-sm transition-colors",
+                      checked
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border hover:bg-muted",
+                    ].join(" ")}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="space-y-3 rounded-xl border p-5">

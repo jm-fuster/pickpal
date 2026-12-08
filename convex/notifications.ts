@@ -105,7 +105,10 @@ export type EventToNotify = {
 
 export type UserToNotify = {
   clerkUserId: string;
-  email: string;
+  /** Sin correo: los correos están apagados y solo hay avisos en el móvil. */
+  email: string | null;
+  /** Tiene algún móvil o navegador con «En este móvil» (convex/push.ts). */
+  push: boolean;
   events: EventToNotify[];
   /** Lo nuevo en las listas que le comparten (convex/listUpdates.ts). */
   listUpdates: ListUpdate[];
@@ -114,7 +117,8 @@ export type UserToNotify = {
 /** Quien tiene los avisos encendidos, con su correo y con cuántos días antes. */
 type NotificationTarget = {
   clerkUserId: string;
-  email: string;
+  email: string | null;
+  push: boolean;
   leadDays: number[];
   /** «Cuando alguien apunta algo en su lista»: sin valor en ajustes, encendido. */
   listUpdates: boolean;
@@ -133,23 +137,30 @@ export const notificationTargetsPage = internalQuery({
     const page = await ctx.db.query("userSettings").paginate(paginationOpts);
     const targets: NotificationTarget[] = [];
     for (const s of page.page) {
-      if (
-        s.emailNotificationsEnabled !== true ||
-        typeof s.email !== "string" ||
-        s.email.length === 0 ||
-        s.emailNotifyDaysBefore === undefined
-      ) {
-        continue;
-      }
-      // Backward-compat: docs antiguos guardan número, nuevos array.
-      const raw = s.emailNotifyDaysBefore as number | number[];
+      const email =
+        s.emailNotificationsEnabled === true && typeof s.email === "string" && s.email.length > 0
+          ? s.email
+          : null;
+      // Los avisos en el móvil no dependen del interruptor del correo: basta
+      // con tener un móvil suscrito. Usan las mismas antelaciones.
+      const push =
+        (await ctx.db
+          .query("pushSubscriptions")
+          .withIndex("by_user", (q) => q.eq("clerkUserId", s.clerkUserId))
+          .first()) !== null;
+      if (email === null && !push) continue;
+      // Backward-compat: docs antiguos guardan número, nuevos array. Sin
+      // elegir nada, 14 días, lo mismo que enseña Ajustes.
+      const raw = (s.emailNotifyDaysBefore ?? [14]) as number | number[];
       const leadDays = typeof raw === "number" ? [raw] : raw;
       if (leadDays.length === 0) continue;
       targets.push({
         clerkUserId: s.clerkUserId,
-        email: s.email,
+        email,
+        push,
         leadDays,
-        listUpdates: s.listUpdatesEmail !== false,
+        // Lo nuevo en las listas solo va por correo.
+        listUpdates: email !== null && s.listUpdatesEmail !== false,
       });
     }
     return { targets, isDone: page.isDone, continueCursor: page.continueCursor };
@@ -201,7 +212,8 @@ export const findEventsNeedingEmail = internalAction({
 export const findEventsForUser = internalQuery({
   args: {
     clerkUserId: v.string(),
-    email: v.string(),
+    email: v.union(v.string(), v.null()),
+    push: v.boolean(),
     leadDays: v.array(v.number()),
     listUpdates: v.boolean(),
   },
@@ -272,7 +284,7 @@ export const findEventsForUser = internalQuery({
 
     const listUpdates = s.listUpdates ? await listUpdatesFor(ctx, s.clerkUserId) : [];
     if (events.length === 0 && listUpdates.length === 0) return null;
-    return { clerkUserId: s.clerkUserId, email: s.email, events, listUpdates };
+    return { clerkUserId: s.clerkUserId, email: s.email, push: s.push, events, listUpdates };
   },
 });
 

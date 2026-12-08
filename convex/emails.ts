@@ -691,13 +691,33 @@ export const runDailyEmailNotifications = internalAction({
     let failedUsers = 0;
     await forEachUserToNotify(ctx, async (user) => {
       try {
-        await ctx.runAction(internal.emails.sendBatchedReminderEmail, {
-          to: user.email,
-          clerkUserId: user.clerkUserId,
-          events: user.events,
-          listUpdates: user.listUpdates,
-        });
-        if (user.events.length > 0) {
+        let pushed = false;
+        if (user.push && user.events.length > 0) {
+          // Un móvil que falla no debe impedir el correo.
+          try {
+            pushed = await ctx.runAction(internal.pushSend.sendDatePush, {
+              clerkUserId: user.clerkUserId,
+              events: user.events.map((e) => ({
+                personId: e.personId,
+                personName: e.personName,
+                label: e.label,
+                daysUntil: e.daysUntil,
+              })),
+            });
+          } catch (err) {
+            console.error(`[push] Falló el aviso a ${user.clerkUserId}:`, err);
+          }
+        }
+        const mailed = user.email !== null && (user.events.length > 0 || user.listUpdates.length > 0);
+        if (user.email !== null && mailed) {
+          await ctx.runAction(internal.emails.sendBatchedReminderEmail, {
+            to: user.email,
+            clerkUserId: user.clerkUserId,
+            events: user.events,
+            listUpdates: user.listUpdates,
+          });
+        }
+        if (user.events.length > 0 && (mailed || pushed)) {
           await ctx.runMutation(internal.notifications.markEmailsSent, {
             clerkUserId: user.clerkUserId,
             items: user.events.map((e) => ({

@@ -181,6 +181,17 @@ export default function PrivacyPage() {
               te la comparte.
             </li>
             <li>
+              <span className="text-foreground">
+                El servicio de avisos de tu navegador
+              </span>{" "}
+              (Google, Apple o Mozilla, según tu móvil) — entrega los avisos en
+              el móvil si enciendes «En este móvil». Recibe el aviso ya cifrado
+              (el nombre del ser querido, el evento y cuántos días faltan) y no
+              puede leerlo. En PickPal guardamos la dirección de entrega que te
+              da tu navegador, sin más datos del móvil, hasta que lo apagas,
+              borras tu cuenta o el navegador la da de baja.
+            </li>
+            <li>
               <span className="text-foreground">Brandfetch</span> — busca la web
               oficial de las marcas favoritas que anotas, para poder enlazarte a
               su tienda. Solo recibe el nombre de la marca (p. ej.

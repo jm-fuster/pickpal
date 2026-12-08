@@ -78,6 +78,18 @@ Si alguien te comparte su lista y apunta cosas nuevas, te llega como mucho un av
 
 Tests en [`convex/listUpdates.test.ts`](../convex/listUpdates.test.ts).
 
+## Avisos en el móvil (8-dic-2026)
+
+Web Push con claves VAPID, sin servicios de terceros más allá del de cada navegador.
+
+- **Ajustes → Avisos de tus fechas**: «En este móvil» (interruptor por navegador, `PushToggle`), «Por correo» y «Cuándo avisarte», que comparten las dos vías.
+- `pushSubscriptions` guarda endpoint + claves por usuario (tope 10; se va la más antigua). Un endpoint que pasa a otra cuenta se reasigna.
+- El cron diario incluye a quien tenga correo encendido **o** algún móvil suscrito (`notificationTargetsPage`). Manda un solo aviso por persona y día (`convex/pushMessage.ts`); si llega a algún móvil o sale el correo, la fecha queda marcada.
+- Lo nuevo en las listas solo va por correo.
+- 404/410 del servicio de push → se borra la suscripción. TTL de un día.
+- `public/sw.js` solo maneja `push` y `notificationclick` (abre rutas propias, nunca otro dominio). Sin caché offline.
+- iOS solo recibe push con la app instalada en la pantalla de inicio; si el navegador no lo soporta, el interruptor no aparece.
+
 ## Fichas compartidas (16-oct-2026)
 
 Quien tiene una ficha compartida como invitado (`personShares`) recibe los avisos de sus fechas igual que los de sus propias fichas: con su interruptor, sus antelaciones y en el mismo correo del día. La dueña sigue recibiendo los suyos con sus ajustes, y lo que haga uno no cambia lo que recibe el otro. Hasta esta fecha el invitado veía esas fechas en la agenda y en la campana, pero nunca le llegaban por correo.
