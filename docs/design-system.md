@@ -341,6 +341,7 @@ En el código son tres intercambios de clase, ninguno estructural: `app/(app)/la
 - **Cómo es:**
   - cada pestaña lleva su icono y su nombre en 11 px, y mide 64 de alto;
   - la activa va en `text-brand` semibold, con una raya de 3 × 24 px en `bg-brand` pegada arriba, para no depender solo del color;
+  - al cambiar de pestaña, la raya se desliza hasta la nueva y su icono sube 2 px (`--dur-move`, `--ease-paper`); el color cambia en `--dur-swap`; con movimiento reducido, la raya cambia al momento;
   - la barra usa `bg-card`, `border-t` y `z-40`, y deja abajo el hueco de `safe-area-inset-bottom`.
 - **Cabecera:** se quedan el logo, la campana y la cuenta.
 - **Que no tape nada:**
