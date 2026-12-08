@@ -331,7 +331,7 @@ export function ImportListView({ listId, forName }: { listId?: Id<"managedLists"
                 );
               })}
 
-              <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 bg-background py-3">
+              <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 flex flex-wrap xl:bottom-0 items-center justify-between gap-3 border-t border-border/60 bg-background py-3">
                 <span className="text-sm text-muted-foreground">{remainingText(left)}</span>
                 <Button
                   size="lg"

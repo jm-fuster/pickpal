@@ -5,7 +5,7 @@ import { UserButton } from "@clerk/nextjs";
 import { SafeNotificationBell } from "@/components/layout/SafeNotificationBell";
 import { SidebarLink } from "@/components/layout/SidebarLink";
 import { SidebarUserInfo } from "@/components/layout/SidebarUserInfo";
-import { MobileNav } from "@/components/layout/MobileNav";
+import { BottomNav } from "@/components/layout/BottomNav";
 import { Logo } from "@/components/ui/Logo";
 import { UserInitializer } from "@/components/layout/UserInitializer";
 import { SessionGuard } from "@/components/layout/SessionGuard";
@@ -75,23 +75,25 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile header + content */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* En táctil el menú y la campana miden 44: el relleno baja a 6 px para
-            que la barra siga en 56. */}
+        {/* En táctil la campana mide 44: el relleno baja a 6 px para que la
+            barra siga en 56. Las secciones van en el menú de abajo (BottomNav). */}
         <header className="xl:hidden flex items-center justify-between border-b px-4 py-3 pointer-coarse:py-1.5">
-          <div className="flex items-center gap-3">
-            <MobileNav />
-            <Link href="/agenda" className="flex">
-              <Logo />
-            </Link>
-          </div>
+          <Link href="/agenda" className="flex">
+            <Logo />
+          </Link>
           <div className="flex items-center gap-3">
             <SafeNotificationBell />
             <UserButton />
           </div>
         </header>
-        <div id="contenido" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+        <div
+          id="contenido"
+          tabIndex={-1}
+          className="flex flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] outline-none xl:pb-0"
+        >
           {children}
         </div>
+        <BottomNav />
       </div>
     </div>
   );

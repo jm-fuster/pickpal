@@ -426,3 +426,13 @@ html[data-lazo="on"] .launch-mark {
     }
   }
 }
+
+/* Con el menú de abajo (BottomNav, por debajo de xl) los avisos salen por
+   encima de él. Sonner pone sus distancias en el estilo del elemento; de ahí el
+   !important. */
+@media (width < 80rem) {
+  body:has([data-bottom-nav]) [data-sonner-toaster] {
+    --offset-bottom: calc(5rem + env(safe-area-inset-bottom)) !important;
+    --mobile-offset-bottom: calc(5rem + env(safe-area-inset-bottom)) !important;
+  }
+}

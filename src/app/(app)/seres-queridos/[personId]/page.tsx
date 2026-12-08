@@ -354,7 +354,7 @@ function PersonDetailContent({
           un cambio de opacidad no se anuncia; la inserción de contenido sí. */}
       <div
         aria-live="polite"
-        className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-full bg-primary px-3 py-2 text-xs font-medium text-primary-foreground shadow-md transition-all duration-300 ${
+        className={`fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-6 z-50 xl:bottom-6 flex items-center gap-2 rounded-full bg-primary px-3 py-2 text-xs font-medium text-primary-foreground shadow-md transition-all duration-300 ${
           savedRecently ? "opacity-100 translate-y-0" : "opacity-0 motion-safe:translate-y-2 pointer-events-none"
         }`}
       >

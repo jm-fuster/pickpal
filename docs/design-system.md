@@ -335,6 +335,23 @@ En el código son tres intercambios de clase, ninguno estructural: `app/(app)/la
 
 **Un hallazgo de contraste que sólo aparece en oscuro.** En la hoja de navegación, la fila activa pinta `color/fill/brand-subtle` (#0c2912) sobre `color/bg/surface-raised` (#211914): **1,11:1**. El estado activo se distingue casi sólo por el color del texto, que sí cumple AA con 6,19:1. No es un fallo duro —`aria-current` da la pista programática— pero el indicador visual se apoya en el color del texto y en nada más. Decisión pendiente: o el `brand-subtle` de oscuro sube un paso, o la fila activa gana un borde. (Resuelto el 20-nov-2026 con una barra a la izquierda; ver «Fila activa del menú móvil».)
 
+**Menú de abajo en móvil (8-dic-2026).**
+
+- **Qué cambia:** por debajo de xl, el menú lateral que se abría con ☰ (`MobileNavSheet`, borrado) pasa a una barra fija abajo, `BottomNav`, con las cuatro secciones: Agenda, Seres queridos, Mi lista y Ajustes. Se probó en una maqueta HTML y Jorge eligió la «B · Raya arriba».
+- **Cómo es:**
+  - cada pestaña lleva su icono y su nombre en 11 px, y mide 64 de alto;
+  - la activa va en `text-brand` semibold, con una raya de 3 × 24 px en `bg-brand` pegada arriba, para no depender solo del color;
+  - la barra usa `bg-card`, `border-t` y `z-40`, y deja abajo el hueco de `safe-area-inset-bottom`.
+- **Cabecera:** se quedan el logo, la campana y la cuenta.
+- **Que no tape nada:**
+  - el contenido deja 4 rem abajo;
+  - el «Guardado» flotante y los avisos de sonner suben por encima de la barra;
+  - la barra de «Pegar una lista» se pega encima de ella;
+  - las hojas inferiores (`z-50`) la tapan mientras están abiertas.
+- **Figma:** falta pasarlo a Screens.
+
+La nota siguiente es la fila activa del menú lateral de antes, que ya no existe.
+
 **Fila activa del menú móvil (20-nov-2026).** Medido con los colores del código, el problema era de los dos modos: el tinte `bg-primary/10` da 1,09:1 contra el panel en oscuro y 1,23:1 en claro, y el texto activo (`text-brand`) solo se separa 1,7:1 del de las demás filas, que van en el mismo peso. Subir el tinte no llega: al 40 % la fila da 1,57:1 y el texto baja. Se probaron en el Playground una barra y un borde (`Playground · Active nav row`), y Jorge eligió la barra: 3 × 18 px, a 4 px del borde izquierdo, redondeada, en `bg-brand` (`color/text/brand` en el Figma), centrada en alto, con el tinte de antes. Da 15:1 en claro y 6,3:1 en oscuro contra la fila y es una forma, así que no depende del color. El borde se descartó porque pesa más y se confunde con el anillo de foco. En código es un `before:` en [`MobileNavSheet.tsx`](../src/components/layout/MobileNavSheet.tsx); en el Figma, un rectángulo `Active bar` en la variante `Platform=Mobile, State=Active` de `Sidebar Link`, que llega solo a las hojas de `Screens & prototype` (versión «Active nav row bar»). La barra lateral de escritorio no cambia: su fila activa ya va en `font-medium` frente al peso normal de las demás.
 
 **Y un fallo de código que ninguna página de componente podía enseñar.** El CTA de la tarjeta de fecha se lee «Regalar» en móvil mientras su `aria-label` dice «Ideas de regalo». El texto visible no está contenido en el nombre accesible, que es exactamente lo que exige el criterio 2.5.3, *Label in Name*. Se arregla en el código: o el nombre accesible empieza por la palabra visible, o se quita el `aria-label` cuando el span visible está presente. (Arreglado el 20-nov-2026 quitando el `aria-label`; ver Pendientes.)
