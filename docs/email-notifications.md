@@ -85,6 +85,7 @@ Web Push con claves VAPID, sin servicios de terceros más allá del de cada nave
 - **Ajustes → Avisos de tus fechas**: «En este móvil» (interruptor por navegador, `PushToggle`), «Por correo» y «Cuándo avisarte», que comparten las dos vías.
 - `pushSubscriptions` guarda endpoint + claves por usuario (tope 10; se va la más antigua). Un endpoint que pasa a otra cuenta se reasigna.
 - El cron diario incluye a quien tenga correo encendido **o** algún móvil suscrito (`notificationTargetsPage`). Manda un solo aviso por persona y día (`convex/pushMessage.ts`); si llega a algún móvil o sale el correo, la fecha queda marcada.
+- «Probar» (junto al interruptor, con él encendido): `push.requestTest` manda al momento un aviso de ejemplo a tus móviles; 10 al día (`rateLimitBuckets`, `push_test`).
 - Lo nuevo en las listas solo va por correo.
 - 404/410 del servicio de push → se borra la suscripción. TTL de un día.
 - `public/sw.js` solo maneja `push` y `notificationclick` (abre rutas propias, nunca otro dominio). Sin caché offline.

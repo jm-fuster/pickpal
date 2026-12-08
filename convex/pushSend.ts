@@ -2,9 +2,9 @@
 
 import { v } from "convex/values";
 import webpush from "web-push";
-import { internalAction } from "./_generated/server";
+import { internalAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
-import { buildPushMessage } from "./pushMessage";
+import { buildPushMessage, type PushMessage } from "./pushMessage";
 
 /**
  * Manda el aviso del día a todos los móviles y navegadores de una persona
@@ -27,14 +27,31 @@ export const sendDatePush = internalAction({
     ),
   },
   handler: async (ctx, { clerkUserId, events }): Promise<boolean> => {
+    if (events.length === 0) return false;
+    return deliver(ctx, clerkUserId, buildPushMessage(events));
+  },
+});
+
+/** «Probar» en Ajustes (push.requestTest): un aviso al momento a tus móviles. */
+export const sendTestPush = internalAction({
+  args: { clerkUserId: v.string() },
+  handler: async (ctx, { clerkUserId }): Promise<boolean> =>
+    deliver(ctx, clerkUserId, {
+      title: "Así te avisará PickPal",
+      body: "Cuando se acerque una fecha, te llegará aquí.",
+      url: "/settings",
+    }),
+});
+
+async function deliver(ctx: ActionCtx, clerkUserId: string, message: PushMessage): Promise<boolean> {
     const publicKey = process.env.VAPID_PUBLIC_KEY;
     const privateKey = process.env.VAPID_PRIVATE_KEY;
     const subject = process.env.VAPID_SUBJECT;
-    if (!publicKey || !privateKey || !subject || events.length === 0) return false;
+    if (!publicKey || !privateKey || !subject) return false;
     webpush.setVapidDetails(subject, publicKey, privateKey);
 
     const subs = await ctx.runQuery(internal.push.subscriptionsFor, { clerkUserId });
-    const payload = JSON.stringify(buildPushMessage(events));
+    const payload = JSON.stringify(message);
     let delivered = false;
     for (const sub of subs) {
       try {
@@ -55,5 +72,4 @@ export const sendDatePush = internalAction({
       }
     }
     return delivered;
-  },
-});
+}

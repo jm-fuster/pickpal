@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Button } from "@/components/ui/button";
 import { userErrorMessage } from "@/lib/errors";
 import { currentPushSubscription, pushSupported, subscribeThisDevice } from "@/lib/push";
 
@@ -18,6 +19,7 @@ export function PushToggle({ onChange }: { onChange?: (on: boolean) => void }) {
   const publicKey = useQuery(api.push.vapidPublicKey, {});
   const subscribe = useMutation(api.push.subscribe);
   const unsubscribe = useMutation(api.push.unsubscribe);
+  const requestTest = useMutation(api.push.requestTest);
   const [supported, setSupported] = useState(false);
   const [endpoint, setEndpoint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,7 +66,23 @@ export function PushToggle({ onChange }: { onChange?: (on: boolean) => void }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <Label htmlFor="push-toggle">En este móvil</Label>
-      <Switch id="push-toggle" checked={on} disabled={busy} onCheckedChange={toggle} />
+      <div className="flex items-center gap-2">
+        {on && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              requestTest().then(
+                () => toast.success("Enviado"),
+                (err) => toast.error(userErrorMessage(err, "No se pudo enviar")),
+              )
+            }
+          >
+            Probar
+          </Button>
+        )}
+        <Switch id="push-toggle" checked={on} disabled={busy} onCheckedChange={toggle} />
+      </div>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 import { v, ConvexError } from "convex/values";
 import { internalMutation, internalQuery, mutation, query, type MutationCtx } from "./_generated/server";
 import { requireUser } from "./auth";
+import { internal } from "./_generated/api";
+import { checkAndIncrement } from "./rateLimit";
 
 /**
  * Avisos de fechas en el móvil (Web Push, 8-dic-2026). El navegador o la app
@@ -88,6 +90,16 @@ export const isSubscribed = query({
       .withIndex("by_endpoint", (q) => q.eq("endpoint", endpoint))
       .first();
     return row?.clerkUserId === clerkUserId;
+  },
+});
+
+/** «Probar»: manda ya un aviso de ejemplo a tus móviles. Diez al día. */
+export const requestTest = mutation({
+  args: {},
+  handler: async (ctx) => {
+    const clerkUserId = await requireUser(ctx);
+    await checkAndIncrement(ctx, clerkUserId, "push_test", 10);
+    await ctx.scheduler.runAfter(0, internal.pushSend.sendTestPush, { clerkUserId });
   },
 });
 
