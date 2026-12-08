@@ -15,6 +15,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PriceInput } from "@/components/people/PriceInput";
+import { parsePriceInput, priceInputValue } from "@/lib/price";
+
+// «» → sin precio. El esquema ya ha rechazado lo que no se entiende.
+const toPriceCents = (raw: string | undefined) => {
+  const parsed = parsePriceInput(raw);
+  return typeof parsed === "number" ? parsed : undefined;
+};
 import {
   Select,
   SelectContent,
@@ -22,7 +30,7 @@ import {
   SelectTrigger,
 } from "@/components/ui/select";
 
-const DEFAULT_VALUES = { giftName: "", occasionLabel: "", reaction: "", year: undefined as number | undefined, notes: "" };
+const DEFAULT_VALUES = { giftName: "", occasionLabel: "", reaction: "", year: undefined as number | undefined, notes: "", price: "" };
 
 export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
   const [showForm, setShowForm] = useState(false);
@@ -48,6 +56,7 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
         year: values.year,
         reaction: values.reaction as "loved" | "ok" | "bad",
         notes: values.notes || undefined,
+        priceCents: toPriceCents(values.price),
       });
       toast.success("Regalo añadido al historial");
       reset(DEFAULT_VALUES);
@@ -58,7 +67,7 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
   };
 
   const handleCancel = () => {
-    reset({ ...DEFAULT_VALUES, year: undefined, notes: "" });
+    reset(DEFAULT_VALUES);
     setShowForm(false);
   };
 
@@ -160,6 +169,19 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
       </div>
 
       <div className="space-y-2">
+        <Label htmlFor="gh-price">Precio (opcional)</Label>
+        <PriceInput
+          id="gh-price"
+          aria-invalid={errors.price ? true : undefined}
+          aria-describedby={errors.price ? "gh-price-error" : undefined}
+          {...register("price")}
+        />
+        {errors.price ? (
+          <p id="gh-price-error" className="text-xs text-destructive">{errors.price.message}</p>
+        ) : null}
+      </div>
+
+      <div className="space-y-2">
         <Label htmlFor="gh-notes">Notas (opcional)</Label>
         <Textarea
           id="gh-notes"
@@ -203,6 +225,7 @@ export function EditGiftHistoryInline({
       year: entry.year,
       reaction: entry.reaction,
       notes: entry.notes ?? "",
+      price: priceInputValue(entry.priceCents),
     },
   });
 
@@ -215,6 +238,7 @@ export function EditGiftHistoryInline({
         year: values.year,
         reaction: values.reaction as "loved" | "ok" | "bad",
         notes: values.notes || undefined,
+        priceCents: toPriceCents(values.price),
       });
       toast.success("Regalo actualizado");
       onClose();
@@ -312,6 +336,19 @@ export function EditGiftHistoryInline({
             <p id="ghe-reaction-error" className="text-xs text-destructive">{errors.reaction.message}</p>
           ) : null}
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="ghe-price">Precio (opcional)</Label>
+        <PriceInput
+          id="ghe-price"
+          aria-invalid={errors.price ? true : undefined}
+          aria-describedby={errors.price ? "ghe-price-error" : undefined}
+          {...register("price")}
+        />
+        {errors.price ? (
+          <p id="ghe-price-error" className="text-xs text-destructive">{errors.price.message}</p>
+        ) : null}
       </div>
 
       <div className="space-y-2">

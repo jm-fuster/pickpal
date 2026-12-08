@@ -4,6 +4,7 @@ import { deletePersonCascade } from "./people";
 import { deleteSharesForUser, transferToOldestInviteeOrNull } from "./personShares";
 import { deleteListDataForUser } from "./lists";
 import { deleteSavedIdea } from "./ideaPhotos";
+import { deleteGiftAskDismissalsForUser } from "./giftAsks";
 
 /**
  * Borra todos los datos del usuario autenticado en Convex.
@@ -34,6 +35,8 @@ import { deleteSavedIdea } from "./ideaPhotos";
  *   `listClaims`, `listAbout`, `listBlocks`, `listInviteEmails`), vía
  *   `lists.deleteListDataForUser`: tu lista entera, sin transferirla a nadie,
  *   y los permisos y marcas que tenías en listas de otros.
+ * - `giftAskDismissals` («Ahora no» a «¿Qué le regalaste?»), también los de
+ *   fichas ajenas.
  * - `userSettings`, `emailNotifications`, `recommendationUsage`, `rateLimitBuckets`.
  *
  * No expone `clerkUserId` como argumento ni acepta un `userId` distinto al
@@ -82,6 +85,8 @@ export const deleteMyAccount = mutation({
     for (const s of authoredSaved) {
       if (!(await ctx.db.get(s.personId))) await deleteSavedIdea(ctx, s);
     }
+
+    await deleteGiftAskDismissalsForUser(ctx, clerkUserId);
 
     const settings = await ctx.db
       .query("userSettings")

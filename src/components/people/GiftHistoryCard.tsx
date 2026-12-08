@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { AddRowButton } from "@/components/layout/AddRowButton";
 import { ActionMenu } from "@/components/people/ActionMenu";
 import { REACTIONS } from "@/lib/options";
+import { formatPrice, spendSummary } from "@/lib/price";
 import { cn } from "@/lib/utils";
 
 type GiftHistory = NonNullable<FunctionReturnType<typeof api.giftHistory.getByPerson>>;
@@ -34,14 +35,18 @@ export function GiftHistoryCard({ personId, entries }: { personId: Id<"people">;
   const removeEntry = useMutation(api.giftHistory.remove);
   const panelId = useId();
   const expanded = open || entries.length === 0;
+  const spent = spendSummary(entries);
 
   return (
     <Card className="border-border/60 shadow-sm">
       <CardContent className="space-y-3 p-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base font-semibold">
-            Historial de regalos
-          </h2>
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">
+              Historial de regalos
+            </h2>
+            {spent ? <p className="text-xs text-muted-foreground">{spent}</p> : null}
+          </div>
           {entries.length > 0 && (
             <button
               type="button"
@@ -77,6 +82,7 @@ export function GiftHistoryCard({ personId, entries }: { personId: Id<"people">;
                               {h.occasionLabel}
                               {h.year ? ` ${h.year}` : ""}
                               {reaction ? ` · ${reaction.label}` : ""}
+                              {h.priceCents !== undefined ? ` · ${formatPrice(h.priceCents)}` : ""}
                             </p>
                           </div>
                           <ActionMenu

@@ -220,7 +220,23 @@ export default defineSchema({
       v.literal("bad"),
     ),
     notes: v.optional(v.string()),
+    // Lo que costó, en céntimos (como los presupuestos de `importantDates`).
+    // Opcional: casi nunca se sabe al apuntar un regalo viejo.
+    priceCents: v.optional(v.number()),
   }).index("by_person", ["personId"]),
+
+  // «Ahora no» a la pregunta de la agenda «¿Qué le regalaste?»
+  // (`convex/giftAsks.ts`): una fila por persona que la descartó, evento y año
+  // de la ocurrencia. Por usuario, porque en una ficha compartida cada uno
+  // puede haberle regalado algo. Se borra con el evento, con la ficha y con
+  // la cuenta.
+  giftAskDismissals: defineTable({
+    clerkUserId: v.string(),
+    importantDateId: v.id("importantDates"),
+    year: v.number(),
+  })
+    .index("by_important_date_and_user", ["importantDateId", "clerkUserId"])
+    .index("by_user", ["clerkUserId"]),
 
   // Tabla de enlace que convierte la propiedad de `people` en muchos-a-muchos.
   // El dueño sigue siendo `people.clerkUserId`; esta tabla solo guarda a quién

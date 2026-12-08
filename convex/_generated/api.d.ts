@@ -16,6 +16,8 @@ import type * as crons from "../crons.js";
 import type * as emails from "../emails.js";
 import type * as eventLabels from "../eventLabels.js";
 import type * as exportData from "../exportData.js";
+import type * as giftAskRules from "../giftAskRules.js";
+import type * as giftAsks from "../giftAsks.js";
 import type * as giftHistory from "../giftHistory.js";
 import type * as http from "../http.js";
 import type * as ideaPhotos from "../ideaPhotos.js";
@@ -49,6 +51,8 @@ declare const fullApi: ApiFromModules<{
   emails: typeof emails;
   eventLabels: typeof eventLabels;
   exportData: typeof exportData;
+  giftAskRules: typeof giftAskRules;
+  giftAsks: typeof giftAsks;
   giftHistory: typeof giftHistory;
   http: typeof http;
   ideaPhotos: typeof ideaPhotos;

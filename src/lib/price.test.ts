@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetTarget, fitsBudget, formatApproxPrice, parsePriceInput, priceInputValue, splitTrailingPrice } from "./price";
+import { budgetTarget, fitsBudget, formatApproxPrice, formatPrice, spendSummary, parsePriceInput, priceInputValue, splitTrailingPrice } from "./price";
 
 describe("splitTrailingPrice", () => {
   it("separa el importe con moneda del final", () => {
@@ -128,5 +128,24 @@ describe("fitsBudget", () => {
     expect(fitsBudget(6000, { budgetMax: 5000 })).toBe(false);
     expect(fitsBudget(2000, { budgetMin: 3000 })).toBe(false);
     expect(fitsBudget(3000, { budgetMin: 3000, budgetMax: 5000 })).toBe(true);
+  });
+});
+
+describe("formatPrice", () => {
+  it("enseña el importe exacto, con céntimos solo si los hay", () => {
+    expect(formatPrice(27900)).toBe("279 €");
+    expect(formatPrice(3999)).toBe("39,99 €");
+    expect(formatPrice(129900)).toBe("1.299 €");
+  });
+});
+
+describe("spendSummary", () => {
+  it("suma este año y el total, y calla si nada tiene precio", () => {
+    expect(spendSummary([{ year: 2026 }], 2026)).toBeNull();
+    expect(spendSummary([{ priceCents: 27900, year: 2026 }, { year: 2025 }], 2026)).toBe("279 € en 2026");
+    expect(spendSummary([{ priceCents: 4000, year: 2024 }, { priceCents: 2000 }], 2026)).toBe("60 € en total");
+    expect(
+      spendSummary([{ priceCents: 27900, year: 2026 }, { priceCents: 3300, year: 2026 }, { priceCents: 22800, year: 2025 }], 2026),
+    ).toBe("312 € en 2026 · 540 € en total");
   });
 });

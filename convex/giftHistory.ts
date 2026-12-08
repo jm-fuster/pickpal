@@ -9,6 +9,15 @@ const MAX_NOTES = 500;
 const MIN_YEAR = 1900;
 const MAX_YEAR = 2100;
 const ALLOWED_REACTIONS = ["loved", "ok", "bad"] as const;
+/** Hasta 10.000 €, el mismo tope que el precio de «Mi lista» (src/lib/price.ts). */
+export const MAX_PRICE_CENTS = 1_000_000;
+
+function assertValidPrice(priceCents: number | undefined) {
+  if (priceCents === undefined) return;
+  if (!Number.isInteger(priceCents) || priceCents < 0 || priceCents > MAX_PRICE_CENTS) {
+    throw new ConvexError("Precio inválido.");
+  }
+}
 
 export const getByPerson = query({
   args: { personId: v.id("people") },
@@ -36,6 +45,7 @@ export const create = mutation({
     year: v.optional(v.number()),
     reaction: v.union(v.literal("loved"), v.literal("ok"), v.literal("bad")),
     notes: v.optional(v.string()),
+    priceCents: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const clerkUserId = await requireUser(ctx);
@@ -63,6 +73,7 @@ export const create = mutation({
     if (!ALLOWED_REACTIONS.includes(args.reaction)) {
       throw new ConvexError("Reacción inválida.");
     }
+    assertValidPrice(args.priceCents);
 
     await ctx.db.insert("giftHistory", {
       clerkUserId,
@@ -72,6 +83,7 @@ export const create = mutation({
       year: args.year,
       reaction: args.reaction,
       notes: args.notes,
+      priceCents: args.priceCents,
     });
   },
 });
@@ -84,6 +96,7 @@ export const update = mutation({
     year: v.optional(v.number()),
     reaction: v.union(v.literal("loved"), v.literal("ok"), v.literal("bad")),
     notes: v.optional(v.string()),
+    priceCents: v.optional(v.number()),
   },
   handler: async (ctx, { id, ...fields }) => {
     const clerkUserId = await requireUser(ctx);
@@ -110,8 +123,9 @@ export const update = mutation({
         throw new ConvexError("Año inválido.");
       }
     }
+    assertValidPrice(fields.priceCents);
 
-    // El formulario manda la entrada entera: un año o unas notas que no llegan
+    // El formulario manda la entrada entera: un año, unas notas o un precio que no llegan
     // se han vaciado (el cliente de Convex quita las claves con `undefined`),
     // así que se ponen explícitas para que `db.patch` los borre.
     await ctx.db.patch(id, {
@@ -120,6 +134,7 @@ export const update = mutation({
       reaction: fields.reaction,
       year: fields.year,
       notes: fields.notes,
+      priceCents: fields.priceCents,
     });
   },
 });

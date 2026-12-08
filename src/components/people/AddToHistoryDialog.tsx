@@ -20,12 +20,15 @@ import {
 } from "@/components/ui/select";
 import { REACTIONS } from "@/lib/options";
 import { userErrorMessage } from "@/lib/errors";
+import { parsePriceInput } from "@/lib/price";
+import { PriceInput } from "@/components/people/PriceInput";
 
 export type HistoryValues = {
   occasionLabel: string;
   reaction: "loved" | "ok" | "bad";
   year?: number;
   notes?: string;
+  priceCents?: number;
 };
 
 const MAX_OCCASION = 40;
@@ -61,6 +64,7 @@ export function AddToHistoryDialog({
   const [reaction, setReaction] = useState("");
   const [year, setYear] = useState("");
   const [notes, setNotes] = useState("");
+  const [price, setPrice] = useState("");
   const [saving, setSaving] = useState(false);
 
   const occasionLabel = (fixedOccasion ?? occasion).trim();
@@ -78,6 +82,11 @@ export function AddToHistoryDialog({
       toast.error("El año debe estar entre 1900 y 2100.");
       return;
     }
+    const priceCents = parsePriceInput(price);
+    if (priceCents === "invalid") {
+      toast.error("Escribe el precio como 40 o 39,99.");
+      return;
+    }
     setSaving(true);
     try {
       await onConfirm({
@@ -85,6 +94,7 @@ export function AddToHistoryDialog({
         reaction: reaction as HistoryValues["reaction"],
         year: parsedYear,
         notes: notes || undefined,
+        priceCents: priceCents ?? undefined,
       });
       toast.success("Añadido al historial de regalos");
       onClose();
@@ -142,6 +152,10 @@ export function AddToHistoryDialog({
               value={year}
               onChange={(e) => setYear(e.target.value)}
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="history-price">Precio (opcional)</Label>
+            <PriceInput id="history-price" value={price} onChange={(e) => setPrice(e.target.value)} />
           </div>
           <div className="space-y-2">
             <Label htmlFor="history-notes">Notas (opcional)</Label>

@@ -144,6 +144,7 @@ function PersonDetailContent({
       year: values.year,
       reaction: values.reaction,
       notes: values.notes,
+      priceCents: values.priceCents,
     });
     if (giving.kind === "idea") await removeSavedIdea({ id: giving.idea._id });
     else await markGiven({ claimId: giving.claimId });

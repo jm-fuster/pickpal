@@ -309,6 +309,7 @@ export function OwnerListView({
         year: values.year,
         reaction: values.reaction,
         notes: values.notes,
+        priceCents: values.priceCents,
       });
     }
     await markGiven({ claimId: giving.claimId });

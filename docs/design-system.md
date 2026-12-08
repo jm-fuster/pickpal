@@ -1874,7 +1874,28 @@ Cuando pasa un nacimiento apuntado en la ficha de alguien («Nacimiento de Leo»
 - **El nacimiento se queda en la ficha de su madre o su padre**, con su insignia «Única», su historial y sus ideas. Lo que se regaló al nacer no pasa a la ficha del bebé.
 - **En el Figma**: `icon/baby` está en `04 · Iconography`, y la sección `Screens · Baby profile offer` de `Screens & prototype` tiene A, B y C en claro y oscuro.
 
+### ¿Qué le regalaste? (8-dic-2026)
+
+Unos días después de una fecha, la agenda pregunta qué se le regaló, y la respuesta va al historial de regalos. Así el historial se llena sin acordarse de ir a la ficha. Se probó en una maqueta HTML (sin Figma en esa sesión) y Jorge pidió quitar texto: nada de frases que expliquen para qué sirve.
+
+- **La tarjeta** (`GiftAskCard`, en la agenda bajo «Ya ha nacido»): el mismo tinte terracota y el mismo círculo que los otros avisos, con el icono `Gift`. Sin `h2` visible. Dice «¿Qué le regalaste a Marta?» y, debajo en `text-xs`, «Cumpleaños · 5 de diciembre». Lleva dos botones `sm`: «Apuntarlo» (primario) y «Ahora no» (`ghost`).
+- **Cuándo sale** (`convex/giftAskRules.ts`, la misma regla en el servidor y en el cliente):
+  - del día 3 al 21 después de la fecha;
+  - solo si la fecha se apuntó antes de que pasara;
+  - solo si el historial no tiene ya un regalo con esa ocasión (sin tildes ni mayúsculas) y ese año.
+  - Los nacimientos no la tienen: ya tienen su propio aviso.
+- **En una ficha compartida** la pregunta sale a todos. En cuanto uno lo apunta, desaparece para los demás, porque el historial es conjunto. «Ahora no» es de cada uno (`giftAskDismissals`) y la quita para esa fecha y ese año.
+- **La hoja** (`GiftAskSheet`, inferior y a `max-w-lg` como la de la ficha del bebé):
+  - Título «¿Qué le regalaste a Marta?» y, debajo, «Cumpleaños 2026».
+  - «Regalo», con hasta tres atajos de las ideas guardadas para esa fecha: chips punteados; el elegido, con borde `primary`. Si se guarda con un atajo, la idea sale de las guardadas, como con «Lo regalé».
+  - «¿Le gustó?», con las tres reacciones como botones de un toque (no un `Select`).
+  - «Precio (opcional)».
+  - Abajo, «Guardar» a todo el ancho y «Cancelar».
+- **Sin email por ahora.** Si hace falta, iría como una línea más dentro de un recordatorio que ya sale, nunca en un correo propio.
+
 ### Sección Historial de regalos (detalle de persona)
+
+**Precio (8-dic-2026):** cada entrada puede llevar lo que costó (`priceCents`, el mismo campo con «€» dentro que el precio de «Mi lista», `PriceInput`). Se pide en el formulario de la ficha, en «Lo regalé» / «Ya se lo he regalado» y en «¿Qué le regalaste?». En la lista sale al final de la línea, por ejemplo «Cumpleaños 2026 · Le encantó · 279 €». Bajo el título, en `text-xs`, aparece lo gastado: «312 € en 2026 · 540 € en total», o una sola cifra si todo es de un año (`spendSummary`). Sin ningún precio, no sale nada. La IA no recibe el precio.
 
 La sección "Historial de regalos" en `/seres-queridos/[personId]` registra regalos pasados para que la IA pueda aprender qué funciona con esa persona.
 

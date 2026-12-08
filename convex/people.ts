@@ -5,6 +5,7 @@ import { requireUser } from "./auth";
 import { validatePersonInput } from "./validators";
 import { checkAndIncrement } from "./rateLimit";
 import { deleteSavedIdea } from "./ideaPhotos";
+import { deleteGiftAskDismissalsForDate } from "./giftAsks";
 import {
   assertIsOwner,
   assertPersonAccess,
@@ -32,7 +33,10 @@ export async function deletePersonCascade(
     .query("importantDates")
     .withIndex("by_person", (q) => q.eq("personId", personId))
     .collect();
-  for (const d of dates) await ctx.db.delete(d._id);
+  for (const d of dates) {
+    await deleteGiftAskDismissalsForDate(ctx, d._id);
+    await ctx.db.delete(d._id);
+  }
 
   const history = await ctx.db
     .query("giftHistory")

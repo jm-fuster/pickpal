@@ -6,6 +6,7 @@ import { checkAndIncrement } from "./rateLimit";
 import { Doc, Id } from "./_generated/dataModel";
 import { assertPersonAccess, personHasAccess } from "./personShares";
 import { normalizeLabel } from "./eventLabels";
+import { deleteGiftAskDismissalsForDate } from "./giftAsks";
 
 export const CREATE_DATE_DAILY_LIMIT = 100;
 
@@ -294,6 +295,7 @@ export const remove = mutation({
         await ctx.db.patch(idea._id, { importantDateId: undefined });
       }
     }
+    await deleteGiftAskDismissalsForDate(ctx, id);
     await ctx.db.delete(id);
   },
 });

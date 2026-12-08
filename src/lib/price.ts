@@ -90,6 +90,41 @@ export function priceInputValue(cents: number | null | undefined): string {
   return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2).replace(".", ",");
 }
 
+/** «40 €», «39,99 €», «1.299 €»: lo que costó de verdad (historial de regalos). */
+export function formatPrice(cents: number): string {
+  const euros = cents / 100;
+  const text = euros.toLocaleString("es-ES", {
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+    useGrouping: euros >= 1000,
+  });
+  return `${text} €`;
+}
+
+/**
+ * Lo gastado en una persona según su historial: «312 € en 2026 · 540 € en
+ * total». Solo cuentan las entradas con precio; sin ninguna, `null`. Si todo
+ * es de este año, o nada lo es, sale una sola cifra.
+ */
+export function spendSummary(
+  entries: ReadonlyArray<{ priceCents?: number; year?: number }>,
+  thisYear: number = new Date().getFullYear(),
+): string | null {
+  let total = 0;
+  let year = 0;
+  let any = false;
+  for (const e of entries) {
+    if (e.priceCents === undefined) continue;
+    any = true;
+    total += e.priceCents;
+    if (e.year === thisYear) year += e.priceCents;
+  }
+  if (!any) return null;
+  if (year === total) return `${formatPrice(year)} en ${thisYear}`;
+  if (year === 0) return `${formatPrice(total)} en total`;
+  return `${formatPrice(year)} en ${thisYear} · ${formatPrice(total)} en total`;
+}
+
 /** «unos 40 €», «unos 39,99 €», «unos 1.299 €». */
 export function formatApproxPrice(cents: number): string {
   const euros = cents / 100;

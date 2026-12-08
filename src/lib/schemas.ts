@@ -18,6 +18,12 @@ export const giftHistorySchema = z.object({
   year: z.number().int().min(1900).max(2100).optional(),
   reaction: z.enum(["loved", "ok", "bad"] as [string, ...string[]]),
   notes: z.string().max(500).optional(),
+  // Lo que costó, en euros como se escribe; se guarda en céntimos.
+  price: z
+    .string()
+    .max(20)
+    .optional()
+    .refine((v) => parsePriceInput(v) !== "invalid", "Escribe un importe, como 40 o 39,99"),
 });
 
 export type GiftHistoryFormValues = z.infer<typeof giftHistorySchema>;
