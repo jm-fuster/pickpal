@@ -17,6 +17,7 @@ import type * as emails from "../emails.js";
 import type * as eventLabels from "../eventLabels.js";
 import type * as exportData from "../exportData.js";
 import type * as giftHistory from "../giftHistory.js";
+import type * as http from "../http.js";
 import type * as ideaPhotos from "../ideaPhotos.js";
 import type * as importantDates from "../importantDates.js";
 import type * as lists from "../lists.js";
@@ -30,6 +31,7 @@ import type * as recommendationUsage from "../recommendationUsage.js";
 import type * as recommendations from "../recommendations.js";
 import type * as savedIdeas from "../savedIdeas.js";
 import type * as settings from "../settings.js";
+import type * as unsubscribe from "../unsubscribe.js";
 import type * as validators from "../validators.js";
 
 import type {
@@ -48,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   eventLabels: typeof eventLabels;
   exportData: typeof exportData;
   giftHistory: typeof giftHistory;
+  http: typeof http;
   ideaPhotos: typeof ideaPhotos;
   importantDates: typeof importantDates;
   lists: typeof lists;
@@ -61,6 +64,7 @@ declare const fullApi: ApiFromModules<{
   recommendations: typeof recommendations;
   savedIdeas: typeof savedIdeas;
   settings: typeof settings;
+  unsubscribe: typeof unsubscribe;
   validators: typeof validators;
 }>;
 

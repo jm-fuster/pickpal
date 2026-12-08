@@ -103,6 +103,8 @@ Los usuarios creados con el default viejo se corrigieron con `migrations:resetEm
 | [`convex/notifications.ts`](../convex/notifications.ts) | Cálculo de próxima ocurrencia (recurrente / no recurrente), matching contra antelación, dedup por destinatario vs. `emailNotifications`. Exporta el tipo `EventToNotify` (incluye `personId` para el CTA y `personAvatarUrl` para el avatar en la tarjeta). |
 | [`convex/personShares.ts`](../convex/personShares.ts) | `peopleWithAccess`: las fichas de un usuario y las que le han compartido, cada una por `personHasAccess`. El cron la usa para saber de qué fichas avisar a cada destinatario. |
 | [`convex/emails.ts`](../convex/emails.ts) | Llama a Resend (vía `fetch`, sin SDK) y orquesta el cron diario. Construye HTML inline en español con diseño visual propio (ver sección "Plantilla de email"). |
+| [`convex/unsubscribe.ts`](../convex/unsubscribe.ts) | Firma HMAC del enlace de baja (`unsubscribeUrl`, `isValidUnsubscribeRequest`) y `disableEmailReminders`, que apaga los recordatorios. |
+| [`convex/http.ts`](../convex/http.ts) | `GET /baja` (página con un botón, no cambia nada) y `POST /baja` (la baja), en el dominio `.convex.site` del deployment. |
 | [`convex/crons.ts`](../convex/crons.ts) | `crons.cron("0 8 * * *", ...)` — diario a las 08:00 UTC. |
 | [`src/app/(app)/settings/page.tsx`](../src/app/%28app%29/settings/page.tsx) | UI: toggle + grid de checkboxes con las antelaciones (0/2/7/14) + email destino visible. |
 
@@ -207,9 +209,18 @@ El avatar que aparece junto al remitente en clientes como Gmail **no** lo contro
 
 ### Footer
 
-> Si no quieres seguir recibiendo estos recordatorios, desactívalos en tus [ajustes](https://pickpal.jorgemolinafuster.com/settings) de PickPal.
+> Si no quieres seguir recibiendo estos recordatorios, desactívalos en tus [ajustes](https://pickpal.jorgemolinafuster.com/settings) de PickPal o date de baja con un clic.
 
-"ajustes" enlaza a `/settings`. Texto en minúsculas deliberadamente — registro conversacional.
+"ajustes" enlaza a `/settings`. Texto en minúsculas deliberadamente — registro conversacional. «date de baja con un clic» lleva al enlace de baja (ver abajo) y solo sale si `EMAIL_UNSUBSCRIBE_SECRET` está configurada.
+
+### Texto plano y baja con un clic (8-dic-2026)
+
+Los correos llegaban a **Promociones** en Gmail. Dos cambios que cuentan para la clasificación, sin garantía: Gmail decide sobre todo por el contenido y por cómo trata cada destinatario los correos.
+
+- **Todos los correos llevan versión en texto** (`text` en la llamada a Resend), escrita a mano junto a su HTML: `buildReminderText`, el `text` de `buildListInviteEmail` y el de `buildPolicyNoticeEmail`. `sendEmail` la exige.
+- **Los recordatorios llevan `List-Unsubscribe` y `List-Unsubscribe-Post: List-Unsubscribe=One-Click`** (RFC 8058), que Gmail usa para su botón «Anular suscripción». El aviso de lista compartida y el de privacidad no: no son una suscripción.
+
+El enlace es `https://<deployment>.convex.site/baja?u=<clerkUserId>&t=<firma>`. La firma es HMAC-SHA256 con `EMAIL_UNSUBSCRIBE_SECRET`. Abrirlo (GET) solo enseña un botón, porque los antivirus y las vistas previas abren los enlaces solos; la baja es el POST, que hace el botón o Gmail directamente. Apaga `emailNotificationsEnabled`, lo mismo que el interruptor de Ajustes, y se vuelve a encender desde ahí. Sin la clave, el correo sale sin cabeceras ni enlace de baja.
 
 ---
 
@@ -238,6 +249,7 @@ Para el deployment de producción se añade `--prod` a cada comando. En PowerShe
 | Variable | Obligatoria | Default | Notas |
 |---|---|---|---|
 | `RESEND_API_KEY` | **sí** | — | API key de Resend. Sin ella, `sendBatchedReminderEmail` lanza error. |
+| `EMAIL_UNSUBSCRIBE_SECRET` | no | — | Clave de la firma del enlace de baja (32 bytes aleatorios, distinta en dev y prod). Sin ella, los recordatorios salen sin baja con un clic. Cambiarla invalida los enlaces de los correos ya enviados. |
 | `EMAIL_FROM` | no | `PickPal <hola@pickpal.jorgemolinafuster.com>` | Remitente, en formato `Nombre <dirección>`. El dominio debe estar verificado en Resend; la parte local no necesita buzón real. |
 
 **Las respuestas van a otro sitio.** El subdominio del remitente es un CNAME a Vercel y no puede recibir correo, así que quien contestaba a un aviso escribía a un buzón que no existe. Desde el 27-sep-2026, `sendViaResend` manda `reply_to: pickpal@jorgemolinafuster.com`, la misma dirección de contacto que publican `/privacidad` y `/terminos`. Es una constante (`REPLY_TO` en `convex/emails.ts`), no una variable de entorno: es la vía para ejercer derechos RGPD y no debe poder divergir entre entornos.

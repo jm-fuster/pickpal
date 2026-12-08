@@ -94,7 +94,7 @@ export function formatEffectiveDate(effectiveDate: string): string {
 export function buildPolicyNoticeEmail(
   notice: PolicyNotice,
   effectiveDate: string,
-): { subject: string; html: string } {
+): { subject: string; html: string; text: string } {
   const when = formatEffectiveDate(effectiveDate);
   const items = notice.changes
     .map(
@@ -102,7 +102,22 @@ export function buildPolicyNoticeEmail(
         `<li style="margin:0 0 10px;font-size:14px;color:#FBF7EE;line-height:1.5;">${escapeHtml(c)}</li>`,
     )
     .join("");
+  const text = [
+    "Hemos actualizado la política de privacidad de PickPal y te avisamos con antelación, como prometemos en ella.",
+    "",
+    `Lo que cambia entra en vigor el ${when}:`,
+    "",
+    ...notice.changes.map((c) => `- ${c}`),
+    "",
+    "El texto completo está en la política. Si no estás de acuerdo, puedes eliminar tu cuenta cuando quieras desde Ajustes: se borra todo al momento.",
+    "",
+    `Leer la política: ${APP_BASE_URL}/privacidad`,
+    "",
+    "--",
+    "Te escribimos porque tienes una cuenta en PickPal. Es un aviso del servicio, no publicidad, y no depende del interruptor de recordatorios de Ajustes.",
+  ].join("\n");
   return {
+    text,
     subject: `PickPal · Cambios en la política de privacidad, en vigor el ${when}`,
     html: emailShell({
       subtitle: "Aviso de privacidad",
@@ -193,12 +208,12 @@ export const send = internalAction({
     };
     if (dryRun !== false) return { ...report, dryRun: true, sent: 0, failed: 0 };
 
-    const { subject, html } = buildPolicyNoticeEmail(notice, effectiveDate);
+    const email = buildPolicyNoticeEmail(notice, effectiveDate);
     let sent = 0;
     let failed = 0;
     for (const target of summary.batch) {
       try {
-        await sendEmail(target.to, subject, html);
+        await sendEmail(target.to, email);
         await ctx.runMutation(internal.policyNotice.markSent, { settingsId: target.settingsId, noticeId });
         sent++;
       } catch (err) {
