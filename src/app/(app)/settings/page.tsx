@@ -266,7 +266,7 @@ export default function SettingsPage() {
       </div>
 
       <section className="space-y-3 rounded-xl border p-5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-1">
             <Label htmlFor="theme-toggle">Modo oscuro</Label>
           </div>
@@ -481,6 +481,7 @@ export default function SettingsPage() {
         </div>
         <Button
           variant="destructive"
+          className="h-auto min-h-8 whitespace-normal py-1.5"
           onClick={() => {
             setDeleteConfirmText("");
             setDeleteOpen(true);
