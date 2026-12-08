@@ -58,6 +58,9 @@ export default defineSchema({
     // (`convex/policyNotice.ts`): solo los identificadores, para no repetir un
     // envío si se reanuda. Se borra con la cuenta, como el resto de la fila.
     policyNoticesSent: v.optional(v.array(v.string())),
+    // «Cuando alguien apunta algo en su lista» (convex/listUpdates.ts). Sin
+    // valor = encendido; solo sale si además están encendidos los correos.
+    listUpdatesEmail: v.optional(v.boolean()),
   }).index("by_user", ["clerkUserId"]),
 
   emailNotifications: defineTable({
@@ -354,6 +357,10 @@ export default defineSchema({
     // que sin bloqueo (cuenta para el tope de 20, sale en `myReaders`), pero
     // al lector no le llega por ningún sitio. `lists.unblock` la destapa.
     hidden: v.optional(v.boolean()),
+    // Hasta dónde se le ha avisado por correo de lo nuevo (el `_creationTime`
+    // del último elemento contado; convex/listUpdates.ts). Sin valor, desde
+    // que se concedió el acceso: lo que ya había entonces no es nuevo.
+    notifiedUpTo: v.optional(v.number()),
   })
     // Un permiso es de una lista: (dueño, lista, lector). Con el prefijo
     // (dueño, lista) salen los lectores de una lista, y con el del dueño, los

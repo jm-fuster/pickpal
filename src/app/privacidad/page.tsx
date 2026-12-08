@@ -113,7 +113,7 @@ export default function PrivacyPage() {
               que tú decides apuntar y no lo usamos para nada más.
             </li>
             <li>
-              <span className="text-foreground">Los avisos por correo de tus fechas:</span>{" "}
+              <span className="text-foreground">Los avisos por correo de tus fechas y de lo nuevo en las listas que te comparten:</span>{" "}
               tu consentimiento (art. 6.1.a), que das al activarlos en Ajustes.
               Puedes retirarlo cuando quieras desactivándolos allí; cada correo
               trae el enlace. El correo que te avisa de que alguien te ha
@@ -334,9 +334,10 @@ export default function PrivacyPage() {
             historial que te regaló algo de ella, ese título pasa a su libreta
             y, como el resto de su historial, puede enviarse a Google Gemini
             cuando pida ideas para ti. Fuera de eso, de lo que apuntas solo
-            salen de PickPal dos cifras: el correo de aviso de quien te tiene en
+            salen de PickPal unas cifras: el correo de aviso de quien te tiene en
             su libreta puede decir cuántas cosas de tu lista no ha marcado
-            nadie y cuántas ha marcado esa persona, nunca cuáles. Si cierras tu cuenta, tu lista se borra entera, con
+            nadie y cuántas ha marcado esa persona, y el de quien lee tu lista,
+            cuántas cosas nuevas has apuntado. Nunca cuáles. Si cierras tu cuenta, tu lista se borra entera, con
             sus accesos y sus marcas, y no pasa a nadie.
           </p>
           <p className="text-sm text-foreground">
@@ -538,7 +539,7 @@ export default function PrivacyPage() {
         </section>
 
         <p className="text-xs text-muted-foreground">
-          Última actualización: 21 de noviembre de 2026.
+          Última actualización: 8 de diciembre de 2026.
         </p>
       </main>
 

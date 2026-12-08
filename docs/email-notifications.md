@@ -56,6 +56,28 @@ Si el envío a un usuario falla (Resend devuelve 4xx/5xx, red caída, etc.), el 
 
 ---
 
+## Lo nuevo en las listas que te comparten (8-dic-2026)
+
+Si alguien te comparte su lista y apunta cosas nuevas, te llega como mucho un aviso al día: «Marta ha apuntado 3 cosas nuevas en su lista». Va con el mismo cron que los recordatorios ([`convex/listUpdates.ts`](../convex/listUpdates.ts)).
+
+- **Quién lo recibe:**
+  - quien tiene encendidos los correos de Ajustes y además el interruptor «Cuando alguien apunta algo en su lista» (`userSettings.listUpdatesEmail`; sin valor cuenta como encendido);
+  - no las listas ocultas porque bloqueaste a su dueño;
+  - no tu propia lista.
+- **Qué cuenta como nuevo:**
+  - lo apuntado después de `listShares.notifiedUpTo`;
+  - si ese campo aún no existe, lo apuntado después de concederse el acceso;
+  - y siempre que siga en la lista cuando sale el correo.
+  - Tras enviarlo, `markListUpdatesSent` mueve la marca hasta lo contado.
+- **Solo la cifra**, nunca los títulos, como las demás cifras de las listas en el correo. Una lista que alguien lleva para otra persona dice «en una lista que lleva», sin decir para quién.
+- **Un solo correo al día:**
+  - si ese día sale un recordatorio, las líneas van al final de él, separadas;
+  - si no, sale un correo propio (`buildListUpdatesEmail`), con un botón a la lista cuando es una sola;
+  - los dos llevan texto plano y la baja con un clic.
+- **El enlace** lleva a la lista dentro de la ficha a la que la asociaste. Si no la asociaste a ninguna, lleva a la agenda.
+
+Tests en [`convex/listUpdates.test.ts`](../convex/listUpdates.test.ts).
+
 ## Fichas compartidas (16-oct-2026)
 
 Quien tiene una ficha compartida como invitado (`personShares`) recibe los avisos de sus fechas igual que los de sus propias fichas: con su interruptor, sus antelaciones y en el mismo correo del día. La dueña sigue recibiendo los suyos con sus ajustes, y lo que haga uno no cambia lo que recibe el otro. Hasta esta fecha el invitado veía esas fechas en la agenda y en la campana, pero nunca le llegaban por correo.

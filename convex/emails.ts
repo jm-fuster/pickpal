@@ -3,6 +3,7 @@ import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { forEachUserToNotify, type EventToNotify } from "./notifications";
+import type { ListUpdate } from "./listUpdates";
 import { unsubscribeUrl } from "./unsubscribe";
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const DEFAULT_FROM = "PickPal <hola@pickpal.jorgemolinafuster.com>";
@@ -259,12 +260,87 @@ function ctaHref(events: EventToNotify[]): string {
     : `${APP_BASE_URL}/agenda`;
 }
 
+// ─── Lo nuevo en las listas que te comparten (convex/listUpdates.ts) ─────────
+
+type ListUpdateLine = Pick<ListUpdate, "ownerName" | "managed" | "personId" | "count">;
+
+/** «Marta ha apuntado 3 cosas nuevas en su lista». Una lista a cargo no dice de quién es. */
+export function listUpdateText(u: ListUpdateLine): string {
+  const cosas = u.count === 1 ? "1 cosa nueva" : `${u.count} cosas nuevas`;
+  return `${u.ownerName} ha apuntado ${cosas} en ${u.managed ? "una lista que lleva" : "su lista"}`;
+}
+
+/** A la lista dentro de su ficha si la asociaste a una; si no, a la agenda, donde están las recibidas. */
+export function listUpdateHref(u: ListUpdateLine): string {
+  return u.personId
+    ? `${APP_BASE_URL}/seres-queridos/${encodeURIComponent(u.personId)}#lista`
+    : `${APP_BASE_URL}/agenda`;
+}
+
+function listUpdatesHtml(updates: ListUpdateLine[]): string {
+  return updates
+    .map(
+      (u) => `<p style="margin:0 0 10px;font-size:14px;color:#FBF7EE;">${escapeHtml(listUpdateText(u))}.
+                <a href="${listUpdateHref(u)}" style="color:#F1704B;text-decoration:underline;">Verla</a></p>`,
+    )
+    .join("\n              ");
+}
+
+function listUpdatesTextLines(updates: ListUpdateLine[]): string[] {
+  return updates.map((u) => `- ${listUpdateText(u)}: ${listUpdateHref(u)}`);
+}
+
+function footerHtml(unsubscribe: string | null, what: string): string {
+  return `Si no quieres seguir recibiendo ${what}, desactívalos en tus
+                <a href="${APP_BASE_URL}/settings" style="color:#5a7a5e;text-decoration:underline;">ajustes</a>
+                de PickPal${
+                  unsubscribe
+                    ? ` o <a href="${escapeHtml(unsubscribe)}" style="color:#5a7a5e;text-decoration:underline;">date de baja con un clic</a>`
+                    : ""
+                }.`;
+}
+
+/**
+ * Correo solo con lo nuevo de las listas, para los días en que no sale ningún
+ * recordatorio. Con una sola lista, el botón lleva a ella.
+ */
+export function buildListUpdatesEmail(
+  updates: ListUpdateLine[],
+  unsubscribe: string | null,
+): OutgoingEmail {
+  const single = updates.length === 1 ? updates[0] : null;
+  const subject = single ? `PickPal · ${listUpdateText(single)}` : "PickPal · Novedades en las listas que te comparten";
+  const body = single
+    ? `<p style="margin:0 0 8px;font-size:15px;color:#FBF7EE;">${escapeHtml(listUpdateText(single))}.</p>
+              ${ctaHtml(listUpdateHref(single), "Ver su lista", false)}`
+    : listUpdatesHtml(updates);
+  const text = [
+    single ? `${listUpdateText(single)}.` : "Novedades en las listas que te comparten:",
+    "",
+    ...(single ? [`Ver su lista: ${listUpdateHref(single)}`] : listUpdatesTextLines(updates)),
+    "",
+    "--",
+    `Si no quieres estos avisos, desactívalos en Ajustes: ${APP_BASE_URL}/settings`,
+    ...(unsubscribe ? [`O date de baja con un clic: ${unsubscribe}`] : []),
+  ].join("\n");
+  return {
+    subject,
+    html: emailShell({ subtitle: "Novedades en una lista", body, footer: footerHtml(unsubscribe, "estos avisos") }),
+    text,
+    unsubscribeUrl: unsubscribe,
+  };
+}
+
 /**
  * La versión en texto plano del recordatorio. Va junto al HTML: un correo solo
  * en HTML es una de las señales que llevan a Gmail a archivarlo en
  * Promociones, y es lo que ven los clientes que no pintan HTML.
  */
-export function buildReminderText(events: EventToNotify[], unsubscribe: string | null): string {
+export function buildReminderText(
+  events: EventToNotify[],
+  unsubscribe: string | null,
+  listUpdates: ListUpdateLine[] = [],
+): string {
   const lines = [events.length === 1 ? "Tienes un evento próximo:" : "Tienes varios eventos próximos:", ""];
   for (const e of events) {
     const dd = String(e.day).padStart(2, "0");
@@ -282,6 +358,7 @@ export function buildReminderText(events: EventToNotify[], unsubscribe: string |
   lines.push(
     "",
     events.length === 1 ? `Ideas para ${events[0].personName}: ${ctaHref(events)}` : `Ver próximos eventos: ${ctaHref(events)}`,
+    ...(listUpdates.length > 0 ? ["", "Y en las listas que te comparten:", ...listUpdatesTextLines(listUpdates)] : []),
     "",
     "--",
     `Si no quieres seguir recibiendo estos recordatorios, desactívalos en Ajustes: ${APP_BASE_URL}/settings`,
@@ -290,7 +367,11 @@ export function buildReminderText(events: EventToNotify[], unsubscribe: string |
   return lines.join("\n");
 }
 
-function buildHtml(events: EventToNotify[], unsubscribe: string | null): string {
+function buildHtml(
+  events: EventToNotify[],
+  unsubscribe: string | null,
+  listUpdates: ListUpdateLine[] = [],
+): string {
   const cards = events.map(formatEventCard).join("");
   const intro =
     events.length === 1
@@ -300,7 +381,14 @@ function buildHtml(events: EventToNotify[], unsubscribe: string | null): string 
     subtitle: "Recordatorio de evento",
     body: `<p style="margin:0 0 16px;font-size:15px;color:#a8c0a0;">${intro}</p>
               ${cards}
-              ${buildCta(events)}`,
+              ${buildCta(events)}${
+                listUpdates.length > 0
+                  ? `
+              <div style="border-top:1px solid #2D4033;margin-top:20px;padding-top:16px;">
+              ${listUpdatesHtml(listUpdates)}
+              </div>`
+                  : ""
+              }`,
     footer: `Si no quieres seguir recibiendo estos recordatorios, desactívalos en tus
                 <a href="${APP_BASE_URL}/settings" style="color:#5a7a5e;text-decoration:underline;">ajustes</a>
                 de PickPal${
@@ -444,11 +532,12 @@ async function sendViaResend(
   to: string,
   events: EventToNotify[],
   unsubscribe: string | null,
+  listUpdates: ListUpdateLine[] = [],
 ): Promise<void> {
   await sendEmail(to, {
     subject: buildSubject(events),
-    html: buildHtml(events, unsubscribe),
-    text: buildReminderText(events, unsubscribe),
+    html: buildHtml(events, unsubscribe, listUpdates),
+    text: buildReminderText(events, unsubscribe, listUpdates),
     unsubscribeUrl: unsubscribe,
   });
 }
@@ -496,9 +585,27 @@ export const sendBatchedReminderEmail = internalAction({
         listMine: v.optional(v.number()),
       }),
     ),
+    listUpdates: v.optional(
+      v.array(
+        v.object({
+          shareId: v.id("listShares"),
+          ownerName: v.string(),
+          managed: v.boolean(),
+          personId: v.optional(v.id("people")),
+          count: v.number(),
+          upTo: v.number(),
+        }),
+      ),
+    ),
   },
-  handler: async (_ctx, { to, clerkUserId, events }) => {
-    await sendViaResend(to, events, await unsubscribeUrl(clerkUserId));
+  handler: async (_ctx, { to, clerkUserId, events, listUpdates = [] }) => {
+    const unsubscribe = await unsubscribeUrl(clerkUserId);
+    // Sin recordatorios hoy: lo de las listas sale en su propio correo.
+    if (events.length === 0) {
+      if (listUpdates.length > 0) await sendEmail(to, buildListUpdatesEmail(listUpdates, unsubscribe));
+      return;
+    }
+    await sendViaResend(to, events, unsubscribe, listUpdates);
   },
 });
 
@@ -588,15 +695,24 @@ export const runDailyEmailNotifications = internalAction({
           to: user.email,
           clerkUserId: user.clerkUserId,
           events: user.events,
+          listUpdates: user.listUpdates,
         });
-        await ctx.runMutation(internal.notifications.markEmailsSent, {
-          clerkUserId: user.clerkUserId,
-          items: user.events.map((e) => ({
-            dateId: e.dateId,
-            occurrenceYear: e.occurrenceYear,
-            leadDays: e.daysUntil,
-          })),
-        });
+        if (user.events.length > 0) {
+          await ctx.runMutation(internal.notifications.markEmailsSent, {
+            clerkUserId: user.clerkUserId,
+            items: user.events.map((e) => ({
+              dateId: e.dateId,
+              occurrenceYear: e.occurrenceYear,
+              leadDays: e.daysUntil,
+            })),
+          });
+        }
+        if (user.listUpdates.length > 0) {
+          await ctx.runMutation(internal.listUpdates.markListUpdatesSent, {
+            clerkUserId: user.clerkUserId,
+            items: user.listUpdates.map((u) => ({ shareId: u.shareId, upTo: u.upTo })),
+          });
+        }
         sentUsers++;
       } catch (err) {
         failedUsers++;

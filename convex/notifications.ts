@@ -10,6 +10,7 @@ import {
   countUnclaimedForReader,
 } from "./lists";
 import { peopleWithAccess } from "./personShares";
+import { listUpdatesFor, type ListUpdate } from "./listUpdates";
 
 /**
  * Días enteros entre hoy (UTC, hora 0) y la fecha objetivo (UTC, hora 0).
@@ -106,10 +107,18 @@ export type UserToNotify = {
   clerkUserId: string;
   email: string;
   events: EventToNotify[];
+  /** Lo nuevo en las listas que le comparten (convex/listUpdates.ts). */
+  listUpdates: ListUpdate[];
 };
 
 /** Quien tiene los avisos encendidos, con su correo y con cuántos días antes. */
-type NotificationTarget = { clerkUserId: string; email: string; leadDays: number[] };
+type NotificationTarget = {
+  clerkUserId: string;
+  email: string;
+  leadDays: number[];
+  /** «Cuando alguien apunta algo en su lista»: sin valor en ajustes, encendido. */
+  listUpdates: boolean;
+};
 
 // Ajustes leídos por consulta. Cada consulta de Convex tiene un tope de
 // lecturas; hasta el 4-nov-2026 el cron lo hacía todo en una sola, para todos
@@ -136,7 +145,12 @@ export const notificationTargetsPage = internalQuery({
       const raw = s.emailNotifyDaysBefore as number | number[];
       const leadDays = typeof raw === "number" ? [raw] : raw;
       if (leadDays.length === 0) continue;
-      targets.push({ clerkUserId: s.clerkUserId, email: s.email, leadDays });
+      targets.push({
+        clerkUserId: s.clerkUserId,
+        email: s.email,
+        leadDays,
+        listUpdates: s.listUpdatesEmail !== false,
+      });
     }
     return { targets, isDone: page.isDone, continueCursor: page.continueCursor };
   },
@@ -185,7 +199,12 @@ export const findEventsNeedingEmail = internalAction({
 });
 
 export const findEventsForUser = internalQuery({
-  args: { clerkUserId: v.string(), email: v.string(), leadDays: v.array(v.number()) },
+  args: {
+    clerkUserId: v.string(),
+    email: v.string(),
+    leadDays: v.array(v.number()),
+    listUpdates: v.boolean(),
+  },
   handler: async (ctx, s): Promise<UserToNotify | null> => {
     const { leadDays } = s;
     // Sus fichas y las que le han compartido: quien tiene acceso a una ficha
@@ -251,8 +270,9 @@ export const findEventsForUser = internalQuery({
       }
     }
 
-    if (events.length === 0) return null;
-    return { clerkUserId: s.clerkUserId, email: s.email, events };
+    const listUpdates = s.listUpdates ? await listUpdatesFor(ctx, s.clerkUserId) : [];
+    if (events.length === 0 && listUpdates.length === 0) return null;
+    return { clerkUserId: s.clerkUserId, email: s.email, events, listUpdates };
   },
 });
 

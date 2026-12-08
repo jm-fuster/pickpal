@@ -67,6 +67,7 @@ export default function SettingsPage() {
   const [notifyDays, setNotifyDays] = useState(30);
   const [emailEnabled, setEmailEnabled] = useState(false);
   const [emailDays, setEmailDays] = useState<number[]>([]);
+  const [listUpdates, setListUpdates] = useState(true);
   const [favoriteStores, setFavoriteStores] = useState<StoreId[]>([]);
   const [mounted, setMounted] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -105,6 +106,7 @@ export default function SettingsPage() {
       const raw = settings.emailNotifyDaysBefore as number | number[];
       setEmailDays(typeof raw === "number" ? [raw] : Array.isArray(raw) ? raw : []);
       setFavoriteStores(sanitizeFavoriteStores(settings.favoriteStores));
+      setListUpdates(settings.listUpdatesEmail);
       initializedRef.current = true;
     }
   }, [settings]);
@@ -195,6 +197,12 @@ export default function SettingsPage() {
       { emailNotifyDaysBefore: next },
       () => setEmailDays(previous),
     );
+  };
+
+  const handleListUpdatesToggle = (checked: boolean) => {
+    const previous = listUpdates;
+    setListUpdates(checked);
+    save({ listUpdatesEmail: checked }, () => setListUpdates(previous));
   };
 
   const handleDeleteAccount = async () => {
@@ -368,6 +376,14 @@ export default function SettingsPage() {
                     );
                   })}
                 </div>
+              </div>
+              <div id="listas" className="flex items-center justify-between gap-3 border-t pt-3">
+                <Label htmlFor="list-updates-toggle">Cuando alguien apunta algo en su lista</Label>
+                <Switch
+                  id="list-updates-toggle"
+                  checked={listUpdates}
+                  onCheckedChange={handleListUpdatesToggle}
+                />
               </div>
             </div>
           )}
