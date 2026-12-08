@@ -337,6 +337,15 @@ En el código son tres intercambios de clase, ninguno estructural: `app/(app)/la
 
 **Avisos de tus fechas en Ajustes (8-dic-2026).** La sección del correo pasa a «Avisos de tus fechas»: «En este móvil» (`PushToggle`, solo si el navegador admite push), «Por correo» con el email debajo en `text-xs`, el interruptor de las listas y «Cuándo avisarte» como píldoras `aria-pressed` (la elegida en `bg-foreground`), compartidas por las dos vías. Sin frases de explicación; maqueta HTML aprobada por Jorge.
 
+**«Mi lista» más ligera (8-dic-2026).** Se probó en una maqueta HTML con Jorge. Sustituye a lo que dicen «/mi-lista», «Quién la ve» y «Listas que llevas» más abajo; lo demás sigue igual.
+
+- **Cabecera:** fuera el subtítulo. El `h1` comparte fila con «Compartir · N» (botón `sm` redondo; sin lectores, solo «Compartir») y el «⋯» de la lista. `OwnerListView` recibe el titular por `title`; en una lista a cargo la fila solo lleva los dos botones.
+- **Compartir** (`ListReaders`): deja de ser una columna lateral y pasa a una hoja inferior con «La ven N personas», una línea fija («Pueden marcar lo que te regalan. Tú no lo ves.», que sigue siendo obligatoria), los lectores con «Quitar» y el campo «Email». La lista ocupa todo el ancho.
+- **Nota y cumpleaños:** una línea pequeña `text-sm text-muted-foreground` con `CakeSlice` + fecha y `StickyNote` «Nota», que abren su editor. Vacíos no se ven: se añaden desde el «⋯» («Añadir una nota», «Añadir tu cumpleaños»). La nota ya no se cita en la tarjeta del dueño; quien la lee la sigue viendo citada.
+- **Contadores:** «N de 6» en «Lo que más ilusión» solo con el tope lleno; «N de 100» sigue desde 80, ahora en esa misma línea.
+- **Listas a cargo:** fuera la frase fija «Ves qué está cogido…»; lo dice la hoja de Compartir.
+- **«Otras listas»** (antes «Listas que llevas»): sin tarjeta ni explicación, filas «Lista de Lucía · 8 cosas» con `ChevronRight`; sin ninguna, no aparece. Se crean desde el «⋯» con «Crear una lista para otra persona», en un diálogo.
+
 **Menú de abajo en móvil (8-dic-2026).**
 
 - **Qué cambia:** por debajo de xl, el menú lateral que se abría con ☰ (`MobileNavSheet`, borrado) pasa a una barra fija abajo, `BottomNav`, con las cuatro secciones: Agenda, Seres queridos, Mi lista y Ajustes. Se probó en una maqueta HTML y Jorge eligió la «B · Raya arriba».

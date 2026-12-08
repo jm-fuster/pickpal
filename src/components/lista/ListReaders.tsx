@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -43,6 +43,7 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
   const [inviting, setInviting] = useState(false);
   const [removing, setRemoving] = useState<{ shareId: Id<"listShares">; label: string } | null>(null);
   const [revoking, setRevoking] = useState(false);
+  const [open, setOpen] = useState(false);
 
   const readersKey = readers?.map((r) => r.shareId).join(",") ?? "";
 
@@ -108,29 +109,31 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
   const full = readerCount >= MAX_LIST_READERS;
 
   return (
-    <Card className="border-border/60 shadow-sm">
-      <CardContent className="space-y-4 p-5">
+    <>
+      <Button size="sm" className="shrink-0 rounded-full hover:bg-primary/80" onClick={() => setOpen(true)}>
+        {readerCount > 0 ? `Compartir · ${readerCount}` : "Compartir"}
+      </Button>
+      <Sheet open={open} onOpenChange={setOpen}>
+      <SheetContent side="bottom" className="mx-auto max-h-[85dvh] w-full max-w-lg gap-4 overflow-y-auto rounded-t-2xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-2">
-          <h2 className="text-base font-semibold">
-            Quién la ve
-          </h2>
+          <SheetTitle className="font-heading text-xl font-semibold">
+            {readerCount === 0 ? "Compartir" : readerCount === 1 ? "La ve 1 persona" : `La ven ${readerCount} personas`}
+          </SheetTitle>
           {readerCount >= READERS_COUNTER_FROM && (
             <span className="ml-auto text-xs text-muted-foreground">
               {readerCount} de {MAX_LIST_READERS}
             </span>
           )}
         </div>
-        <p className="text-sm text-muted-foreground">
+        <SheetDescription className="text-sm text-muted-foreground">
           {forName
-            ? `Quien la lee puede marcar lo que va a regalar a ${forName}. Tú ves qué está cogido, no quién lo regala.`
-            : "Quien la lee puede marcar lo que va a regalarte. Tú no lo verás."}
-        </p>
+            ? `Pueden marcar lo que regalan a ${forName}. Tú ves qué está cogido, no quién.`
+            : "Pueden marcar lo que te regalan. Tú no lo ves."}
+        </SheetDescription>
 
         {readers === undefined ? (
           <div aria-hidden className="h-10 rounded-lg border border-dashed border-border/60 motion-safe:animate-pulse" />
-        ) : readers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Todavía no la ve nadie.</p>
-        ) : (
+        ) : readers.length === 0 ? null : (
           <ul className="space-y-1.5 text-sm">
             {readers.map((r) => {
               const label = emails[r.shareId] ?? "Cuenta de PickPal";
@@ -157,7 +160,7 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
           </p>
         ) : (
           <div className="space-y-2 border-t border-border/50 pt-4">
-            <Label htmlFor="lista-share-email">Compartir con (email)</Label>
+            <Label htmlFor="lista-share-email">Email</Label>
             <div className="flex gap-2">
               <Input
                 id="lista-share-email"
@@ -173,13 +176,11 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
                 {inviting ? "Compartiendo…" : "Compartir"}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Tiene que tener ya una cuenta en PickPal con ese email. Le avisaremos
-              por correo.
-            </p>
+            <p className="text-xs text-muted-foreground">Con cuenta en PickPal.</p>
           </div>
         )}
-      </CardContent>
+      </SheetContent>
+      </Sheet>
 
       <Dialog open={removing !== null} onOpenChange={(open) => { if (!open) setRemoving(null); }}>
         <DialogContent>
@@ -198,6 +199,6 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </>
   );
 }

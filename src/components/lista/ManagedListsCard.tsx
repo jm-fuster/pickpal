@@ -9,27 +9,38 @@ import { useMutation, useQuery } from "convex/react";
 import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { AddRowButton } from "@/components/layout/AddRowButton";
 import { userErrorMessage } from "@/lib/errors";
 import { MAX_MANAGED_LISTS } from "@/lib/listLimits";
 
 const things = (n: number) => (n === 1 ? "1 cosa" : `${n} cosas`);
-const readers = (n: number) => (n === 0 ? "no la ve nadie" : n === 1 ? "la ve 1 persona" : `la ven ${n} personas`);
 
 /**
- * «Listas que llevas»: las listas de quien no tiene cuenta (casi siempre un
- * niño) que llevas tú, cada una con su página (docs/encargo-listas-ninos.md,
- * opción A). Solo el nombre de pila: ni edad ni fecha de nacimiento.
+ * «Otras listas»: las listas de quien no tiene cuenta (casi siempre un niño)
+ * que llevas tú, cada una con su página (docs/encargo-listas-ninos.md, opción
+ * A). Solo el nombre de pila: ni edad ni fecha de nacimiento. Se crean desde
+ * el «⋯» de «Mi lista» («Crear una lista para otra persona»); sin ninguna, la
+ * sección no aparece.
  */
-export function ManagedListsCard() {
+export function ManagedListsCard({
+  creating,
+  onCreatingChange,
+}: {
+  creating: boolean;
+  onCreatingChange: (creating: boolean) => void;
+}) {
   const router = useRouter();
   const { isLoaded, isSignedIn } = useAuth();
   const lists = useQuery(api.lists.myManagedLists, isLoaded && isSignedIn ? {} : "skip");
   const createList = useMutation(api.lists.createManagedList);
-  const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -51,45 +62,41 @@ export function ManagedListsCard() {
   };
 
   return (
-    <Card className="border-border/60 shadow-sm">
-      <CardContent className="space-y-4 p-5">
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold">
-            Listas que llevas
+    <>
+      {lists.length > 0 && (
+        <section aria-labelledby="otras-listas" className="space-y-2">
+          <h2 id="otras-listas" className="font-heading text-base font-semibold">
+            Otras listas
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Para quien no tiene cuenta, como un niño: apuntas lo que le haría ilusión y la compartes con
-            quien le regala. Tú ves qué está cogido, no quién lo regala.
-          </p>
-        </div>
-
-        {lists.length > 0 && (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-border/60 border-y border-border/60">
             {lists.map((l) => (
               <li key={l.listId}>
                 <Link
                   href={`/mi-lista/llevas/${l.listId}`}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-background/60 p-3 text-sm transition-colors hover:bg-muted/40"
+                  className="flex items-center justify-between gap-3 py-3 text-sm transition-colors hover:bg-muted/40"
                 >
                   <span className="min-w-0">
-                    <span className="block font-medium">La lista de {l.forName}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {things(l.itemCount)}, {readers(l.readerCount)}
-                    </span>
+                    <span className="block font-medium">Lista de {l.forName}</span>
+                    <span className="text-xs text-muted-foreground">{things(l.itemCount)}</span>
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 </Link>
               </li>
             ))}
           </ul>
-        )}
+        </section>
+      )}
 
-        {full ? (
-          <p className="text-sm text-muted-foreground">
-            Ya llevas {MAX_MANAGED_LISTS} listas, el máximo. Borra alguna para empezar otra.
-          </p>
-        ) : creating ? (
-          <div className="space-y-3 rounded-xl border border-dashed border-border/70 bg-background/40 p-4">
+      <Dialog open={creating} onOpenChange={(o) => !saving && onCreatingChange(o)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Lista para otra persona</DialogTitle>
+          </DialogHeader>
+          {full ? (
+            <p className="text-sm text-muted-foreground">
+              Ya llevas {MAX_MANAGED_LISTS} listas, el máximo. Borra alguna para empezar otra.
+            </p>
+          ) : (
             <div className="space-y-2">
               <Label htmlFor="lista-a-cargo-nombre">¿Para quién es?</Label>
               <Input
@@ -103,21 +110,21 @@ export function ManagedListsCard() {
                   if (e.key === "Enter" && name.trim()) void handleCreate();
                 }}
               />
-              <p className="text-xs text-muted-foreground">Basta el nombre de pila. No hace falta su edad.</p>
+              <p className="text-xs text-muted-foreground">Para quien no tiene cuenta. Basta el nombre de pila.</p>
             </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setCreating(false)} disabled={saving}>
-                Cancelar
-              </Button>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => onCreatingChange(false)} disabled={saving}>
+              Cancelar
+            </Button>
+            {!full && (
               <Button className="hover:bg-primary/80" onClick={handleCreate} disabled={saving || !name.trim()}>
                 {saving ? "Creando…" : "Crear la lista"}
               </Button>
-            </div>
-          </div>
-        ) : (
-          <AddRowButton onClick={() => setCreating(true)}>Llevar una lista para otra persona</AddRowButton>
-        )}
-      </CardContent>
-    </Card>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

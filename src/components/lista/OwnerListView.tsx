@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,6 +16,8 @@ import {
   Gift,
   Heart,
   ImageOff,
+  ListPlus,
+  StickyNote,
   PencilLine,
   Trash2,
   X,
@@ -104,7 +106,13 @@ export function OwnerListView({
   listId,
   forName,
   personId,
+  title,
+  onCreateList,
 }: {
+  /** El titular de la página, en la misma fila que «Compartir» y el «⋯». */
+  title?: ReactNode;
+  /** «Crear una lista para otra persona», en el «⋯» de «Mi lista». */
+  onCreateList?: () => void;
   listId?: Id<"managedLists">;
   forName?: string;
   /** Ficha de tu libreta para esa persona, si la has asociado: «Ya se lo he regalado» va a su historial. */
@@ -375,7 +383,7 @@ export function OwnerListView({
     {
       actions: [
         // Sin nota escrita no hace falta: la card ya enseña su enlace para añadirla.
-        ...(about ? [{ label: "Editar la nota", icon: PencilLine, onSelect: () => setEditingNote(true) }] : []),
+        { label: about ? "Editar la nota" : "Añadir una nota", icon: StickyNote, onSelect: () => setEditingNote(true) },
         { label: "Pegar una lista", icon: ClipboardPaste, onSelect: () => router.push(t.pasteHref) },
         ...(wide ? [{ label: "Apuntar desde la tienda", icon: Bookmark, onSelect: () => router.push("/mi-lista/apuntar") }] : []),
         {
@@ -384,6 +392,9 @@ export function OwnerListView({
           hint: birthday ? formatDayMonth(birthday.month, birthday.day) : undefined,
           onSelect: () => setEditingBirthday(true),
         },
+        ...(onCreateList
+          ? [{ label: "Crear una lista para otra persona", icon: ListPlus, onSelect: onCreateList }]
+          : []),
       ],
     },
   ];
@@ -396,7 +407,13 @@ export function OwnerListView({
   const editingFavorite = favorites.find((i) => i._id === editingId);
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+    <div className="space-y-4">
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">{title}</div>
+        <ListReaders listId={listId} forName={forName} />
+        <ActionMenu label="Más opciones de la lista" groups={cardMenu} />
+      </div>
+
       {items === undefined ? (
         <div className="space-y-3" role="status" data-loading>
           <span className="sr-only">Cargando la lista…</span>
@@ -404,7 +421,7 @@ export function OwnerListView({
             <div key={i} aria-hidden className="h-16 rounded-2xl border border-dashed border-border/60 motion-safe:animate-pulse" />
           ))}
         </div>
-      ) : visible.length === 0 && !adding ? (
+      ) : visible.length === 0 && !adding && !editingNote && !editingBirthday ? (
         <EmptyState
           icon={BookHeart}
           title={t.emptyTitle}
@@ -426,24 +443,40 @@ export function OwnerListView({
       ) : (
         <Card className="@container border-border/60 shadow-sm motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--dur-swap)">
           <CardContent ref={flipRef} className="space-y-5 p-5">
-            <div className="flex items-start gap-2">
-              {/* Dentro de la fila: suelto, el space-y le daría su margen aunque no se vea. */}
-              <h2 className="sr-only">{t.heading}</h2>
-              <div className="min-w-0 flex-1">
-                <AboutNote listId={listId} forName={forName} editing={editingNote} onEditingChange={setEditingNote} />
+            <h2 className="sr-only">{t.heading}</h2>
+            {(birthday || about || count >= ITEMS_COUNTER_FROM) && !editingNote && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                {birthday && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingBirthday(true)}
+                    aria-label={`${t.birthday}: ${formatDayMonth(birthday.month, birthday.day)}`}
+                    className="inline-flex items-center gap-1.5 underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                  >
+                    <CakeSlice className="size-3.5" aria-hidden />
+                    {formatDayMonth(birthday.month, birthday.day)}
+                  </button>
+                )}
+                {about && (
+                  <button
+                    type="button"
+                    onClick={() => setEditingNote(true)}
+                    title={about}
+                    className="inline-flex items-center gap-1.5 underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                  >
+                    <StickyNote className="size-3.5" aria-hidden />
+                    Nota
+                  </button>
+                )}
+                {count >= ITEMS_COUNTER_FROM && (
+                  <span className="ml-auto text-xs whitespace-nowrap">
+                    {count} de {MAX_LIST_ITEMS}
+                  </span>
+                )}
               </div>
-              {count >= ITEMS_COUNTER_FROM && (
-                <span className="pt-1.5 text-xs whitespace-nowrap text-muted-foreground">
-                  {count} de {MAX_LIST_ITEMS}
-                </span>
-              )}
-              <ActionMenu label="Más opciones de la lista" groups={cardMenu} />
-            </div>
-
-            {managed && (
-              <p className="text-xs text-muted-foreground">
-                Ves qué está cogido, no quién lo regala.
-              </p>
+            )}
+            {editingNote && (
+              <AboutNote listId={listId} forName={forName} editing onEditingChange={setEditingNote} />
             )}
 
             <OwnerBirthday
@@ -472,9 +505,11 @@ export function OwnerListView({
               <section aria-labelledby={`${t.idPrefix}-mas-ilusion`} className="space-y-3">
                 <GroupTitle id={`${t.idPrefix}-mas-ilusion`} flipKey="titulo-mas-ilusion">
                   {t.top}
-                  <Count>
-                    {favoriteCount} de {MAX_LIST_FAVORITES}
-                  </Count>
+                  {favoritesFull && (
+                    <Count>
+                      {favoriteCount} de {MAX_LIST_FAVORITES}
+                    </Count>
+                  )}
                 </GroupTitle>
                 {editingFavorite && editForm(editingFavorite)}
                 <ul className={SHOWCASE}>
@@ -537,7 +572,6 @@ export function OwnerListView({
         </Card>
       )}
 
-      <ListReaders listId={listId} forName={forName} />
 
       {sheetItem && (
         <ItemSheet
