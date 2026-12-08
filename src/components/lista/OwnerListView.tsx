@@ -43,7 +43,6 @@ import {
   FavoriteToggle,
   ItemRow,
   ItemSheet,
-  hasItemMeta,
   ItemMeta,
   SheetActions,
   SheetLinkRow,
@@ -51,6 +50,7 @@ import {
 import { usePhotoUpload } from "@/components/lista/usePhotoUpload";
 import { closestOccasionLabel, formatDayMonth } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
+import { formatPrice } from "@/lib/price";
 import { ITEMS_COUNTER_FROM, MAX_LIST_FAVORITES, MAX_LIST_ITEMS } from "@/lib/listLimits";
 
 // El formulario (react-hook-form + zod) solo aparece al editar algo; lo nuevo
@@ -351,7 +351,8 @@ export function OwnerListView({
 
   const sub = (item: Item) => {
     if (uploading.has(item._id)) return <span role="status">Subiendo la foto…</span>;
-    const meta = hasItemMeta(item) ? <ItemMeta item={item} /> : (item.note ?? null);
+    // Solo el precio: la tienda y la nota están en la hoja.
+    const meta = item.priceCents !== null ? formatPrice(item.priceCents) : null;
     const line = claimLine(item);
     if (line && meta) return <>{line}, {meta}</>;
     return line ?? meta;
@@ -493,8 +494,9 @@ export function OwnerListView({
               />
             )}
 
-            {/* Una sola lista (8-dic-2026): las favoritas primero, con «Favorito»
-                bajo el título. Quien la lee sigue viendo el escaparate. */}
+            {/* Una sola lista (8-dic-2026): las favoritas primero, marcadas por el
+                corazón de la derecha. Quien la lee ve el mismo orden, con el
+                corazón en la esquina de la foto. */}
             {favorites.length + rest.length > 0 && (
               <section aria-labelledby={`${t.idPrefix}-cosas`} className="space-y-1">
                 <h3 id={`${t.idPrefix}-cosas`} className="sr-only">{t.heading}</h3>
@@ -517,19 +519,7 @@ export function OwnerListView({
                         highlighted={highlightId === item._id}
                         visual={itemVisual(item)}
                         title={item.title}
-                        sub={
-                          item.favorite ? (
-                            <>
-                              <span className="inline-flex items-center gap-1 text-brand-secondary">
-                                <Heart className="size-3 fill-current" aria-hidden />
-                                Favorito
-                              </span>
-                              {meta && <>, {meta}</>}
-                            </>
-                          ) : (
-                            meta
-                          )
-                        }
+                        sub={meta}
                         dimmed={item.state === "taken"}
                         onOpen={() => open(item._id)}
                         action={<FavoriteToggle {...heart(item)} />}

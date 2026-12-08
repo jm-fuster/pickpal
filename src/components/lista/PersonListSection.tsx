@@ -18,17 +18,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
-  GiftToggle,
-  GroupTitle,
   ItemRow,
   ItemSheet,
-  hasItemMeta,
   ItemMeta,
   SheetActions,
   SheetLinkRow,
-  SHOWCASE,
-  SHOWCASE_ITEM,
-  ShowcaseTile,
 } from "@/components/lista/ListParts";
 import { Count } from "@/components/layout/Count";
 import { ActionMenu, type MenuGroup } from "@/components/people/ActionMenu";
@@ -42,7 +36,7 @@ import {
 } from "@/components/people/ideaParts";
 import { formatDayMonth, freeEventLabel } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
-import { budgetTarget, fitsBudget } from "@/lib/price";
+import { budgetTarget, fitsBudget, formatPrice } from "@/lib/price";
 import { MAX_NEW_BADGES } from "@/lib/listSeen";
 import {
   generateCompareUrl,
@@ -108,6 +102,7 @@ export function SharedListSection({
   const [showTaken, setShowTaken] = useState(false);
   // La hoja guarda su cosa al cerrarse, para que no se vacíe mientras baja.
   const [sheet, setSheet] = useState<{ id: string; open: boolean } | null>(null);
+  const [removedSheet, setRemovedSheet] = useState<{ claimId: string; open: boolean } | null>(null);
 
   const run = async (action: () => Promise<unknown>, fallback: string) => {
     try {
@@ -175,19 +170,25 @@ export function SharedListSection({
   const fitting = shown.filter(fits).length;
   const budgetOn = onlyBudget && fitting > 0;
   const filtered = budgetOn ? shown.filter(fits) : shown;
-  const available = filtered.filter((i) => i.state !== "taken");
+  // Una sola lista (8-dic-2026): las favoritas primero, con «Favorito» bajo el
+  // título, y cada fila con un solo botón que cambia de estado: «Lo regalo yo»
+  // cuando está libre y «Lo regalas tú» cuando la has marcado, que abre la hoja
+  // con lo que se hace con esa marca. Lo que ya no está en su lista va al
+  // final, atenuado; lo que regala otra persona, plegado debajo.
+  const listed = filtered.filter((i) => i.state !== "taken");
+  const ordered = [...listed.filter((i) => i.favorite), ...listed.filter((i) => !i.favorite)];
   const taken = filtered.filter((i) => i.state === "taken");
-  const favorites = available.filter((i) => i.favorite);
-  const rest = available.filter((i) => !i.favorite);
+  // Lo que ya no está en su lista no tiene precio: el filtro lo deja fuera.
+  const removed = budgetOn ? [] : list.removed;
 
   const open = (id: string) => setSheet({ id, open: true });
   const sheetItem = sheet ? list.items.find((i) => i._id === sheet.id) : undefined;
   const closeSheet = () => setSheet((s) => (s ? { ...s, open: false } : s));
+  const openRemoved = (claimId: string) => setRemovedSheet({ claimId, open: true });
+  const removedItem = removedSheet ? list.removed.find((r) => r.claimId === removedSheet.claimId) : undefined;
+  const closeRemoved = () => setRemovedSheet((s) => (s ? { ...s, open: false } : s));
 
   const doClaim = (item: SharedItem) => run(() => claim({ itemId: item._id }), "No se pudo marcar");
-  // Libre, el círculo marca; marcado o regalado, abre la hoja con lo que se
-  // puede hacer con esa marca.
-  const toggle = (item: SharedItem) => (item.state === "free" ? doClaim(item) : open(item._id));
 
   const others = people.filter((p) => p._id !== personId);
   const listMenu: MenuGroup[] = [
@@ -200,51 +201,35 @@ export function SharedListSection({
     },
   ];
 
-  const tileBadge = (item: SharedItem) =>
+  const rowBadge = (item: SharedItem) =>
     item.editedSinceMark && item.claimId ? (
-      <Badge variant="outline" className="bg-card text-brand-secondary">Lo ha cambiado</Badge>
+      <Badge variant="outline" className="text-brand-secondary">Lo ha cambiado</Badge>
     ) : badgeNew && fresh.has(item._id) ? (
-      <Badge variant="outline" className="bg-card">Nuevo</Badge>
+      <Badge variant="outline" className="text-muted-foreground">Nuevo</Badge>
     ) : null;
 
-  // El pie solo lleva botón cuando hay algo que hacer: marcar. Lo marcado o
-  // regalado es un estado, con el mismo badge que en «Lo que tienes pensado»;
-  // lo que se hace con esa marca está en la hoja, que se abre tocando la
-  // tarjeta. Mide lo que el botón, para que las tarjetas no bailen.
-  const tileFooter = (item: SharedItem) => {
+  // Bajo el título, solo el precio: la tienda está en la hoja, lo favorito es
+  // el corazón de la foto y lo tuyo lo dice el botón.
+  const rowSub = (item: SharedItem) => (item.priceCents !== null ? formatPrice(item.priceCents) : null);
+
+  // El mismo sitio, el mismo botón: libre lo marca; tuyo, abre la hoja.
+  const rowAction = (item: SharedItem) => {
     if (item.state === "free") {
       return (
-        <Button size="sm" variant="outline" className="w-full" onClick={() => doClaim(item)} aria-label={`Lo regalo yo: ${item.title}`}>
-          <Gift aria-hidden />
+        <Button size="sm" variant="outline" onClick={() => doClaim(item)} aria-label={`Lo regalo yo: ${item.title}`}>
           Lo regalo yo
         </Button>
       );
     }
-    return (
-      <div className="flex h-7 items-center">
-        {item.state === "mine" ? (
-          <Badge variant="secondary">Lo regalas tú</Badge>
-        ) : (
-          <Badge variant="outline" className="gap-1 text-muted-foreground">
-            <Check aria-hidden />
-            Regalado
-          </Badge>
-        )}
-      </div>
-    );
-  };
-
-  const rowSub = (item: SharedItem) => {
-    if (item.state === "mine") {
+    if (item.state === "mine" || item.state === "given") {
       return (
-        <span className="text-brand-secondary">
-          {item.occasionLabel ? `Lo regalas tú, para ${item.occasionLabel}` : "Lo regalas tú"}
-        </span>
+        <Button size="sm" onClick={() => open(item._id)} aria-label={`${item.state === "given" ? "Regalado" : "Lo regalas tú"}: ${item.title}`}>
+          <Check aria-hidden />
+          {item.state === "given" ? "Regalado" : "Lo regalas tú"}
+        </Button>
       );
     }
-    if (item.state === "given") return "Regalado";
-    if (item.state === "taken") return "Ya lo regala otra persona";
-    return hasItemMeta(item) ? <ItemMeta item={item} /> : (item.note ?? null);
+    return null;
   };
 
   const renderRow = (item: SharedItem) => (
@@ -253,10 +238,11 @@ export function SharedListSection({
       visual={itemVisual(item)}
       title={item.title}
       sub={rowSub(item)}
-      badge={badgeNew && fresh.has(item._id) ? <Badge variant="outline" className="text-muted-foreground">Nuevo</Badge> : null}
+      badge={rowBadge(item)}
       dimmed={item.state === "taken"}
+      favorite={item.favorite && item.state !== "taken"}
       onOpen={() => open(item._id)}
-      action={item.state === "taken" ? null : <GiftToggle state={item.state} title={item.title} onClick={() => toggle(item)} />}
+      action={rowAction(item)}
     >
       {item.editedSinceMark && item.claimId && <EditedNotice name={name} claimId={item.claimId} />}
     </ItemRow>
@@ -315,50 +301,16 @@ export function SharedListSection({
         </div>
       )}
 
-      {list.items.length === 0 ? (
+      {list.items.length === 0 && list.removed.length === 0 ? (
         <p className="text-sm text-muted-foreground">Todavía no ha apuntado nada.</p>
-      ) : shown.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Lo que has marcado está arriba, en lo que tienes pensado.</p>
+      ) : ordered.length + removed.length === 0 ? (
+        shown.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Lo que has marcado está arriba, en lo que tienes pensado.</p>
+        ) : null
       ) : (
-        <div className="space-y-5">
-          {favorites.length > 0 && (
-            <section aria-labelledby={`${groupId}-mas-ilusion`} className="space-y-3">
-              <GroupTitle id={`${groupId}-mas-ilusion`}>
-                Lo que más ilusión le haría
-              </GroupTitle>
-              <ul className={SHOWCASE}>
-                {favorites.map((item) => (
-                  <li key={item._id} className={SHOWCASE_ITEM}>
-                    <ShowcaseTile
-                      visual={itemVisual(item)}
-                      title={item.title}
-                      meta={<ItemMeta item={item} />}
-                      badge={tileBadge(item)}
-                      footer={tileFooter(item)}
-                      onOpen={() => open(item._id)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-          {rest.length > 0 &&
-            (favorites.length > 0 ? (
-              <section aria-labelledby={`${groupId}-resto`} className="space-y-1">
-                <GroupTitle id={`${groupId}-resto`} muted>
-                  El resto
-                </GroupTitle>
-                <ul>{rest.map(renderRow)}</ul>
-              </section>
-            ) : (
-              <ul>{rest.map(renderRow)}</ul>
-            ))}
-        </div>
-      )}
-
-      {list.removed.length > 0 && (
-        <ul aria-label="Marcados que ya no están en su lista">
-          {list.removed.map((r) => (
+        <ul aria-label={`Lo que ha apuntado ${name}`}>
+          {ordered.map(renderRow)}
+          {removed.map((r) => (
             <ItemRow
               key={r.claimId}
               visual={itemVisual({ photoUrl: null, title: r.title })}
@@ -367,18 +319,14 @@ export function SharedListSection({
               // había marcado no lo confunde con un cambio de idea.
               sub={r.reason === "got" ? "Ya lo tiene" : "Ya no está en su lista"}
               dimmed
+              onOpen={() => openRemoved(r.claimId)}
               action={
-                // Quitar es secundario: va al «⋯», como en el resto de la ficha.
-                <ActionMenu
-                  label={`Más acciones para ${r.title}`}
-                  groups={unclaimMenu(() => run(() => unclaim({ claimId: r.claimId }), "No se pudo quitar la marca"))}
-                />
+                <Button size="sm" onClick={() => openRemoved(r.claimId)} aria-label={`Lo regalas tú: ${r.title}`}>
+                  <Check aria-hidden />
+                  Lo regalas tú
+                </Button>
               }
-            >
-              <Button size="sm" variant="outline" onClick={() => onGive({ kind: "claim", claimId: r.claimId, title: r.title })}>
-                Ya se lo he regalado
-              </Button>
-            </ItemRow>
+            />
           ))}
         </ul>
       )}
@@ -400,6 +348,31 @@ export function SharedListSection({
             {taken.map(renderRow)}
           </ul>
         </div>
+      )}
+
+      {removedItem && (
+        <ItemSheet
+          open={removedSheet?.open ?? false}
+          onOpenChange={(o) => (o ? null : closeRemoved())}
+          visual={itemVisual({ photoUrl: null, title: removedItem.title })}
+          title={removedItem.title}
+          meta={removedItem.reason === "got" ? "Ya lo tiene" : "Ya no está en su lista"}
+        >
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              closeRemoved();
+              onGive({ kind: "claim", claimId: removedItem.claimId, title: removedItem.title });
+            }}
+          >
+            Ya se lo he regalado
+          </Button>
+          <SheetActions
+            groups={unclaimMenu(() => run(() => unclaim({ claimId: removedItem.claimId }), "No se pudo quitar la marca"))}
+            onDone={closeRemoved}
+          />
+        </ItemSheet>
       )}
 
       {sheetItem && (

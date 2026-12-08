@@ -339,6 +339,13 @@ En el código son tres intercambios de clase, ninguno estructural: `app/(app)/la
 
 **Avisos de tus fechas en Ajustes (8-dic-2026).** La sección del correo pasa a «Avisos de tus fechas»: «En este móvil» (`PushToggle`, solo si el navegador admite push), «Por correo» con el email debajo en `text-xs`, el interruptor de las listas y «Cuándo avisarte» como píldoras `aria-pressed` (la elegida en `bg-foreground`), compartidas por las dos vías. Sin frases de explicación; maqueta HTML aprobada por Jorge.
 
+**La lista que te comparten, en una sola lista (8-dic-2026).** Tres maquetas HTML con Jorge: primero dos bloques («Lo regalas tú» arriba, «Su lista» debajo), descartados porque se sumaban a «Lo que más ilusión» y «El resto» y parecían tres listas. Sustituye a «Escaparate y libreta» más abajo en lo que ve quien la lee, y a «Una sola lista para el dueño» en la línea de debajo del título.
+
+- **Una lista, sin rótulos:** las favoritas primero y luego el resto, en el orden de la dueña. Lo que ya no está en su lista va al final, atenuado; «Ya lo regala otra persona» sigue plegado debajo. Fuera `ShowcaseTile`, `SHOWCASE`, `GiftToggle`, `GroupTitle` y `AddPhotoButton`.
+- **Una acción a la derecha, con dos estados:** «Lo regalo yo» (`outline sm`, marca de un toque) o «Lo regalas tú» (`default sm` con `Check`; «Regalado» si ya se lo diste), que abre la hoja con «Ya se lo he regalado» y «Quitar tu marca». Lo que ya no está en su lista abre una hoja propia con lo mismo. Antes convivían el círculo, un botón con texto y un «⋯» según el estado.
+- **Favorito:** un corazón de 12 px en un círculo `size-5 bg-card` con `ring-1 ring-border/60`, en la esquina de arriba a la derecha de la foto (`ItemRow favorite`), y «, favorito» en `sr-only` tras el título. Se eligió frente a «♥ Favorito» en la línea de debajo porque esa línea ya llevaba precio y tienda.
+- **Debajo del título, solo el precio corto** (`formatPrice`, «25 €»), en las dos caras de la lista. La tienda, la nota y «unos 25 €» quedan en la hoja. En la vista de la dueña el corazón de la derecha ya dice qué es favorito, así que la foto no lo repite.
+
 **«Mi lista» más ligera (8-dic-2026).** Se probó en una maqueta HTML con Jorge. Sustituye a lo que dicen «/mi-lista», «Quién la ve» y «Listas que llevas» más abajo; lo demás sigue igual.
 
 - **Cabecera:** fuera el subtítulo. El `h1` comparte fila con «Compartir · N» (botón `sm` redondo; sin lectores, solo «Compartir») y el «⋯» de la lista. `OwnerListView` recibe el titular por `title`; en una lista a cargo la fila solo lleva los dos botones.

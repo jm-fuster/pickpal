@@ -96,7 +96,7 @@ export function ManagedListsCard({
                 key={l.shareId}
                 href={l.personId ? `/seres-queridos/${l.personId}#lista` : "/seres-queridos"}
                 title={`Lista de ${l.forName ?? (l.ownerName ? firstName(l.ownerName) : "alguien")}`}
-                sub={l.mineCount > 0 ? `${things(l.itemCount)} · ${l.mineCount} las regalas tú` : things(l.itemCount)}
+                sub={l.mineCount > 0 ? `${things(l.itemCount)} · ${l.mineCount === 1 ? "1 la regalas tú" : `${l.mineCount} las regalas tú`}` : things(l.itemCount)}
               />
             ))}
           </ul>

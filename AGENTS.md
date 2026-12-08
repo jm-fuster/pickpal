@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -31,3 +31,11 @@ Antes de añadir endpoints, mutations Convex, rutas o variables de entorno, **le
 Antes de crear, renombrar, reasignar o borrar una variable, un estilo de texto o un estilo de efecto en el archivo Figma, **lee [`docs/figma-tokens.md`](docs/figma-tokens.md)**: el modelo canónico de cuatro capas (primitivo · semántico · marca · componente), las reglas de alias, scope y publicación, y las divergencias asumidas de este archivo respecto al modelo.
 
 **Regla que no se salta: toda variable y todo estilo nuevo nace con una descripción de cómo y dónde se usa.** Sin descripción el token no está terminado. La fórmula y los recortes están en ese documento; el registro de decisiones del archivo, en [`docs/design-system.md`](docs/design-system.md).
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
