@@ -253,18 +253,12 @@ export default function SettingsPage() {
     <main className="flex flex-1 flex-col gap-8 p-4 sm:p-6 lg:p-8 max-w-xl">
       <div>
         <h1 className="text-4xl font-medium">Ajustes</h1>
-        <p className="text-muted-foreground">
-          Los cambios se guardan automáticamente.
-        </p>
       </div>
 
       <section className="space-y-3 rounded-xl border p-5">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
             <Label htmlFor="theme-toggle">Modo oscuro</Label>
-            <p className="text-xs text-muted-foreground">
-              Cambia entre tema claro y oscuro.
-            </p>
           </div>
           <div className="flex items-center gap-2">
             <Sun className="size-4 text-muted-foreground" aria-hidden />
@@ -283,8 +277,7 @@ export default function SettingsPage() {
         <div className="space-y-1">
           <Label id="notify-window-label">Qué te enseña la campana</Label>
           <p className="text-xs text-muted-foreground">
-            Cuánto tiempo hacia delante mira el aviso de la cabecera. No afecta a
-            la agenda, que siempre muestra los próximos cuatro meses.
+            Solo cambia la campana; la agenda siempre mira 4 meses.
           </p>
         </div>
         <div
@@ -375,10 +368,6 @@ export default function SettingsPage() {
                     );
                   })}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  Recibirás un correo cada vez que se cumpla una de las
-                  antelaciones marcadas. Puedes elegir varias.
-                </p>
               </div>
             </div>
           )}
@@ -389,8 +378,7 @@ export default function SettingsPage() {
         <div className="space-y-1">
           <Label>Tiendas para recomendaciones</Label>
           <p className="text-xs text-muted-foreground">
-            Elige en qué tiendas quieres buscar regalos físicos. Los enlaces se
-            generan como búsquedas en cada tienda.
+            Dónde buscar los regalos físicos.
           </p>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
@@ -426,9 +414,6 @@ export default function SettingsPage() {
       <section className="space-y-3 rounded-xl border p-5">
         <div className="space-y-1">
           <Label>Legal</Label>
-          <p className="text-xs text-muted-foreground">
-            Cómo tratamos tus datos en PickPal.
-          </p>
         </div>
         <div className="flex flex-col gap-2">
           <Link

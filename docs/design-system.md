@@ -2422,6 +2422,8 @@ Cuando el usuario **descarta todas las ideas** de una tanda, se muestra otro emp
 
 ## Voz y copy
 
+**Menos texto (8-dic-2026).** Ningún subtítulo ni descripción repite lo que ya dicen el título, la etiqueta o el botón de al lado. Se quedan los textos que avisan de algo irreversible, los de privacidad y los que dicen algo que no se ve de otra forma, como «los próximos 4 meses» de la Agenda. Esa pasada quitó o acortó 15 textos de la ficha, el panel de ideas, Seres queridos, Mi lista y Ajustes.
+
 El producto va de relaciones, no de productividad. El copy debería sonar como una persona que te conoce, no como un onboarding de growth hacking.
 
 **Sí**:

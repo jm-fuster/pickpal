@@ -225,9 +225,7 @@ export function ImportListView({ listId, forName }: { listId?: Id<"managedLists"
             <Card className="border-border/60 shadow-sm">
               <CardContent className="space-y-4 p-5">
                 <p className="text-sm text-muted-foreground">
-                  Normalmente, cada línea será una cosa. También vale un archivo .csv o .txt, como
-                  una hoja exportada de Excel. Trae solo lo que te siga haciendo ilusión. Se lee en
-                  tu navegador: PickPal no entra en la otra app ni abre los enlaces.
+                  Una cosa por línea. También vale un archivo .csv o .txt.
                 </p>
                 <Textarea
                   value=""

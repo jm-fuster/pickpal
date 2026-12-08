@@ -442,7 +442,7 @@ export function OwnerListView({
 
             {managed && (
               <p className="text-xs text-muted-foreground">
-                Ves qué está cogido, no quién lo regala. Lo que marques tú cuenta como cogido para los demás.
+                Ves qué está cogido, no quién lo regala.
               </p>
             )}
 

@@ -113,8 +113,7 @@ export function NextOccasionCard({
             </p>
           ) : (
             <p className="max-w-prose text-sm text-muted-foreground">
-              Todavía no hay fechas en su ficha. Añade su cumpleaños y te avisaremos con tiempo; con una fecha,
-              PickPal también te sugiere ideas.
+              Todavía no hay fechas. Añade su cumpleaños y te avisaremos con tiempo.
             </p>
           )}
         </div>

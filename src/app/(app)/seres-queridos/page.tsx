@@ -74,9 +74,6 @@ export default function PeoplePage() {
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
           <h1 className="text-4xl font-medium">Seres queridos</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Quienes te importan, en una sola libreta.
-          </p>
         </div>
         <Link href="/seres-queridos/new" className={buttonVariants({ size: "lg" })}>
           <Plus className="size-4" aria-hidden />

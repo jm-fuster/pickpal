@@ -296,9 +296,6 @@ function EventsSection({
         <h2 className="text-base font-semibold">
           Eventos
         </h2>
-        <p className="text-xs text-muted-foreground">
-          Fechas que no quieres olvidar, cada una con su presupuesto.
-        </p>
 
         {/* List of added events */}
         {fields.map((field, idx) => {
@@ -436,9 +433,6 @@ export function PersonForm({
             <h2 className="text-base font-semibold">
               Quién es
             </h2>
-            <p className="text-xs text-muted-foreground">
-              Quién es y qué le gusta. Cuanto mejor la describas, más acertarán las sugerencias de regalo.
-            </p>
 
             <div className="space-y-2">
               <Label>Avatar</Label>

@@ -64,7 +64,7 @@ export function GiftHistoryCard({ personId, entries }: { personId: Id<"people">;
           <div id={panelId} className="space-y-3">
             {entries.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Aún no hay regalos registrados. Añade el primero para que la IA aprenda qué funciona y qué no.
+                Lo que le regalaste ayuda a acertar con las ideas.
               </p>
             ) : (
               <ul className="divide-y divide-border/60">

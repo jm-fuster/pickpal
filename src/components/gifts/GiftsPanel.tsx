@@ -533,9 +533,6 @@ export function GiftsPanel({
             </Link>
           )}
           <h1 className="text-4xl font-medium leading-tight">Ideas de regalo</h1>
-          <p className="text-sm text-muted-foreground">
-            Ideas a partir de sus intereses, sus notas y tu presupuesto.
-          </p>
         </div>
       )}
 
@@ -613,7 +610,7 @@ export function GiftsPanel({
 
         {hasCached && !loading && (
           <p className="text-xs text-muted-foreground">
-            Tienes ideas guardadas para esta ocasión. Regenerar consume cuota diaria.
+            Regenerar gasta una de tus generaciones del día.
           </p>
         )}
         {remaining !== null && !loading && (
@@ -744,8 +741,6 @@ export function GiftsPanel({
         <EmptyState
           icon={Gift}
           title={`Ideas para ${person.name}`}
-          description="Elige la ocasión y pulsa «Generar 9 ideas»."
-          descriptionClassName="max-w-md"
         />
       )}
     </div>
