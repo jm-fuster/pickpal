@@ -61,6 +61,11 @@ export default defineSchema({
     // «Cuando alguien apunta algo en su lista» (convex/listUpdates.ts). Sin
     // valor = encendido; solo sale si además están encendidos los correos.
     listUpdatesEmail: v.optional(v.boolean()),
+    // «Tus fechas» en Ajustes → Avisos (8-dic-2026). Sin valor = encendido.
+    // Los canales son aparte: correo (emailNotificationsEnabled) y móvil
+    // (pushSubscriptions). `listUpdatesEmail` es ya «Novedades en listas
+    // compartidas», por cualquiera de los dos.
+    dateReminders: v.optional(v.boolean()),
   }).index("by_user", ["clerkUserId"]),
 
   emailNotifications: defineTable({

@@ -25,4 +25,20 @@ describe("buildPushMessage", () => {
     ]);
     expect(m).toEqual({ title: "3 fechas en los próximos días", body: "Marta, Javier y Ana.", url: "/agenda" });
   });
+
+  test("novedades en listas, solas o con fechas", () => {
+    expect(buildPushMessage([], [{ ownerName: "Marta López", count: 2, personId: "p1" }])).toEqual({
+      title: "Marta ha apuntado 2 cosas",
+      body: "Toca para ver su lista",
+      url: "/seres-queridos/p1#lista",
+    });
+    expect(buildPushMessage([], [{ ownerName: "Marta", count: 1 }, { ownerName: "Javier", count: 3 }])).toEqual({
+      title: "Novedades en 2 listas",
+      body: "Marta y Javier.",
+      url: "/mi-lista",
+    });
+    expect(
+      buildPushMessage([{ personId: "p", personName: "Ana", label: "Santo", daysUntil: 2 }], [{ ownerName: "Marta", count: 1 }]).body,
+    ).toBe("En 2 días · Toca para ver ideas · Novedades en 1 lista");
+  });
 });

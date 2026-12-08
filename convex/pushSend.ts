@@ -25,10 +25,13 @@ export const sendDatePush = internalAction({
         daysUntil: v.number(),
       }),
     ),
+    lists: v.optional(
+      v.array(v.object({ ownerName: v.string(), count: v.number(), personId: v.optional(v.string()) })),
+    ),
   },
-  handler: async (ctx, { clerkUserId, events }): Promise<boolean> => {
-    if (events.length === 0) return false;
-    return deliver(ctx, clerkUserId, buildPushMessage(events));
+  handler: async (ctx, { clerkUserId, events, lists = [] }): Promise<boolean> => {
+    if (events.length === 0 && lists.length === 0) return false;
+    return deliver(ctx, clerkUserId, buildPushMessage(events, lists));
   },
 });
 

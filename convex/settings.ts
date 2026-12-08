@@ -67,6 +67,7 @@ export const getMine = query({
       favoriteStores,
       // Sin valor = encendido (convex/listUpdates.ts).
       listUpdatesEmail: existing?.listUpdatesEmail !== false,
+      dateReminders: existing?.dateReminders !== false,
     };
   },
 });
@@ -114,6 +115,7 @@ export const setMine = mutation({
     emailNotifyDaysBefore: v.optional(v.array(v.number())),
     favoriteStores: v.optional(v.array(v.string())),
     listUpdatesEmail: v.optional(v.boolean()),
+    dateReminders: v.optional(v.boolean()),
   },
   handler: async (
     ctx,
@@ -123,6 +125,7 @@ export const setMine = mutation({
       emailNotifyDaysBefore,
       favoriteStores,
       listUpdatesEmail,
+      dateReminders,
     },
   ) => {
     // Auth SIEMPRE primero: ninguna validación debe ejecutarse (ni filtrar
@@ -181,7 +184,9 @@ export const setMine = mutation({
       email?: string;
       favoriteStores?: string[];
       listUpdatesEmail?: boolean;
+      dateReminders?: boolean;
     } = {};
+    if (dateReminders !== undefined) patch.dateReminders = dateReminders;
     if (listUpdatesEmail !== undefined) patch.listUpdatesEmail = listUpdatesEmail;
     if (notifyDaysBefore !== undefined) patch.notifyDaysBefore = notifyDaysBefore;
     if (emailNotificationsEnabled !== undefined) {
@@ -205,6 +210,7 @@ export const setMine = mutation({
         email: patch.email,
         favoriteStores: patch.favoriteStores,
         listUpdatesEmail: patch.listUpdatesEmail,
+        dateReminders: patch.dateReminders,
       });
     }
   },

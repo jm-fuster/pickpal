@@ -35,17 +35,6 @@ import {
   type StoreId,
 } from "@/lib/stores";
 
-// Ventana de la campana. El servidor acepta de 1 a 365 (convex/settings.ts),
-// pero un campo numérico libre para esto es más cuerda de la que nadie
-// necesita: cinco presets cubren el uso real y no hay estado inválido posible.
-const NOTIFY_WINDOW_OPTIONS: { value: number; label: string }[] = [
-  { value: 7, label: "7 días" },
-  { value: 15, label: "15 días" },
-  { value: 30, label: "30 días" },
-  { value: 60, label: "60 días" },
-  { value: 90, label: "90 días" },
-];
-
 const EMAIL_LEAD_OPTIONS: { value: number; label: string }[] = [
   { value: 0, label: "El mismo día" },
   { value: 2, label: "2 días antes" },
@@ -65,11 +54,10 @@ export default function SettingsPage() {
   const convex = useConvex();
   const { resolvedTheme, setTheme } = useTheme();
 
-  const [notifyDays, setNotifyDays] = useState(30);
   const [emailEnabled, setEmailEnabled] = useState(false);
   const [emailDays, setEmailDays] = useState<number[]>([]);
   const [listUpdates, setListUpdates] = useState(true);
-  const [pushOn, setPushOn] = useState(false);
+  const [dateReminders, setDateReminders] = useState(true);
   const [favoriteStores, setFavoriteStores] = useState<StoreId[]>([]);
   const [mounted, setMounted] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -101,7 +89,6 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (settings && !initializedRef.current) {
-      setNotifyDays(settings.notifyDaysBefore);
       setEmailEnabled(settings.emailNotificationsEnabled);
       // Defensive: el backend puede devolver número (legacy) o array (nuevo)
       // mientras se propagan los despliegues. Normalizamos siempre a array.
@@ -109,6 +96,7 @@ export default function SettingsPage() {
       setEmailDays(typeof raw === "number" ? [raw] : Array.isArray(raw) ? raw : []);
       setFavoriteStores(sanitizeFavoriteStores(settings.favoriteStores));
       setListUpdates(settings.listUpdatesEmail);
+      setDateReminders(settings.dateReminders);
       initializedRef.current = true;
     }
   }, [settings]);
@@ -163,12 +151,6 @@ export default function SettingsPage() {
     }
   };
 
-  const handleNotifyWindow = (value: number) => {
-    const previous = notifyDays;
-    setNotifyDays(value);
-    save({ notifyDaysBefore: value }, () => setNotifyDays(previous));
-  };
-
   const handleEmailToggle = (checked: boolean) => {
     if (checked && !settings.email) {
       toast.error(
@@ -199,6 +181,12 @@ export default function SettingsPage() {
       { emailNotifyDaysBefore: next },
       () => setEmailDays(previous),
     );
+  };
+
+  const handleDateRemindersToggle = (checked: boolean) => {
+    const previous = dateReminders;
+    setDateReminders(checked);
+    save({ dateReminders: checked }, () => setDateReminders(previous));
   };
 
   const handleListUpdatesToggle = (checked: boolean) => {
@@ -284,97 +272,60 @@ export default function SettingsPage() {
       </section>
 
       <section className="space-y-3 rounded-xl border p-5">
-        <div className="space-y-1">
-          <Label id="notify-window-label">Qué te enseña la campana</Label>
-          <p className="text-xs text-muted-foreground">
-            Solo cambia la campana; la agenda siempre mira 4 meses.
-          </p>
-        </div>
-        <div
-          role="radiogroup"
-          aria-labelledby="notify-window-label"
-          className="flex flex-wrap gap-2"
-        >
-          {NOTIFY_WINDOW_OPTIONS.map((opt) => {
-            const checked = notifyDays === opt.value;
-            return (
-              <button
-                key={opt.value}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                onClick={() => handleNotifyWindow(opt.value)}
-                className={[
-                  "touch-target rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
-                  checked
-                    ? "border-border bg-muted text-foreground"
-                    : "border-border/50 text-muted-foreground hover:border-border hover:bg-muted/40 hover:text-foreground",
-                ].join(" ")}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      <section className="space-y-3 rounded-xl border p-5">
-        <h2 className="text-sm font-medium">Avisos de tus fechas</h2>
-        <PushToggle onChange={setPushOn} />
-        <div className="space-y-1">
+        <h2 className="text-sm font-medium">Avisos</h2>
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-muted-foreground">Qué</p>
           <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="email-toggle">Por correo</Label>
-            <Switch
-              id="email-toggle"
-              checked={emailEnabled}
-              onCheckedChange={handleEmailToggle}
-            />
+            <Label htmlFor="date-reminders-toggle">Tus fechas</Label>
+            <Switch id="date-reminders-toggle" checked={dateReminders} onCheckedChange={handleDateRemindersToggle} />
           </div>
-          {emailEnabled &&
-            (settings.email ? (
-              <p className="text-xs text-muted-foreground">{settings.email}</p>
-            ) : (
-              <p className="text-xs text-destructive">
-                No encontramos tu email. Verifícalo en tu cuenta.
-              </p>
-            ))}
-        </div>
-        {emailEnabled && (
-          <div id="listas" className="flex items-center justify-between gap-3">
-            <Label htmlFor="list-updates-toggle">Cuando alguien apunta algo en su lista</Label>
-            <Switch
-              id="list-updates-toggle"
-              checked={listUpdates}
-              onCheckedChange={handleListUpdatesToggle}
-            />
-          </div>
-        )}
-        {(emailEnabled || pushOn) && (
-          <div className="space-y-2 border-t pt-3">
-            <Label>Cuándo avisarte</Label>
-            <div className="flex flex-wrap gap-2">
-              {EMAIL_LEAD_OPTIONS.map((opt) => {
-                const checked = emailDays.includes(opt.value);
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    aria-pressed={checked}
-                    onClick={() => handleEmailDayToggle(opt.value)}
-                    className={[
-                      "rounded-full border px-3 py-1.5 text-sm transition-colors",
-                      checked
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border hover:bg-muted",
-                    ].join(" ")}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+          {dateReminders && (
+            <div className="space-y-2 border-l-2 border-border pl-3">
+              <p id="lead-days-label" className="text-xs text-muted-foreground">Con cuánta antelación</p>
+              <div role="group" aria-labelledby="lead-days-label" className="flex flex-wrap gap-2">
+                {EMAIL_LEAD_OPTIONS.map((opt) => {
+                  const checked = emailDays.includes(opt.value);
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      aria-pressed={checked}
+                      onClick={() => handleEmailDayToggle(opt.value)}
+                      className={[
+                        "rounded-full border px-3 py-1.5 text-sm transition-colors",
+                        checked
+                          ? "border-foreground bg-foreground text-background"
+                          : "border-border hover:bg-muted",
+                      ].join(" ")}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+          )}
+          <div id="listas" className="flex items-center justify-between gap-3">
+            <Label htmlFor="list-updates-toggle">Novedades en listas compartidas</Label>
+            <Switch id="list-updates-toggle" checked={listUpdates} onCheckedChange={handleListUpdatesToggle} />
           </div>
-        )}
+        </div>
+        <div className="space-y-2 border-t pt-3">
+          <p className="text-xs font-medium text-muted-foreground">Por dónde</p>
+          <PushToggle />
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <Label htmlFor="email-toggle">Por correo</Label>
+              {emailEnabled &&
+                (settings.email ? (
+                  <p className="truncate text-xs text-muted-foreground">{settings.email}</p>
+                ) : (
+                  <p className="text-xs text-destructive">No encontramos tu email. Verifícalo en tu cuenta.</p>
+                ))}
+            </div>
+            <Switch id="email-toggle" checked={emailEnabled} onCheckedChange={handleEmailToggle} />
+          </div>
+        </div>
       </section>
 
       <section className="space-y-3 rounded-xl border p-5">

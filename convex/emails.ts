@@ -692,7 +692,7 @@ export const runDailyEmailNotifications = internalAction({
     await forEachUserToNotify(ctx, async (user) => {
       try {
         let pushed = false;
-        if (user.push && user.events.length > 0) {
+        if (user.push && (user.events.length > 0 || user.listUpdates.length > 0)) {
           // Un móvil que falla no debe impedir el correo.
           try {
             pushed = await ctx.runAction(internal.pushSend.sendDatePush, {
@@ -702,6 +702,11 @@ export const runDailyEmailNotifications = internalAction({
                 personName: e.personName,
                 label: e.label,
                 daysUntil: e.daysUntil,
+              })),
+              lists: user.listUpdates.map((u) => ({
+                ownerName: u.ownerName,
+                count: u.count,
+                ...(u.personId ? { personId: u.personId } : {}),
               })),
             });
           } catch (err) {
@@ -727,7 +732,7 @@ export const runDailyEmailNotifications = internalAction({
             })),
           });
         }
-        if (user.listUpdates.length > 0) {
+        if (user.listUpdates.length > 0 && (mailed || pushed)) {
           await ctx.runMutation(internal.listUpdates.markListUpdatesSent, {
             clerkUserId: user.clerkUserId,
             items: user.listUpdates.map((u) => ({ shareId: u.shareId, upTo: u.upTo })),

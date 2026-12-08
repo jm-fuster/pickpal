@@ -152,15 +152,17 @@ export const notificationTargetsPage = internalQuery({
       // Backward-compat: docs antiguos guardan número, nuevos array. Sin
       // elegir nada, 14 días, lo mismo que enseña Ajustes.
       const raw = (s.emailNotifyDaysBefore ?? [14]) as number | number[];
-      const leadDays = typeof raw === "number" ? [raw] : raw;
-      if (leadDays.length === 0) continue;
+      // «Tus fechas» apagado: sin antelaciones, no sale ninguna fecha.
+      const leadDays = s.dateReminders === false ? [] : typeof raw === "number" ? [raw] : raw;
+      const listUpdates = s.listUpdatesEmail !== false;
+      if (leadDays.length === 0 && !listUpdates) continue;
       targets.push({
         clerkUserId: s.clerkUserId,
         email,
         push,
         leadDays,
-        // Lo nuevo en las listas solo va por correo.
-        listUpdates: email !== null && s.listUpdatesEmail !== false,
+        // Por correo y por el móvil, como las fechas.
+        listUpdates,
       });
     }
     return { targets, isDone: page.isDone, continueCursor: page.continueCursor };

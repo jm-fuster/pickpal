@@ -82,11 +82,11 @@ Tests en [`convex/listUpdates.test.ts`](../convex/listUpdates.test.ts).
 
 Web Push con claves VAPID, sin servicios de terceros más allá del de cada navegador.
 
-- **Ajustes → Avisos de tus fechas**: «En este móvil» (interruptor por navegador, `PushToggle`), «Por correo» y «Cuándo avisarte», que comparten las dos vías.
+- **Ajustes → Avisos** (rehecho el 8-dic-2026): «Qué» (`dateReminders` «Tus fechas», con «Con cuánta antelación» debajo, y `listUpdatesEmail` «Novedades en listas compartidas») y «Por dónde» («En este móvil», `PushToggle`, por navegador; «Por correo»). Lo que se elige en «Qué» llega por todas las vías encendidas.
 - `pushSubscriptions` guarda endpoint + claves por usuario (tope 10; se va la más antigua). Un endpoint que pasa a otra cuenta se reasigna.
 - El cron diario incluye a quien tenga correo encendido **o** algún móvil suscrito (`notificationTargetsPage`). Manda un solo aviso por persona y día (`convex/pushMessage.ts`); si llega a algún móvil o sale el correo, la fecha queda marcada.
 - «Probar» (junto al interruptor, con él encendido): `push.requestTest` manda al momento un aviso de ejemplo a tus móviles; 10 al día (`rateLimitBuckets`, `push_test`).
-- Lo nuevo en las listas solo va por correo.
+- Lo nuevo en las listas va también al móvil, en el mismo aviso del día que las fechas. Se da por enviado si sale el correo o llega a algún móvil.
 - 404/410 del servicio de push → se borra la suscripción. TTL de un día.
 - `public/sw.js` solo maneja `push` y `notificationclick` (abre rutas propias, nunca otro dominio). Sin caché offline.
 - iOS solo recibe push con la app instalada en la pantalla de inicio; si el navegador no lo soporta, el interruptor no aparece.

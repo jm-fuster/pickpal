@@ -335,6 +335,8 @@ En el código son tres intercambios de clase, ninguno estructural: `app/(app)/la
 
 **Un hallazgo de contraste que sólo aparece en oscuro.** En la hoja de navegación, la fila activa pinta `color/fill/brand-subtle` (#0c2912) sobre `color/bg/surface-raised` (#211914): **1,11:1**. El estado activo se distingue casi sólo por el color del texto, que sí cumple AA con 6,19:1. No es un fallo duro —`aria-current` da la pista programática— pero el indicador visual se apoya en el color del texto y en nada más. Decisión pendiente: o el `brand-subtle` de oscuro sube un paso, o la fila activa gana un borde. (Resuelto el 20-nov-2026 con una barra a la izquierda; ver «Fila activa del menú móvil».)
 
+**Avisos en Ajustes, segunda vuelta (8-dic-2026).** Fuera «Qué te enseña la campana» (se queda en 30 días). La sección pasa a «Avisos» con dos bloques rotulados en `text-xs font-medium text-muted-foreground`: «Qué» (Tus fechas, con «Con cuánta antelación» debajo, sangrado con `border-l-2` y solo si está encendido; Novedades en listas compartidas) y «Por dónde» (En este móvil, Por correo con el email debajo). Sustituye a lo de abajo.
+
 **Avisos de tus fechas en Ajustes (8-dic-2026).** La sección del correo pasa a «Avisos de tus fechas»: «En este móvil» (`PushToggle`, solo si el navegador admite push), «Por correo» con el email debajo en `text-xs`, el interruptor de las listas y «Cuándo avisarte» como píldoras `aria-pressed` (la elegida en `bg-foreground`), compartidas por las dos vías. Sin frases de explicación; maqueta HTML aprobada por Jorge.
 
 **«Mi lista» más ligera (8-dic-2026).** Se probó en una maqueta HTML con Jorge. Sustituye a lo que dicen «/mi-lista», «Quién la ve» y «Listas que llevas» más abajo; lo demás sigue igual.
