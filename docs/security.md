@@ -788,7 +788,7 @@ Decisiones explícitas de "ahora no":
 
 Dependabot abre PRs para las dependencias **directas** ([`.github/dependabot.yml`](../.github/dependabot.yml)). Las vulnerabilidades **transitivas** no las puede PR-ear: esas se cierran subiendo la versión dentro del rango semver existente o, si no cabe, con `overrides` en `package.json`.
 
-**Nunca ejecutar `npm audit fix --force`.** Instala majors fuera de rango: hoy metería `eslint@10`, que rompe `eslint-config-next` (y por tanto `next build` y `npm run lint`). El coste supera siempre al de un aviso *dev-only*.
+**Nunca ejecutar `npm audit fix --force`.** Instala majors fuera de rango: metía `eslint@10` cuando todavía rompía `eslint-config-next` (desde el 12-12-2026 ya no la rompe), y puede meter cualquier otro major. El coste supera siempre al de un aviso *dev-only*.
 
 Antes de declarar un aviso "no arreglable", tres comprobaciones:
 1. **¿Cabe el parche en el rango semver que ya existe?** Comparar `npm view <pkg>@<rango> version --prefer-online` con lo que pide el padre en el lockfile. Si cabe, `npm update <pkg> --prefer-online` lo cierra sin `overrides` ni majors, y entonces no hay nada que aceptar. Es el caso más común y el que primero hay que descartar.
@@ -799,7 +799,7 @@ Antes de declarar un aviso "no arreglable", tres comprobaciones:
 
 | Aviso | Paquete | Por qué se acepta | Cuándo se revisa |
 |---|---|---|---|
-| [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) / CVE-2026-93687 (high, DoS: unas llaves muy anidadas desbordan la pila y tumban el proceso). Alerta de Dependabot n.º 85, abierta el 05-10-2026 | `braces` ≤ 3.0.3 | **No hay versión corregida.** `braces@3.0.3` es la última publicada (sin cambios desde septiembre de 2024), y también lo son `micromatch@4.0.8` y `fast-glob@3.3.3`, que lo traen. Llega por dos caminos: `shadcn → fast-glob → micromatch → braces` (la CLI, clasificada como *runtime* por el accidente que explica la última lección de abajo) y `eslint-config-next → @next/eslint-plugin-next → fast-glob → …` (el lint). Ninguno se ejecuta en la app, y los patrones que expanden son los de la propia herramienta, sin entrada de nadie. `npm audit` lo cuenta 9 veces porque repite el aviso por cada paquete de la cadena, y propone bajar `shadcn` a la 1.0.0 y `eslint-config-next` a la 14: no aplicarlo. Se deja **abierto** en Dependabot, no descartado: descartado, Dependabot no abriría el PR cuando salga el parche. Aceptado el 10-10-2026. | Cuando se publique `braces` > 3.0.3 (`npm view braces dist-tags --prefer-online`). Si cabe en el `^3.0.3` de `micromatch`, `npm update braces --prefer-online` lo cierra. |
+| — | — | Ninguno desde el 12-12-2026. | — |
 
 El 10-10-2026 `npm audit fix` (sin `--force`) cerró a la vez los otros cinco avisos abiertos, todos dentro de los rangos ya permitidos: `proxy-addr` 2.0.8 (crítico, vía el servidor MCP de `shadcn`), `@modelcontextprotocol/sdk` 1.32.1, `sharp` 0.35.5, `source-map-js` 1.2.2 y `postcss-selector-parser` 7.1.6. Ninguno llegaba a la app en producción; se arreglaron igual porque el parche cabía.
 
@@ -807,6 +807,7 @@ El 10-10-2026 `npm audit fix` (sin `--force`) cerró a la vez los otros cinco av
 
 | Aviso | Paquete | Qué pasó |
 |---|---|---|
+| [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) / CVE-2026-93687 (high, DoS por llaves muy anidadas). Alerta de Dependabot n.º 85 | `braces` ≤ 3.0.3 | Aceptado el 10-10-2026: no había versión corregida y solo llegaba por la CLI de `shadcn` y el lint, sin entrada de nadie. **GitHub retiró el aviso** (la API devuelve 410, «withdrawn») y el 12-12-2026 ya no quedaba ninguna alerta abierta ni nada en `npm audit --omit=dev`. Seguimos en `braces@3.0.3`, que sigue siendo la última. |
 | [GHSA-mh99-v99m-4gvg](https://github.com/advisories/GHSA-mh99-v99m-4gvg) / CVE-2026-14257 (high, DoS por expansión sin límite) | `brace-expansion` | Aceptado el 30-07-2026 como *inaccurate*: el árbol tenía `1.1.17`, backport v1 que sí contiene el guard `EXPANSION_MAX_LENGTH`. **La aceptación se cayó el 19-08-2026** con [GHSA-rgw5-rvv9-x895](https://github.com/advisories/GHSA-rgw5-rvv9-x895), que es el bypass de esa misma mitigación: el `maxLength` se aplicaba en `combine()` pero no en los arrays intermedios que lo alimentan, así que ~25 KB de input seguían tumbando el proceso con un OOM **no capturable**. Resuelto subiendo a `1.1.18` (dev) y `5.0.9` (prod), ambos dentro del rango semver que ya existía. |
 | [GHSA-2v37-7h3g-55p8](https://github.com/advisories/GHSA-2v37-7h3g-55p8) (high, bucle infinito en `customAlphabet`/`customRandom` con `size` 0) | `nanoid` | Nunca se aceptó. Exposición real nula —llega por `postcss`, no se importa en `src/` ni en `convex/`, y postcss no le pasa un tamaño ajeno—, pero el parche `3.3.18` cabía en el `^3.3.16` de postcss: se arregló en vez de documentar una excepción permanente. |
 
