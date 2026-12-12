@@ -157,11 +157,20 @@ export function NextOccasionCard({
         />
       )}
 
-      {(next || count > 0) && (
+      {/* Sin nada pensado, solo la fila para apuntar: un título encima de un
+          botón no dice nada que el botón no diga. */}
+      {count === 0 && next && !adding && (
+        <AddRowButton onClick={() => setAdding(true)}>Apuntar una idea</AddRowButton>
+      )}
+
+      {count > 0 && (
         <div className="space-y-3">
-          <p className="text-sm font-medium">
-            Lo que tienes pensado{count > 0 && <Count>{count}</Count>}
-          </p>
+          {/* Sin fecha, el título ya es «Ideas para {nombre}»: no se repite. */}
+          {next && (
+            <p className="text-sm font-medium">
+              Lo que tienes pensado<Count>{count}</Count>
+            </p>
+          )}
           {/* En el móvil, carrusel; con sitio, rejilla. */}
           <ul className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 @2xl:grid @2xl:grid-cols-3 @2xl:overflow-visible @4xl:grid-cols-4">
             {items.map((item) => (
@@ -189,7 +198,6 @@ export function NextOccasionCard({
                 >
                   <Plus className="size-5" aria-hidden />
                   <span className="text-sm font-medium text-foreground">Apuntar una idea</span>
-                  <span className="text-xs">Algo que viste, un plan, lo que se te ocurra</span>
                 </button>
               </li>
             )}
