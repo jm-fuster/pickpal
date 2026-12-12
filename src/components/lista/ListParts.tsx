@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowUpRight, ExternalLink, Heart, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { useMediaQuery } from "@/components/layout/useMediaQuery";
 import type { MenuAction, MenuGroup } from "@/components/people/ActionMenu";
 import { VisualBox, type Visual } from "@/components/people/ideaParts";
 import { linkHostname } from "@/lib/links";
@@ -107,7 +108,7 @@ export function ItemRow({
     <li id={id} data-flip={flipKey} className={cn("-mx-2 rounded-lg px-2 py-1.5 transition-[background-color] duration-700", highlighted && "bg-secondary/10")}>
       <div className="flex items-center gap-3">
         {onOpen ? (
-          <button type="button" onClick={onOpen} className={cn(bodyClass, "-outline-offset-2")}>
+          <button type="button" onClick={onOpen} aria-haspopup="dialog" className={cn(bodyClass, "-mx-1.5 px-1.5 -outline-offset-2 transition-colors hover:bg-muted/50")}>
             {body}
           </button>
         ) : (
@@ -183,9 +184,56 @@ export function FavoriteToggle({
 }
 
 /**
+ * El marco de la hoja de una cosa: en escritorio (48rem o más) entra por la
+ * derecha, `max-w-md` y `p-5`; en el móvil sube desde abajo con su asa. La
+ * X va siempre arriba a la derecha, sobre la foto. La usan la hoja de una
+ * cosa de una lista y la de una tesela de la ficha (IdeaSheet), para que
+ * tocar cualquier regalo abra lo mismo (12-dic-2026).
+ */
+export function DetailSheetFrame({
+  open,
+  onOpenChange,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+}) {
+  const wide = useMediaQuery("(min-width: 48rem)");
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side={wide ? "right" : "bottom"}
+        showCloseButton={false}
+        className={cn(
+          "gap-0 overflow-y-auto",
+          wide
+            ? "w-full p-5 data-[side=right]:sm:max-w-md"
+            : "mx-auto max-h-[90dvh] w-full max-w-lg rounded-t-2xl px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]",
+        )}
+      >
+        {!wide && <div aria-hidden className="mx-auto mb-3 h-1 w-9 shrink-0 rounded-full bg-input/50" />}
+        {children}
+        <SheetClose
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className={cn("absolute bg-background/80 hover:bg-background", wide ? "top-7 right-7" : "top-2 right-2")}
+              aria-label="Cerrar"
+            />
+          }
+        >
+          <X aria-hidden />
+        </SheetClose>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+/**
  * La hoja que se abre al tocar una cosa: su imagen grande, el título, el
- * precio y lo que haya debajo (nota, acciones, enlaces). Sube desde abajo en
- * el móvil y en escritorio se queda centrada y estrecha.
+ * precio y lo que haya debajo (nota, acciones, enlaces).
  */
 export function ItemSheet({
   open,
@@ -203,35 +251,24 @@ export function ItemSheet({
   children: ReactNode;
 }) {
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
-        className="mx-auto max-h-[90dvh] w-full max-w-lg gap-0 overflow-y-auto rounded-t-2xl px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
-      >
-        <div aria-hidden className="mx-auto mb-3 h-1 w-9 shrink-0 rounded-full bg-input/50" />
-        <div className="relative shrink-0">
-          <VisualBox visual={visual} className="h-36 w-full rounded-xl" iconSize="size-12" />
-          {visual.kind === "photo" && visual.stock && (
-            <span className="absolute bottom-2 left-2 rounded-full bg-background/90 px-2 py-0.5 text-xs text-muted-foreground">
-              Foto de ejemplo
-            </span>
-          )}
-        </div>
-        <div className="mt-4 space-y-1">
-          <SheetTitle className="text-xl leading-tight font-semibold">{title}</SheetTitle>
-          {meta && <SheetDescription>{meta}</SheetDescription>}
-        </div>
-        <div className="mt-4 space-y-4">{children}</div>
-        <SheetClose
-          render={<Button variant="ghost" size="icon-sm" className="absolute top-2 right-2" aria-label="Cerrar" />}
-        >
-          <X aria-hidden />
-        </SheetClose>
-      </SheetContent>
-    </Sheet>
+    <DetailSheetFrame open={open} onOpenChange={onOpenChange}>
+      <div className="relative shrink-0">
+        <VisualBox visual={visual} className="h-40 w-full rounded-xl" iconSize="size-12" />
+        {visual.kind === "photo" && visual.stock && (
+          <span className="absolute bottom-2 left-2 rounded-full bg-background/90 px-2 py-0.5 text-xs text-muted-foreground">
+            Foto de ejemplo
+          </span>
+        )}
+      </div>
+      <div className="mt-4 space-y-1">
+        <SheetTitle className="text-xl leading-tight font-semibold">{title}</SheetTitle>
+        {meta && <SheetDescription>{meta}</SheetDescription>}
+      </div>
+      <div className="mt-4 space-y-4">{children}</div>
+    </DetailSheetFrame>
   );
 }
+
 
 const SHEET_ROW =
   "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50";

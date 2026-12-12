@@ -1,33 +1,111 @@
 "use client";
 
-import { Gift, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import type { ReactNode } from "react";
+import { Gift } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
+import { DetailSheetFrame } from "@/components/lista/ListParts";
 import { ListItemLink } from "@/components/lista/ListItemLink";
-import { useMediaQuery } from "@/components/layout/useMediaQuery";
-import { ActionMenu } from "@/components/people/ActionMenu";
+import { EditedNotice, OtherStores } from "@/components/lista/PersonListSection";
+import { ActionMenu, type MenuGroup } from "@/components/people/ActionMenu";
 import {
   IdeaStores,
   ideaOriginKind,
   ideaPrice,
   ideaVisual,
   isOwnIdea,
+  itemVisual,
   OriginLabel,
+  useClaimMenu,
   useIdeaMenu,
   VisualBox,
   type GiveTarget,
   type ImportantDate,
   type SavedIdea,
+  type SharedItem,
+  type Visual,
 } from "@/components/people/ideaParts";
-import type { StoreId } from "@/lib/stores";
+import { linkHostname } from "@/lib/links";
+import { formatApproxPrice } from "@/lib/price";
+import { STORE_ICONS, storeIdForUrl, type StoreId } from "@/lib/stores";
 import { cn } from "@/lib/utils";
 
 /**
- * La idea entera, al tocar su tesela: la foto grande, de dónde viene y para
- * qué ocasión, el título, el precio, la descripción completa, dónde comprarla
- * y «Ya se lo he regalado». En escritorio entra por la derecha; en el móvil
- * sube desde abajo, como la hoja de «Mi lista». Mover y quitar siguen en el
- * «⋯», el mismo de la tesela.
+ * La hoja de una tesela de «Lo que tienes pensado»: la foto grande, de dónde
+ * viene y para qué ocasión con su «⋯», el título y el precio, y debajo lo de
+ * cada tipo. Acaba siempre en «Ya se lo he regalado». El marco es el de la
+ * hoja de una cosa de una lista (DetailSheetFrame).
+ */
+function DetailSheet({
+  open,
+  onOpenChange,
+  visual,
+  photoOverlay,
+  origin,
+  menu,
+  title,
+  price,
+  description,
+  onGive,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  visual: Visual;
+  photoOverlay?: ReactNode;
+  origin: ReactNode;
+  menu: { label: string; groups: MenuGroup[] };
+  title: string;
+  price: string | null;
+  description?: string;
+  onGive: () => void;
+  children?: ReactNode;
+}) {
+  return (
+    <DetailSheetFrame open={open} onOpenChange={onOpenChange}>
+      <div className="relative shrink-0">
+        <VisualBox visual={visual} className="h-40 w-full rounded-xl" iconSize="size-12" />
+        {photoOverlay}
+      </div>
+      <div className="mt-4 flex min-h-8 items-center justify-between gap-2">
+        <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">{origin}</p>
+        <ActionMenu label={menu.label} groups={menu.groups} />
+      </div>
+      <SheetTitle className="mt-1 text-xl leading-tight font-semibold">{title}</SheetTitle>
+      {price && <p className="mt-1 text-base">{price}</p>}
+      {description ? (
+        <SheetDescription className="mt-3 whitespace-pre-line">{description}</SheetDescription>
+      ) : (
+        <SheetDescription className="sr-only">{title}</SheetDescription>
+      )}
+      <div className="mt-5 space-y-3">
+        {children}
+        <Button
+          variant="outline"
+          size="lg"
+          className="w-full"
+          onClick={() => {
+            onOpenChange(false);
+            onGive();
+          }}
+        >
+          <Gift aria-hidden />
+          Ya se lo he regalado
+        </Button>
+      </div>
+    </DetailSheetFrame>
+  );
+}
+
+function OccasionOf({ label }: { label?: string | null }) {
+  return label ? <span className="truncate">· {label}</span> : null;
+}
+
+/**
+ * Una idea, sugerida o tuya: la descripción entera, el enlace que pegaste y
+ * dónde comprarla (la tienda de su marca y las de búsqueda con su nombre).
+ * En el «⋯», mover y quitar.
  */
 export function IdeaSheet({
   idea,
@@ -46,69 +124,110 @@ export function IdeaSheet({
   favoriteBrands: string[];
   onGive: (target: GiveTarget) => void;
 }) {
-  const wide = useMediaQuery("(min-width: 48rem)");
   // «Ya se lo he regalado» ya es el botón de abajo: en el «⋯» de la hoja sobraría.
   const groups = useIdeaMenu(idea, dates, onGive).slice(1);
-  const price = ideaPrice(idea);
   const occasion = dates.find((d) => d._id === idea.importantDateId)?.label;
-  const own = isOwnIdea(idea);
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side={wide ? "right" : "bottom"}
-        showCloseButton={false}
-        className={cn(
-          "gap-0 overflow-y-auto",
-          wide
-            ? "w-full p-5 data-[side=right]:sm:max-w-md"
-            : "mx-auto max-h-[90dvh] w-full max-w-lg rounded-t-2xl px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]",
-        )}
-      >
-        {!wide && <div aria-hidden className="mx-auto mb-3 h-1 w-9 shrink-0 rounded-full bg-input/50" />}
-        <VisualBox visual={ideaVisual(idea)} className="h-40 w-full shrink-0 rounded-xl" iconSize="size-12" />
-        <div className="mt-4 flex min-h-8 items-center justify-between gap-2">
-          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <OriginLabel origin={ideaOriginKind(idea)} />
-            {occasion && <span className="truncate">· {occasion}</span>}
-          </p>
-          <ActionMenu label={`Más acciones para ${idea.title}`} groups={groups} />
-        </div>
-        <SheetTitle className="mt-1 font-heading text-xl leading-tight font-semibold">{idea.title}</SheetTitle>
-        {price && <p className="mt-1 text-base">{price}</p>}
-        {idea.description ? (
-          <SheetDescription className="mt-3 whitespace-pre-line">{idea.description}</SheetDescription>
-        ) : (
-          <SheetDescription className="sr-only">Idea de regalo</SheetDescription>
-        )}
-        {own && idea.url && <ListItemLink url={idea.url} className="touch-target mt-3 self-start text-sm" />}
-        <div className="mt-5 space-y-3">
-          <IdeaStores idea={idea} favoriteStores={favoriteStores} favoriteBrands={favoriteBrands} />
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full"
-            onClick={() => {
-              onOpenChange(false);
-              onGive({ kind: "idea", idea });
-            }}
-          >
-            <Gift aria-hidden />
-            Ya se lo he regalado
-          </Button>
-        </div>
-        <SheetClose
-          render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              className={cn("absolute bg-background/80 hover:bg-background", wide ? "top-7 right-7" : "top-2 right-2")}
-              aria-label="Cerrar"
-            />
-          }
+    <DetailSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      visual={ideaVisual(idea)}
+      origin={
+        <>
+          <OriginLabel origin={ideaOriginKind(idea)} />
+          <OccasionOf label={occasion} />
+        </>
+      }
+      menu={{ label: `Más acciones para ${idea.title}`, groups }}
+      title={idea.title}
+      price={ideaPrice(idea)}
+      description={idea.description || undefined}
+      onGive={() => onGive({ kind: "idea", idea })}
+    >
+      {isOwnIdea(idea) && idea.url && <ListItemLink url={idea.url} className="touch-target text-sm" />}
+      <IdeaStores idea={idea} favoriteStores={favoriteStores} favoriteBrands={favoriteBrands} />
+    </DetailSheet>
+  );
+}
+
+/**
+ * Algo de su lista que marcaste: su nota, el aviso si lo cambió después, su
+ * enlace a todo el ancho y «Buscar en otras tiendas». En el «⋯», para qué
+ * ocasión y quitar tu marca. Su cara sobre la foto, como en la tesela.
+ */
+export function ClaimSheet({
+  item,
+  personName,
+  personAvatarUrl,
+  open,
+  onOpenChange,
+  dates,
+  favoriteStores,
+  onGive,
+}: {
+  item: SharedItem & { claimId: NonNullable<SharedItem["claimId"]> };
+  personName: string;
+  personAvatarUrl?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  dates: ImportantDate[];
+  favoriteStores: StoreId[];
+  onGive: (target: GiveTarget) => void;
+}) {
+  const claim = { title: item.title, claimId: item.claimId, occasionId: item.occasionId, occasionLabel: item.occasionLabel };
+  const groups = useClaimMenu(claim, dates, onGive).slice(1);
+  const visual = itemVisual(item);
+  const host = item.url ? linkHostname(item.url) : null;
+  const store = item.url ? storeIdForUrl(item.url) : null;
+  return (
+    <DetailSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      visual={visual}
+      photoOverlay={
+        <>
+          <Avatar aria-hidden className="absolute bottom-2.5 left-2.5 size-9 ring-2 ring-popover">
+            {personAvatarUrl ? <AvatarImage src={personAvatarUrl} alt="" /> : null}
+            <AvatarFallback className="text-xs font-medium">{personName.slice(0, 2).toUpperCase()}</AvatarFallback>
+          </Avatar>
+          {visual.kind === "photo" && visual.stock && (
+            <span className="absolute right-2.5 bottom-2.5 rounded-full bg-background/90 px-2 py-0.5 text-xs text-muted-foreground">
+              Foto de ejemplo
+            </span>
+          )}
+        </>
+      }
+      origin={
+        <>
+          <OriginLabel origin="list" />
+          <OccasionOf label={item.occasionLabel} />
+        </>
+      }
+      menu={{ label: `Más acciones para ${item.title}`, groups }}
+      title={item.title}
+      price={item.priceCents !== null ? formatApproxPrice(item.priceCents) : null}
+      description={item.note || undefined}
+      onGive={() =>
+        onGive({ kind: "claim", claimId: item.claimId, title: item.title, occasionLabel: item.occasionLabel })
+      }
+    >
+      {item.editedSinceMark && <EditedNotice name={personName} claimId={item.claimId} />}
+      {item.url && host && (
+        <a
+          href={item.url}
+          target="_blank"
+          rel="noopener noreferrer nofollow"
+          className={cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full min-w-0")}
         >
-          <X aria-hidden />
-        </SheetClose>
-      </SheetContent>
-    </Sheet>
+          {store && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={STORE_ICONS[store]} alt="" aria-hidden className="size-4 shrink-0 rounded-sm bg-white object-contain p-px" />
+          )}
+          <span className="truncate">Abrir en {host}</span>
+          <span className="sr-only">(abre en una pestaña nueva)</span>
+        </a>
+      )}
+      <OtherStores title={item.title} url={item.url} favoriteStores={favoriteStores} />
+    </DetailSheet>
   );
 }

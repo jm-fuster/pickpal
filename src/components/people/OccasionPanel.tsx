@@ -15,7 +15,7 @@ import { Count } from "@/components/layout/Count";
 import { ActionMenu } from "@/components/people/ActionMenu";
 import { OwnIdeaForm } from "@/components/people/OwnIdeaForm";
 import { EditImportantDateInline, ImportantDateForm } from "@/components/people/OccasionForms";
-import { IdeaSheet } from "@/components/people/IdeaSheet";
+import { ClaimSheet, IdeaSheet } from "@/components/people/IdeaSheet";
 import {
   ideaOriginKind,
   ideaPrice,
@@ -94,10 +94,12 @@ export function OccasionPanel({
 }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
-  // La idea abierta en la hoja. Se busca entre todas, no solo las de esta
+  // La tesela abierta en su hoja. Se busca entre todas, no solo las de esta
   // ocasión: al moverla a otra, la hoja sigue abierta con la ocasión nueva.
-  const [ideaSheet, setIdeaSheet] = useState<{ id: Id<"savedIdeas">; open: boolean } | null>(null);
-  const sheetIdea = ideaSheet ? savedIdeas.find((s) => s._id === ideaSheet.id) : undefined;
+  const [sheet, setSheet] = useState<{ kind: "idea" | "claim"; id: string; open: boolean } | null>(null);
+  const sheetIdea = sheet?.kind === "idea" ? savedIdeas.find((s) => s._id === sheet.id) : undefined;
+  const sheetItem = sheet?.kind === "claim" ? myItems.find((i) => i._id === sheet.id) : undefined;
+  const onSheetOpenChange = (open: boolean) => setSheet((cur) => (cur ? { ...cur, open } : null));
   const knownDate = (id?: Id<"importantDates"> | null) => id != null && dates.some((d) => d._id === id);
 
   // Sin ninguna ocasión que enseñar (ni por delante ni pasada con algo
@@ -344,7 +346,14 @@ export function OccasionPanel({
               <ul className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4">
                 {items.map((item) => (
                   <li key={item._id}>
-                    <ItemTile item={item} personName={personName} personAvatarUrl={personAvatarUrl} dates={dates} onGive={onGive} />
+                    <ItemTile
+                      item={item}
+                      personName={personName}
+                      personAvatarUrl={personAvatarUrl}
+                      dates={dates}
+                      onGive={onGive}
+                      onOpen={() => setSheet({ kind: "claim", id: item._id, open: true })}
+                    />
                   </li>
                 ))}
                 {ideas.map((idea) => (
@@ -353,7 +362,7 @@ export function OccasionPanel({
                       idea={idea}
                       dates={dates}
                       onGive={onGive}
-                      onOpen={() => setIdeaSheet({ id: idea._id, open: true })}
+                      onOpen={() => setSheet({ kind: "idea", id: idea._id, open: true })}
                     />
                   </li>
                 ))}
@@ -378,11 +387,23 @@ export function OccasionPanel({
       {sheetIdea && (
         <IdeaSheet
           idea={sheetIdea}
-          open={ideaSheet?.open ?? false}
-          onOpenChange={(open) => setIdeaSheet((cur) => (cur ? { ...cur, open } : null))}
+          open={sheet?.open ?? false}
+          onOpenChange={onSheetOpenChange}
           dates={dates}
           favoriteStores={favoriteStores}
           favoriteBrands={favoriteBrands}
+          onGive={onGive}
+        />
+      )}
+      {sheetItem?.claimId && (
+        <ClaimSheet
+          item={{ ...sheetItem, claimId: sheetItem.claimId }}
+          personName={personName}
+          personAvatarUrl={personAvatarUrl}
+          open={sheet?.open ?? false}
+          onOpenChange={onSheetOpenChange}
+          dates={dates}
+          favoriteStores={favoriteStores}
           onGive={onGive}
         />
       )}
@@ -391,6 +412,8 @@ export function OccasionPanel({
 }
 
 const TILE = "flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card";
+/** Las teselas que abren su hoja: toda la superficie responde al ratón. */
+const TILE_OPENS = cn(TILE, "relative transition-colors hover:border-input hover:bg-muted/30");
 
 function TileHead({ origin, menu }: { origin: React.ReactNode; menu: React.ReactNode }) {
   return (
@@ -401,27 +424,34 @@ function TileHead({ origin, menu }: { origin: React.ReactNode; menu: React.React
   );
 }
 
+/**
+ * Lo que marcaste de su lista, en la rejilla: foto con su cara, «Lo pidió»,
+ * título y precio. Como la de una idea, toda la tesela abre su hoja (nota,
+ * enlace, tiendas, «Ya se lo he regalado»). Si lo cambió después de que lo
+ * marcaras, una línea lo dice; el «Entendido» está en la hoja.
+ */
 function ItemTile({
   item,
   personName,
   personAvatarUrl,
   dates,
   onGive,
+  onOpen,
 }: {
   item: SharedItem;
   personName: string;
   personAvatarUrl?: string;
   dates: ImportantDate[];
   onGive: (target: GiveTarget) => void;
+  onOpen: () => void;
 }) {
-  const acknowledgeEdit = useMutation(api.lists.acknowledgeEdit);
   const groups = useClaimMenu(
     { title: item.title, claimId: item.claimId!, occasionId: item.occasionId, occasionLabel: item.occasionLabel },
     dates,
     onGive,
   );
   return (
-    <article className={TILE} aria-label={item.title}>
+    <article className={TILE_OPENS} aria-label={item.title}>
       {/* Su cara sobre la foto: lo que pidió se distingue sin leer. La etiqueta
           lo dice en texto, así que el avatar es decorativo. */}
       <div className="relative">
@@ -432,34 +462,17 @@ function ItemTile({
         </Avatar>
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3 pt-2">
-        <TileHead origin={<OriginLabel origin="list" />} menu={<ActionMenu label={`Más acciones para ${item.title}`} groups={groups} />} />
-        <h3 className="line-clamp-2 font-sans text-base leading-snug font-medium">{item.title}</h3>
+        <TileHead
+          origin={<OriginLabel origin="list" />}
+          menu={<ActionMenu label={`Más acciones para ${item.title}`} groups={groups} className="relative z-10" />}
+        />
+        <TileTitle title={item.title} onOpen={onOpen} />
         {item.priceCents !== null && (
           <p className="text-sm text-muted-foreground">{formatApproxPrice(item.priceCents)}</p>
         )}
-        {item.url && <ListItemLink url={item.url} className="touch-target" />}
         {/* Sin «Lo regalas tú»: aquí todo lo regalas tú. */}
-        {item.editedSinceMark && item.claimId && (
-          // En táctil, más aire: la zona de 44 del enlace de arriba no pisa la del «Entendido».
-          <div className="mt-auto pt-2 pointer-coarse:pt-5">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-secondary">
-              {personName} lo ha cambiado.
-              {/* El mismo «Entendido» que en la fila de su lista: un botón, no un enlace. */}
-              <Button
-                size="xs"
-                variant="outline"
-                onClick={async () => {
-                  try {
-                    await acknowledgeEdit({ claimId: item.claimId! });
-                  } catch (err) {
-                    toast.error(userErrorMessage(err, "No se pudo guardar"));
-                  }
-                }}
-              >
-                Entendido
-              </Button>
-            </p>
-          </div>
+        {item.editedSinceMark && (
+          <p className="mt-auto pt-1 text-xs text-brand-secondary">{personName} lo ha cambiado</p>
         )}
       </div>
     </article>
@@ -467,11 +480,30 @@ function ItemTile({
 }
 
 /**
+ * El título de una tesela que se abre: es el botón, y su `after:` cubre la
+ * tesela entera (con el anillo de foco). El recorte va en el span: un botón
+ * no se deja recortar por líneas.
+ */
+function TileTitle({ title, onOpen }: { title: string; onOpen: () => void }) {
+  return (
+    <h3 className="font-sans text-base leading-snug font-medium">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-haspopup="dialog"
+        className="block w-full text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+      >
+        <span className="line-clamp-2">{title}</span>
+      </button>
+    </h3>
+  );
+}
+
+/**
  * Una idea en la rejilla: foto, de dónde viene, título y precio, nada más.
  * Toda la tesela abre la hoja con lo demás (tiendas, descripción, «Ya se lo
  * he regalado»): con las tiendas a la vista eran hasta doce botones por
- * tarjeta. El título es el botón y su `after:` cubre la tesela; el «⋯» queda
- * por encima.
+ * tarjeta. El «⋯» queda por encima del botón del título.
  */
 function IdeaTile({
   idea,
@@ -487,24 +519,14 @@ function IdeaTile({
   const groups = useIdeaMenu(idea, dates, onGive);
   const price = ideaPrice(idea);
   return (
-    <article className={cn(TILE, "relative transition-colors hover:border-input hover:bg-muted/30")} aria-label={idea.title}>
+    <article className={TILE_OPENS} aria-label={idea.title}>
       <VisualBox visual={ideaVisual(idea)} className="h-24 w-full @2xl:h-28" />
       <div className="flex flex-1 flex-col gap-1 p-3 pt-2">
         <TileHead
           origin={<OriginLabel origin={ideaOriginKind(idea)} />}
           menu={<ActionMenu label={`Más acciones para ${idea.title}`} groups={groups} className="relative z-10" />}
         />
-        <h3 className="font-sans text-base leading-snug font-medium">
-          {/* El recorte va en el span: un botón no se deja recortar por líneas. */}
-          <button
-            type="button"
-            onClick={onOpen}
-            aria-haspopup="dialog"
-            className="block w-full text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
-          >
-            <span className="line-clamp-2">{idea.title}</span>
-          </button>
-        </h3>
+        <TileTitle title={idea.title} onOpen={onOpen} />
         {price && <p className="text-sm text-muted-foreground">{price}</p>}
       </div>
     </article>

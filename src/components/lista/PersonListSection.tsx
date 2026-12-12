@@ -477,7 +477,7 @@ function FilterChip({
 }
 
 /** «Marta lo ha cambiado después de que lo marcaras», con su «Entendido». */
-function EditedNotice({ name, claimId }: { name: string; claimId: Id<"listClaims"> }) {
+export function EditedNotice({ name, claimId }: { name: string; claimId: Id<"listClaims"> }) {
   const acknowledgeEdit = useMutation(api.lists.acknowledgeEdit);
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-secondary/10 px-2.5 py-1.5 text-xs">
@@ -593,7 +593,7 @@ function MineActions({
  * «Buscar en otras tiendas»: búsquedas con el título en las tiendas de quien
  * lee y en idealo, que es quien ordena por precio. PickPal no mira precios.
  */
-function OtherStores({ title, url, favoriteStores }: { title: string; url?: string; favoriteStores: StoreId[] }) {
+export function OtherStores({ title, url, favoriteStores }: { title: string; url?: string; favoriteStores: StoreId[] }) {
   const [open, setOpen] = useState(false);
   const stores = open ? otherStoresFor(favoriteStores, url) : [];
   return (
