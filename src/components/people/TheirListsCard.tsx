@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { SharedListSection } from "@/components/lista/PersonListSection";
 import type { GiveTarget, ImportantDate, SharedList } from "@/components/people/ideaParts";
 import type { StoreId } from "@/lib/stores";
+import type { PickablePerson } from "@/components/lista/PersonPickerAvatar";
 
 /**
  * Su lista, si te la ha compartido, debajo de la ocasión abierta (12-dic-2026,
@@ -27,7 +28,7 @@ export function TheirListsCard({
   personId: Id<"people">;
   personName: string;
   lists: SharedList[];
-  people: Array<{ _id: Id<"people">; name: string }>;
+  people: PickablePerson[];
   dates: ImportantDate[];
   /** La ocasión abierta arriba, si está por llegar. */
   occasion: ImportantDate | null;

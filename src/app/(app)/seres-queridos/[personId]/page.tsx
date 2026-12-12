@@ -73,7 +73,7 @@ function PersonDetailContent({
   giftHistory: GiftHistory;
   savedIdeas: SavedIdeas;
   lists: SharedList[];
-  people: Array<{ _id: Id<"people">; name: string }>;
+  people: Array<{ _id: Id<"people">; name: string; avatarUrl?: string }>;
   favoriteStores: StoreId[];
   isOwner: boolean;
 }) {

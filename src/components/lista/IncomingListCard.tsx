@@ -7,7 +7,6 @@ import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -32,29 +31,14 @@ import {
 import { RELATIONSHIPS } from "@/lib/options";
 import { userErrorMessage } from "@/lib/errors";
 import { suggestedPerson } from "@/lib/suggestedPerson";
+import { PersonPickerAvatar, type PickablePerson } from "@/components/lista/PersonPickerAvatar";
 
 export type Incoming = FunctionReturnType<typeof api.lists.sharedWithMe>[number];
 
-type Person = { _id: Id<"people">; name: string; avatarUrl?: string };
+type Person = PickablePerson;
 
 // Valor del selector que no es una ficha: abre el alta en el sitio.
 const CREATE = "__crear";
-
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase() ?? "")
-    .join("");
-
-function PersonAvatar({ person }: { person: Person }) {
-  return (
-    <Avatar size="sm">
-      {person.avatarUrl ? <AvatarImage src={person.avatarUrl} alt="" /> : null}
-      <AvatarFallback>{initials(person.name)}</AvatarFallback>
-    </Avatar>
-  );
-}
 
 // Tarjeta de una lista recibida. Vive en su propio módulo para cargarla bajo
 // demanda desde IncomingListsCard: casi nunca hay listas pendientes, y su
@@ -253,7 +237,7 @@ export function IncomingListCard({
                     <SelectTrigger aria-label="Elige su ficha" className="w-full sm:w-64">
                       {chosenPerson ? (
                         <span className="flex min-w-0 items-center gap-2">
-                          <PersonAvatar person={chosenPerson} />
+                          <PersonPickerAvatar person={chosenPerson} />
                           <span className="truncate">{chosenPerson.name}</span>
                         </span>
                       ) : (
@@ -264,7 +248,7 @@ export function IncomingListCard({
                       {suggested && (
                         <>
                           <SelectItem value={suggested._id} className="py-1.5">
-                            <PersonAvatar person={suggested} />
+                            <PersonPickerAvatar person={suggested} />
                             <span className="truncate">{suggested.name}</span>
                             <span className="ml-auto pl-2 text-xs text-muted-foreground">Mismo nombre</span>
                           </SelectItem>
@@ -273,7 +257,7 @@ export function IncomingListCard({
                       )}
                       {others.map((p) => (
                         <SelectItem key={p._id} value={p._id} className="py-1.5">
-                          <PersonAvatar person={p} />
+                          <PersonPickerAvatar person={p} />
                           <span className="truncate">{p.name}</span>
                         </SelectItem>
                       ))}

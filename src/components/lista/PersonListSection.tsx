@@ -48,6 +48,8 @@ import {
 } from "@/lib/stores";
 import { cn } from "@/lib/utils";
 import { useNewSince } from "@/components/lista/useNewSince";
+import { MoveListDialog } from "@/components/lista/MoveListDialog";
+import type { PickablePerson } from "@/components/lista/PersonPickerAvatar";
 
 /**
  * «La lista de {nombre}» en la ficha de quien la recibe (decisión 11 de
@@ -62,8 +64,9 @@ import { useNewSince } from "@/components/lista/useNewSince";
  * una cosa. Lo que ya regala otra persona se pliega al final. Lo que has
  * marcado sube a su ocasión, arriba (`hiddenItemIds`); marcar algo
  * mientras miras una ocasión lo apunta para ella, y el filtro de presupuesto
- * usa el de esa ocasión (12-dic-2026). «Mover a otra ficha» y «Dejar esta lista» viven en el
- * «⋯» de la sección.
+ * usa el de esa ocasión (12-dic-2026). «Mover a otra ficha…» y «Dejar esta lista» viven en el
+ * «⋯» de la sección; mover abre un diálogo con el selector de fichas
+ * (`MoveListDialog`), para que el menú no crezca con la libreta.
  *
  * Lleva `id="lista"` porque el email de recordatorio enlaza aquí.
  */
@@ -81,7 +84,7 @@ export function SharedListSection({
   list: SharedList;
   name: string;
   personId: Id<"people">;
-  people: Array<{ _id: Id<"people">; name: string }>;
+  people: PickablePerson[];
   dates: ImportantDate[];
   /** La ocasión que tienes abierta arriba, si está por llegar: lo que marques
    *  se apunta para ella y el filtro usa su presupuesto. */
@@ -94,12 +97,12 @@ export function SharedListSection({
 }) {
   const claim = useMutation(api.lists.claim);
   const unclaim = useMutation(api.lists.unclaim);
-  const associate = useMutation(api.lists.associate);
   const leave = useMutation(api.lists.leave);
   const leaveAndBlock = useMutation(api.lists.leaveAndBlock);
   const createDate = useMutation(api.importantDates.create);
 
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [moving, setMoving] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [block, setBlock] = useState(false);
   const [addingBirthday, setAddingBirthday] = useState(false);
@@ -114,16 +117,6 @@ export function SharedListSection({
       await action();
     } catch (err) {
       toast.error(userErrorMessage(err, fallback));
-    }
-  };
-
-  const handleMove = async (target: Id<"people">) => {
-    try {
-      await associate({ shareId: list.shareId, personId: target });
-      const targetName = people.find((p) => p._id === target)?.name;
-      toast.success(targetName ? `Lista movida a la ficha de ${targetName}` : "Lista movida");
-    } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo mover la lista"));
     }
   };
 
@@ -200,11 +193,9 @@ export function SharedListSection({
       toast.success(occasion ? `Apuntado para ${occasion.label}` : "Apuntado");
     }, "No se pudo marcar");
 
-  const others = people.filter((p) => p._id !== personId);
   const listMenu: MenuGroup[] = [
     {
-      heading: "Mover a otra ficha",
-      actions: others.map((p) => ({ label: p.name, icon: ArrowRightLeft, onSelect: () => handleMove(p._id) })),
+      actions: [{ label: "Mover a otra ficha…", icon: ArrowRightLeft, onSelect: () => setMoving(true) }],
     },
     {
       actions: [{ label: "Dejar esta lista", icon: LogOut, destructive: true, onSelect: () => setConfirmLeave(true) }],
@@ -405,6 +396,17 @@ export function SharedListSection({
           />
         </ItemSheet>
       )}
+
+      <MoveListDialog
+        open={moving}
+        onOpenChange={setMoving}
+        shareId={list.shareId}
+        listName={list.forName ?? list.ownerName ?? list.ownerEmail ?? name}
+        forName={list.forName}
+        ownerName={list.ownerName}
+        personId={personId}
+        people={people}
+      />
 
       <Dialog open={confirmLeave} onOpenChange={setConfirmLeave}>
         <DialogContent>

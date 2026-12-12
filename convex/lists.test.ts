@@ -236,6 +236,29 @@ describe("quién ve la lista", () => {
     expect(await alex.query(api.lists.sharedWithMe, {})).toMatchObject([{ personId: ficha }]);
   });
 
+  test("mover la lista a otra ficha la saca de la anterior; lo marcado pierde su ocasión", async () => {
+    const t = convexTest(schema, modules);
+    const { alex, vela, shareAlex, fichaDeAlex } = await escenario(t);
+    const cumple = await alex.mutation(api.importantDates.create, {
+      personId: fichaDeAlex,
+      label: "Cumpleaños",
+      month: 5,
+      day: 3,
+      recurring: true,
+    });
+    await alex.mutation(api.lists.claim, { itemId: vela, importantDateId: cumple });
+
+    // Se equivocó de ficha: crea la buena y la mueve allí.
+    const buena = await alex.mutation(api.people.create, { name: "Laura G.", relationship: "partner", interests: [] });
+    await alex.mutation(api.lists.associate, { shareId: shareAlex, personId: buena });
+
+    expect(await alex.query(api.lists.forPerson, { personId: fichaDeAlex })).toEqual([]);
+    const [lista] = await alex.query(api.lists.forPerson, { personId: buena });
+    const marcada = lista.items.find((i) => i._id === vela);
+    expect(marcada).toMatchObject({ state: "mine", occasionId: null, occasionLabel: null });
+    expect(await alex.query(api.lists.sharedWithMe, {})).toMatchObject([{ personId: buena }]);
+  });
+
   test("no se puede asociar a una ficha que no ves", async () => {
     const t = convexTest(schema, modules);
     const { alex, shareAlex } = await escenario(t);
