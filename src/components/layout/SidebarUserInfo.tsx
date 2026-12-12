@@ -10,7 +10,7 @@ export function SidebarUserInfo() {
   return (
     <div className="flex items-center gap-3 min-w-0">
       <UserButton />
-      <span className="text-xs text-muted-foreground truncate">{email}</span>
+      <span className="text-xs text-muted-foreground truncate sidebar-collapsed:hidden">{email}</span>
     </div>
   );
 }

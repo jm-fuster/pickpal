@@ -3,8 +3,8 @@ import { preconnect } from "react-dom";
 import { BookHeart, CalendarDays, Users, Settings } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
 import { SafeNotificationBell } from "@/components/layout/SafeNotificationBell";
+import { AppSidebar } from "@/components/layout/AppSidebar";
 import { SidebarLink } from "@/components/layout/SidebarLink";
-import { SidebarUserInfo } from "@/components/layout/SidebarUserInfo";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { Logo } from "@/components/ui/Logo";
 import { UserInitializer } from "@/components/layout/UserInitializer";
@@ -42,36 +42,12 @@ function AppShell({ children }: { children: React.ReactNode }) {
       >
         Saltar al contenido
       </a>
-      {/* Sidebar — xl+: hasta 1280 no cabe junto al panel de ideas (docs/design-system.md) */}
-      <aside className="hidden xl:flex flex-col w-60 shrink-0 bg-background text-foreground border-r border-border h-screen sticky top-0">
-        <div className="px-5 py-5 border-b border-border flex items-center justify-between">
-          <Link href="/agenda" className="flex text-foreground">
-            <Logo />
-          </Link>
-          <SafeNotificationBell />
-        </div>
-        <nav aria-label="Principal" className="flex flex-col gap-1 p-3 flex-1 overflow-y-auto">
-          <SidebarLink href="/agenda">
-            <CalendarDays className="size-4" aria-hidden />
-            Agenda
-          </SidebarLink>
-          <SidebarLink href="/seres-queridos">
-            <Users className="size-4" aria-hidden />
-            Seres queridos
-          </SidebarLink>
-          <SidebarLink href="/mi-lista">
-            <BookHeart className="size-4" aria-hidden />
-            Mi lista
-          </SidebarLink>
-          <SidebarLink href="/settings">
-            <Settings className="size-4" aria-hidden />
-            Ajustes
-          </SidebarLink>
-        </nav>
-        <div className="p-4 border-t border-border">
-          <SidebarUserInfo />
-        </div>
-      </aside>
+      <AppSidebar>
+        <SidebarLink href="/agenda" icon={CalendarDays} label="Agenda" />
+        <SidebarLink href="/seres-queridos" icon={Users} label="Seres queridos" />
+        <SidebarLink href="/mi-lista" icon={BookHeart} label="Mi lista" />
+        <SidebarLink href="/settings" icon={Settings} label="Ajustes" />
+      </AppSidebar>
 
       {/* Mobile header + content */}
       <div className="flex flex-1 flex-col min-w-0">

@@ -3,6 +3,9 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Menú lateral contraído o no: lo marca data-sidebar en <html> (SidebarToggle). */
+@custom-variant sidebar-collapsed (&:where([data-sidebar="collapsed"] *));
+@custom-variant sidebar-expanded (&:where(:root:not([data-sidebar="collapsed"]) *));
 
 @theme inline {
   --color-background: var(--background);

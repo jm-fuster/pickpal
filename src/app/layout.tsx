@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { Analytics } from "@/components/analytics";
 import { LaunchSplash } from "@/components/layout/LaunchSplash";
 import { LAUNCH_SCRIPT } from "@/components/layout/launchScript";
+import { SIDEBAR_SCRIPT } from "@/components/layout/sidebarScript";
 import { IPHONE_SCREENS, launchImagePath } from "./launchImages";
 import "./globals.css";
 
@@ -154,6 +155,8 @@ export default function RootLayout({
           {/* Antes de pintar nada: ¿app instalada? Entonces el relevo de la
               pantalla de arranque del móvil (LaunchSplash). */}
           <script dangerouslySetInnerHTML={{ __html: LAUNCH_SCRIPT }} />
+          {/* Y si el menú lateral se dejó contraído, contraído desde el primer pintado. */}
+          <script dangerouslySetInnerHTML={{ __html: SIDEBAR_SCRIPT }} />
           <LaunchSplash />
           <ThemeProvider
             attribute="class"
