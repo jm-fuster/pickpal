@@ -21,10 +21,17 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
-async function registration(): Promise<ServiceWorkerRegistration> {
+/**
+ * El service worker de los avisos, ya activo. `pushManager.subscribe` falla
+ * («no active Service Worker») si el worker aún se está instalando, así que se
+ * espera a `ready` también cuando ya estaba registrado. Ajustes lo llama al
+ * abrirse, para que al tocar el interruptor ya esté listo.
+ */
+export async function ensureRegistration(): Promise<ServiceWorkerRegistration> {
   const existing = await navigator.serviceWorker.getRegistration("/");
-  if (existing) return existing;
-  await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+  if (!existing) {
+    await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+  }
   return navigator.serviceWorker.ready;
 }
 
@@ -55,20 +62,101 @@ export async function dropThisDevice(
   }
 }
 
-export type PushKeys ={ endpoint: string; p256dh: string; auth: string };
+export type PushKeys = { endpoint: string; p256dh: string; auth: string };
 
-/** Pide permiso y suscribe este navegador. `null` si la persona dice que no. */
-export async function subscribeThisDevice(publicKey: string): Promise<PushKeys | null> {
+export type PushFailureStep = "register" | "subscribe" | "keys";
+
+export type SubscribeResult =
+  | { ok: true; keys: PushKeys }
+  /** «Bloquear», ahora o antes: solo se cambia en los ajustes del móvil. */
+  | { ok: false; reason: "denied" }
+  /** Cerró la pregunta sin contestar: no es un fallo. */
+  | { ok: false; reason: "dismissed" }
+  | { ok: false; reason: "failed"; step: PushFailureStep; error: string };
+
+const describeError = (err: unknown) =>
+  (err instanceof Error ? `${err.name}: ${err.message}` : String(err)).slice(0, 120);
+
+const newSubscription = (reg: ServiceWorkerRegistration, publicKey: string) =>
+  reg.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: urlBase64ToUint8Array(publicKey),
+  });
+
+/**
+ * Pide permiso y suscribe este navegador. Si había una suscripción vieja (con
+ * otra clave, o caducada) y falla, la da de baja y lo intenta una vez más.
+ */
+export async function subscribeThisDevice(publicKey: string): Promise<SubscribeResult> {
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") return null;
-  const reg = await registration();
-  const sub =
-    (await reg.pushManager.getSubscription()) ??
-    (await reg.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(publicKey),
-    }));
+  if (permission === "denied") return { ok: false, reason: "denied" };
+  if (permission !== "granted") return { ok: false, reason: "dismissed" };
+
+  let reg: ServiceWorkerRegistration;
+  try {
+    reg = await ensureRegistration();
+  } catch (err) {
+    return { ok: false, reason: "failed", step: "register", error: describeError(err) };
+  }
+
+  let sub: PushSubscription;
+  try {
+    sub = (await reg.pushManager.getSubscription()) ?? (await newSubscription(reg, publicKey));
+  } catch (first) {
+    try {
+      const stale = await reg.pushManager.getSubscription();
+      if (!stale) throw first;
+      await stale.unsubscribe();
+      sub = await newSubscription(reg, publicKey);
+    } catch (err) {
+      return { ok: false, reason: "failed", step: "subscribe", error: describeError(err) };
+    }
+  }
+
   const json = sub.toJSON();
-  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return null;
-  return { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth };
+  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
+    return { ok: false, reason: "failed", step: "keys", error: "sin endpoint o claves" };
+  }
+  return { ok: true, keys: { endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth } };
+}
+
+/**
+ * Navegador y sistema a grandes rasgos, para el log de un fallo al activar los
+ * avisos: sin versión ni user agent entero, nada que distinga a una persona.
+ */
+export function browserLabel(ua = navigator.userAgent, extras = browserExtras()): string {
+  const os = /iPhone|iPad|iPod/.test(ua)
+    ? "iOS"
+    : /Android/.test(ua)
+      ? "Android"
+      : /Mac OS X/.test(ua)
+        ? "macOS"
+        : /Windows/.test(ua)
+          ? "Windows"
+          : /Linux/.test(ua)
+            ? "Linux"
+            : "otro";
+  const browser = extras.brave
+    ? "Brave"
+    : /SamsungBrowser/.test(ua)
+      ? "Samsung"
+      : /Edg(A|iOS)?\//.test(ua)
+        ? "Edge"
+        : /OPR\/|Opera/.test(ua)
+          ? "Opera"
+          : /Firefox|FxiOS/.test(ua)
+            ? "Firefox"
+            : /Chrome|CriOS/.test(ua)
+              ? "Chrome"
+              : /Safari/.test(ua)
+                ? "Safari"
+                : "otro";
+  return `${browser} · ${os}${extras.installed ? " · instalada" : ""}`;
+}
+
+function browserExtras() {
+  return {
+    brave: "brave" in navigator,
+    installed: window.matchMedia("(display-mode: standalone)").matches,
+  };
 }

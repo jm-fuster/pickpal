@@ -35,17 +35,6 @@ export const sendDatePush = internalAction({
   },
 });
 
-/** «Probar» en Ajustes (push.requestTest): un aviso al momento a tus móviles. */
-export const sendTestPush = internalAction({
-  args: { clerkUserId: v.string() },
-  handler: async (ctx, { clerkUserId }): Promise<boolean> =>
-    deliver(ctx, clerkUserId, {
-      title: "Así te avisará PickPal",
-      body: "Cuando se acerque una fecha, te llegará aquí.",
-      url: "/settings",
-    }),
-});
-
 async function deliver(ctx: ActionCtx, clerkUserId: string, message: PushMessage): Promise<boolean> {
     const publicKey = process.env.VAPID_PUBLIC_KEY;
     const privateKey = process.env.VAPID_PRIVATE_KEY;

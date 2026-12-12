@@ -1,7 +1,6 @@
 import { v, ConvexError } from "convex/values";
 import { internalMutation, internalQuery, mutation, query, type MutationCtx } from "./_generated/server";
 import { requireUser } from "./auth";
-import { internal } from "./_generated/api";
 import { checkAndIncrement } from "./rateLimit";
 
 /**
@@ -93,13 +92,22 @@ export const isSubscribed = query({
   },
 });
 
-/** «Probar»: manda ya un aviso de ejemplo a tus móviles. Diez al día. */
-export const requestTest = mutation({
-  args: {},
-  handler: async (ctx) => {
+/**
+ * El navegador no pudo activar los avisos. Solo deja una línea en el log de
+ * Convex (el fallo pasa en el navegador y si no, no se ve); no guarda nada ni
+ * apunta quién fue. Veinte al día.
+ */
+export const reportSubscribeFailure = mutation({
+  args: {
+    step: v.union(v.literal("register"), v.literal("subscribe"), v.literal("keys"), v.literal("save")),
+    error: v.string(),
+    browser: v.string(),
+  },
+  handler: async (ctx, { step, error, browser }) => {
     const clerkUserId = await requireUser(ctx);
-    await checkAndIncrement(ctx, clerkUserId, "push_test", 10);
-    await ctx.scheduler.runAfter(0, internal.pushSend.sendTestPush, { clerkUserId });
+    await checkAndIncrement(ctx, clerkUserId, "push_failure_log", 20);
+    const clean = (s: string, max: number) => s.replace(/[^\p{L}\p{N} .,:;·()'"/_-]/gu, "").slice(0, max);
+    console.warn(`[push] No se pudo activar (${step}) en ${clean(browser, 40)}: ${clean(error, 120)}`);
   },
 });
 
