@@ -255,9 +255,15 @@ function PersonDetailContent({
       </Dialog>
 
       {/* En el móvil, dos pestañas justo bajo la cabecera; desde md, las dos
-          columnas a la vez. Desde xl, al lado de la lista, una debajo de otra
-          hasta que caben las dos (56rem de ficha). */}
-      <div role="tablist" aria-label="Secciones de la ficha" className="-mb-2 flex border-b border-border md:hidden">
+          columnas a la vez. Desde xl, al lado de la lista, otra vez pestañas
+          hasta que caben las dos columnas (56rem de ficha): apiladas, «Gustos»
+          quedaba debajo de todas las ideas y no se veía (12-dic-2026). En
+          escritorio las pestañas no se estiran. */}
+      <div
+        role="tablist"
+        aria-label="Secciones de la ficha"
+        className="-mb-2 flex border-b border-border md:max-xl:hidden xl:@4xl:hidden"
+      >
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -268,7 +274,7 @@ function PersonDetailContent({
             aria-controls={`panel-${t.id}`}
             onClick={() => setTab(t.id)}
             className={cn(
-              "touch-target flex-1 border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors",
+              "touch-target flex-1 border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors xl:flex-none xl:px-4",
               tab === t.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
             )}
           >
@@ -283,7 +289,7 @@ function PersonDetailContent({
           id="panel-regalos"
           role="tabpanel"
           aria-labelledby="tab-regalos"
-          className={cn("min-w-0 space-y-6", tab !== "regalos" && "hidden md:block")}
+          className={cn("min-w-0 space-y-6", tab !== "regalos" && "hidden md:max-xl:block xl:@4xl:block")}
         >
           {/* Ya ha nacido: arriba del todo, porque es una pregunta que espera
               respuesta (docs/design-system.md · «Ficha del bebé»). */}
@@ -326,7 +332,7 @@ function PersonDetailContent({
           id="panel-sobre"
           role="tabpanel"
           aria-labelledby="tab-sobre"
-          className={cn("min-w-0 space-y-6", tab !== "sobre" && "hidden md:block")}
+          className={cn("min-w-0 space-y-6", tab !== "sobre" && "hidden md:max-xl:block xl:@4xl:block")}
         >
           <TastesCard
             initial={{ interests: person.interests, favoriteBrands: person.favoriteBrands, notes: person.notes }}

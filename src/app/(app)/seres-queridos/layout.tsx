@@ -30,10 +30,11 @@ export default function PeopleLayout({ children }: { children: React.ReactNode }
 
   return (
     <div className="flex flex-1 flex-col xl:grid xl:grid-cols-[28rem_minmax(0,1fr)] xl:items-start">
-      {/* Columna con su propio scroll: la ficha baja con la página y la lista se queda. */}
+      {/* Columna con su propio scroll: la ficha baja con la página y la lista
+          se queda. Su barra solo asoma con el ratón encima (scroll-quiet). */}
       <aside
         aria-label="Seres queridos"
-        className="hidden border-r border-border/60 px-6 py-8 xl:sticky xl:top-0 xl:block xl:h-dvh xl:overflow-y-auto xl:[scrollbar-width:thin]"
+        className="hidden border-r border-border/60 px-6 py-8 xl:sticky xl:top-0 xl:block xl:h-dvh xl:overflow-y-auto xl:scroll-quiet"
       >
         {isXl && <PeopleList inAside selectedId={selectedId} openFirst={!selectedId} />}
       </aside>

@@ -408,6 +408,31 @@ html[data-lazo="on"] .launch-mark {
   }
 }
 
+/* Barras de scroll con ratón (12-dic-2026): finas, sin flechas y del tono de
+   los bordes. Las de Windows, grises y con flechas, partían la pantalla en
+   tres con la lista al lado de la ficha. `scrollbar-color` se hereda: vale
+   para todo lo que tenga scroll. En táctil, las del sistema, que ya se
+   esconden solas. docs/design-system.md · Barras de scroll. */
+@layer base {
+  @media (pointer: fine) {
+    html {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in oklab, var(--input) 45%, transparent) transparent;
+    }
+  }
+}
+
+/* Una columna con scroll propio al lado de otra (la lista de Seres queridos
+   en escritorio): la barra solo asoma con el ratón encima o el foco dentro. */
+@utility scroll-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  &:hover,
+  &:focus-within {
+    scrollbar-color: color-mix(in oklab, var(--input) 45%, transparent) transparent;
+  }
+}
+
 /* Texto secundario en táctil: `text-xs` pasa de 12 a 13 px (la nota al pie de
    iOS) solo con pointer: coarse, como crecen los botones; con ratón, igual.
    Las réplicas de la landing tienen medidas fijas y se quedan en 12
