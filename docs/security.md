@@ -228,7 +228,7 @@ Nunca se renderiza `err.message` crudo en la UI.
 **Páginas estáticas detrás del proxy.** Las páginas de `(app)` se pintan en el cliente con los datos de Convex, así que su HTML no lleva nada del usuario y se sirve desde la caché (las que no llevan parámetros en la URL). El proxy corre **antes** de esa caché y exige sesión igual. Si una página de `(app)` empieza a leer datos en el servidor, deja de poder cachearse así: tiene que pasar a dinámica.
 
 Rutas públicas actuales:
-- `/` — landing. Quien tiene sesión no llega a verla: el proxy le redirige a `/agenda` antes de servirla, para que la página pueda ser estática.
+- `/` — landing. Quien tiene sesión no llega a verla: el proxy le redirige a `/seres-queridos` antes de servirla, para que la página pueda ser estática.
 - `/sign-in(.*)`, `/sign-up(.*)` — flujo Clerk.
 - `/lista-de-espera` — `<Waitlist />` de Clerk (21-oct-2026). Con el registro en modo lista de espera (panel de Clerk, no el repo), es el único camino para quien no tiene cuenta, así que no puede pedir sesión. La página solo monta el componente: el email va directo a Clerk y la app no lee ni guarda nada.
 - `/privacidad` — aviso de privacidad. Debe ser legible antes de crear cuenta y por terceros que aparezcan como "ser querido" en la cuenta de un usuario.

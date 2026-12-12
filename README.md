@@ -50,11 +50,11 @@ product.
 
 ## What it does
 
-**An agenda that only shows the near future.** `/agenda` lists the next four
-months of events sorted by how soon they are, grouped under *Hoy*, *Mañana* or
-the date itself, with urgency styling once something is inside seven days. On
-wide screens, picking an event opens the gift panel beside it; on narrow ones it
-navigates. A bell in the header lists whatever falls inside your notification
+**One list of your people, sorted by what comes first.** `/seres-queridos` is
+the home screen: everyone you have added, ordered by their next date, with
+urgency styling once something is inside seven days and a gift-ideas button
+while that date is within four months. On wide screens the button opens the
+gift panel beside the list; on narrow ones it navigates. A bell in the header lists whatever falls inside your notification
 window — 30 days by default, and while the server accepts anything from 1 to 365,
 no screen exposes that control yet.
 
@@ -292,7 +292,7 @@ npx convex dev    # keeps watching and pushing convex/ while you work
 npm run dev       # http://localhost:3000
 ```
 
-**What works with only Clerk and Convex configured:** the agenda, people, dates,
+**What works with only Clerk and Convex configured:** people, dates,
 saved ideas and account deletion. `POST /api/recommendations` answers 503 until
 the AI keys are in place, and emails silently never send. That is the designed
 failure mode rather than a broken install.
@@ -310,8 +310,8 @@ to lose an afternoon.
 | `CLERK_SECRET_KEY` | yes | Clerk → API keys (`sk_test_…`) |
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | yes | `/sign-in` |
 | `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | yes | `/sign-up` |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | yes | `/agenda` |
-| `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | yes | `/agenda` |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | yes | `/seres-queridos` |
+| `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | yes | `/seres-queridos` |
 | `NEXT_PUBLIC_CONVEX_URL` | yes | written by `npx convex dev` |
 | `CONVEX_DEPLOYMENT` | yes | written by `npx convex dev` |
 | `CONVEX_SERVER_SECRET` | yes | **The same value must also exist in Convex.** Missing here, `/api/recommendations` answers 503; present but different from the Convex one, it answers 429 `No autorizado.` |

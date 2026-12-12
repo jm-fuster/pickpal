@@ -10,8 +10,8 @@ type EventLike = {
 
 /**
  * A partir de cuántos días la próxima ocasión deja de ser urgente. Es la misma
- * regla que la tarjeta de urgencia de la Agenda (`UpcomingDateCard`): la
- * cabecera de la ficha solo se tiñe cuando la fecha está a una semana o menos.
+ * regla que la fila de «Seres queridos» (`PersonCard`): la cabecera de la
+ * ficha solo se tiñe cuando la fecha está a una semana o menos.
  */
 export const URGENT_DAYS = 7;
 
@@ -51,7 +51,7 @@ export function occasionWhen(days: number): string {
   return months <= 1 ? "Falta un mes" : `Faltan ${months} meses`;
 }
 
-/** Presupuesto en céntimos como lo escribe la Agenda: «40 – 80 €». */
+/** Presupuesto en céntimos: «40 – 80 €». */
 export function formatBudget(min?: number, max?: number): string | null {
   const eur = (v: number) => Math.round(v / 100);
   if (min != null && max != null) return `${eur(min)} – ${eur(max)} €`;

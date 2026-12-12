@@ -40,7 +40,12 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async redirects() {
-    return [{ source: "/dashboard", destination: "/agenda", permanent: true }];
+    return [
+      // La Agenda se fundió con «Seres queridos» el 12-dic-2026. La ruta sigue
+      // viva porque está en correos ya enviados y en la app instalada.
+      { source: "/agenda", destination: "/seres-queridos", permanent: true },
+      { source: "/dashboard", destination: "/seres-queridos", permanent: true },
+    ];
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

@@ -6,7 +6,7 @@ import { PlainShell } from "@/components/layout/PlainShell";
 
 // La 404 de toda la app (hay un solo layout raíz, así que basta este archivo).
 // Antes salía la de Next, en inglés: «This page could not be found». El inicio
-// manda a la Agenda si hay sesión.
+// manda a «Seres queridos» si hay sesión.
 export default function NotFound() {
   return (
     <PlainShell>

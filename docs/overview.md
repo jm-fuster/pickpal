@@ -21,9 +21,10 @@ apuntando sobre esa persona en ideas concretas para esa ocasión y ese presupues
 2. A cada persona le añades fechas: cumpleaños, aniversario o lo que quieras, cada
    una con su propio presupuesto opcional — **el presupuesto va en la fecha, no en
    la persona**, porque no se gasta igual en un cumpleaños que en un detalle.
-3. La agenda muestra lo que llega en los **próximos 4 meses**, agrupado por
-   cercanía, y la campana de la cabecera avisa de lo que entra en tu ventana de
-   aviso (30 días por defecto).
+3. «Seres queridos», la pantalla de entrada, enseña a todas tus personas en una
+   sola lista, **por la fecha que llega antes**, con el botón de ideas mientras
+   esa fecha quede a 4 meses o menos. La campana de la cabecera avisa de lo que
+   entra en tu ventana de aviso (30 días por defecto).
 4. Opcionalmente activas **avisos por email** desde Ajustes y eliges con cuánta
    antelación quieres recibirlos (0, 2, 7 o 14 días; puedes marcar varias). Un
    cron diario en Convex manda un único correo agrupado vía Resend. Detalle en
@@ -42,9 +43,8 @@ apuntando sobre esa persona en ideas concretas para esa ocasión y ese presupues
 
 | Ruta | Descripción |
 |---|---|
-| `/` | Landing pública; si ya tienes sesión, redirige a `/agenda` |
-| `/agenda` | Lo que llega en los próximos 4 meses, agrupado por cercanía |
-| `/seres-queridos` | Lista de todas las personas |
+| `/` | Landing pública; si ya tienes sesión, redirige a `/seres-queridos` |
+| `/seres-queridos` | Pantalla de entrada: todas las personas, por la fecha que llega antes (hasta el 12-dic-2026 había además `/agenda`, que ahora redirige aquí) |
 | `/seres-queridos/new` | Alta de persona, con sus fechas |
 | `/seres-queridos/[personId]` | Ficha completa; se edita ahí mismo, con autoguardado |
 | `/seres-queridos/[personId]/gifts` | Panel de ideas de regalo |

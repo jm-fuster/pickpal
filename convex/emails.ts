@@ -257,7 +257,7 @@ function whenText(daysUntil: number): string {
 function ctaHref(events: EventToNotify[]): string {
   return events.length === 1
     ? `${APP_BASE_URL}/seres-queridos/${events[0].personId}/gifts?occasion=${encodeURIComponent(events[0].label)}`
-    : `${APP_BASE_URL}/agenda`;
+    : `${APP_BASE_URL}/seres-queridos`;
 }
 
 // ─── Lo nuevo en las listas que te comparten (convex/listUpdates.ts) ─────────
@@ -270,11 +270,11 @@ export function listUpdateText(u: ListUpdateLine): string {
   return `${u.ownerName} ha apuntado ${cosas} en ${u.managed ? "una lista que lleva" : "su lista"}`;
 }
 
-/** A la lista dentro de su ficha si la asociaste a una; si no, a la agenda, donde están las recibidas. */
+/** A la lista dentro de su ficha si la asociaste a una; si no, a «Seres queridos», donde están las recibidas. */
 export function listUpdateHref(u: ListUpdateLine): string {
   return u.personId
     ? `${APP_BASE_URL}/seres-queridos/${encodeURIComponent(u.personId)}#lista`
-    : `${APP_BASE_URL}/agenda`;
+    : `${APP_BASE_URL}/seres-queridos`;
 }
 
 function listUpdatesHtml(updates: ListUpdateLine[]): string {
@@ -456,7 +456,7 @@ export function buildListInviteEmail({
     "",
     explanation,
     "",
-    `${managed ? "Ver la lista" : "Ver su lista"}: ${APP_BASE_URL}/agenda`,
+    `${managed ? "Ver la lista" : "Ver su lista"}: ${APP_BASE_URL}/seres-queridos`,
     "",
     "--",
     `Te llega porque ${plainWho} te ha dado acceso a ${managed ? "una lista" : "su lista"} en PickPal. Si no te interesa, pulsa «No me interesa» en la tarjeta de la app. Como mucho recibirás un aviso cada 30 días por cada persona.`,
@@ -470,7 +470,7 @@ export function buildListInviteEmail({
       subtitle: "Lista compartida",
       body: `<p style="margin:0 0 16px;font-size:15px;color:#a8c0a0;">Tienes una lista nueva:</p>
               ${card}
-              ${ctaHtml(`${APP_BASE_URL}/agenda`, managed ? "Ver la lista" : "Ver su lista", false)}`,
+              ${ctaHtml(`${APP_BASE_URL}/seres-queridos`, managed ? "Ver la lista" : "Ver su lista", false)}`,
       footer: `Te llega porque ${who} te ha dado acceso a ${managed ? "una lista" : "su lista"} en PickPal. Si no te
                 interesa, pulsa «No me interesa» en la tarjeta de la app. Como mucho
                 recibirás un aviso cada 30 días por cada persona.`,
@@ -623,7 +623,7 @@ export const sendBatchedReminderEmail = internalAction({
  * verificado y DNS) sin esperar al cron ni depender de que hoy haya
  * eventos dentro de la ventana de antelación.
  *
- * Sin argumentos manda dos tarjetas y el CTA apunta a /agenda. Pasando
+ * Sin argumentos manda dos tarjetas y el CTA apunta a /seres-queridos. Pasando
  * `personId` + `dateId` reales manda una sola tarjeta con el CTA a la ficha
  * de esa persona, que es la variante que reciben los usuarios cuando solo
  * tienen un evento próximo.
@@ -638,7 +638,7 @@ export const sendTestEmail = internalAction({
     const single = personId !== undefined && dateId !== undefined;
 
     // `buildCta` solo lee los ids en la variante de un evento único; con dos
-    // tarjetas enlaza a /agenda y no los dereferencia. Estos placeholders,
+    // tarjetas enlaza a /seres-queridos y no los dereferencia. Estos placeholders,
     // por tanto, nunca llegan a viajar a una URL.
     const SAMPLE_PERSON = "muestra" as unknown as Id<"people">;
     const SAMPLE_DATE = "muestra" as unknown as Id<"importantDates">;
@@ -680,7 +680,7 @@ export const sendTestEmail = internalAction({
     await sendViaResend(to, events, null);
 
     const from = process.env.EMAIL_FROM ?? DEFAULT_FROM;
-    return `Enviado a ${to} desde "${from}" — ${events.length} tarjeta(s), CTA a ${single ? "la ficha de la persona" : "/agenda"}.`;
+    return `Enviado a ${to} desde "${from}" — ${events.length} tarjeta(s), CTA a ${single ? "la ficha de la persona" : "/seres-queridos"}.`;
   },
 });
 

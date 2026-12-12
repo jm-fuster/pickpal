@@ -1125,7 +1125,7 @@ describe("plantilla del aviso", () => {
     expect(html).toContain("&lt;b&gt;Laura&lt;/b&gt; te ha compartido su lista");
     expect(html).not.toContain("<b>Laura</b>");
     expect(html).toContain("laura@example.com");
-    expect(html).toContain('href="https://pickpal.jorgemolinafuster.com/agenda"');
+    expect(html).toContain('href="https://pickpal.jorgemolinafuster.com/seres-queridos"');
   });
 
   test("sin nombre usa el email y no lo repite", () => {

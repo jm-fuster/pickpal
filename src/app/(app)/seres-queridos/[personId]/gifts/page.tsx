@@ -16,7 +16,7 @@ export default function GiftsPage({
   const backHref =
     searchParams.get("from") === "person"
       ? `/seres-queridos/${personId}`
-      : "/agenda";
+      : "/seres-queridos";
 
   return (
     <GiftsPanel

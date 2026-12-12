@@ -12,7 +12,7 @@ const IncomingListCard = dynamic(() =>
 );
 
 /**
- * Aviso de lista recibida, arriba en /agenda y /seres-queridos (decisiones 9
+ * Aviso de lista recibida, arriba en /seres-queridos (decisiones 9
  * y 10 de docs/encargo-lista.md). Además llega un correo al recibir la lista
  * (`lists.grantAccess`, como mucho uno cada 30 días por persona); la campana no
  * cambia, porque es «Próximas fechas».

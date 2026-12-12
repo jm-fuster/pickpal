@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { preconnect } from "react-dom";
-import { BookHeart, CalendarDays, Users, Settings } from "lucide-react";
+import { BookHeart, Users, Settings } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
 import { SafeNotificationBell } from "@/components/layout/SafeNotificationBell";
 import { AppSidebar } from "@/components/layout/AppSidebar";
@@ -43,7 +43,6 @@ function AppShell({ children }: { children: React.ReactNode }) {
         Saltar al contenido
       </a>
       <AppSidebar>
-        <SidebarLink href="/agenda" icon={<CalendarDays className="size-4 shrink-0" aria-hidden />} label="Agenda" />
         <SidebarLink href="/seres-queridos" icon={<Users className="size-4 shrink-0" aria-hidden />} label="Seres queridos" />
         <SidebarLink href="/mi-lista" icon={<BookHeart className="size-4 shrink-0" aria-hidden />} label="Mi lista" />
         <SidebarLink href="/settings" icon={<Settings className="size-4 shrink-0" aria-hidden />} label="Ajustes" />
@@ -54,7 +53,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
         {/* En táctil la campana mide 44: el relleno baja a 6 px para que la
             barra siga en 56. Las secciones van en el menú de abajo (BottomNav). */}
         <header className="xl:hidden flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-3 pointer-coarse:py-1.5">
-          <Link href="/agenda" className="flex">
+          <Link href="/seres-queridos" className="flex">
             <Logo />
           </Link>
           <div className="flex items-center gap-3">

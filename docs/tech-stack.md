@@ -40,8 +40,8 @@ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
 CLERK_SECRET_KEY=sk_test_...
 NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
 NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/agenda
-NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/agenda
+NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL=/seres-queridos
+NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL=/seres-queridos
 
 # Convex
 NEXT_PUBLIC_CONVEX_URL=https://your-deployment.convex.cloud
@@ -66,9 +66,9 @@ CLERK_JWT_ISSUER_DOMAIN=https://...clerk.accounts.dev   # mismo issuer que en Ne
 - **Clerk en lugar de NextAuth:** Clerk ofrece UI de login/registro lista, gestión de usuarios en dashboard propio, y webhooks para sincronizar con Convex sin implementar lógica de sesiones a mano.
 - **AI SDK + Gemini en lugar de Anthropic SDK directo:** `generateObject` del AI SDK garantiza que la respuesta cumple el schema Zod sin parsing manual. Cambiar de modelo (Gemini → Claude → GPT) es un cambio de una línea.
 - **URLs Amazon sin API:** La Amazon Product Advertising API requiere cuenta de afiliado con ventas previas. Las URLs de búsqueda (`amazon.es/s?k=...`) funcionan sin autenticación y producen resultados relevantes si el modelo genera queries específicas.
-- **Qué entra en la carga inicial (oct-2026):** el JS inicial de /agenda bajó de 364 a 253 KB con brotli y el de la ficha de 387 a 291, sin cambiar un píxel. Las reglas que lo sostienen:
+- **Qué entra en la carga inicial (oct-2026):** el JS inicial de /agenda (hoy /seres-queridos) bajó de 364 a 253 KB con brotli y el de la ficha de 387 a 291, sin cambiar un píxel. Las reglas que lo sostienen:
   - **zod solo donde hay formulario.** Las constantes que pintan etiquetas viven sin zod en `src/lib/options.ts` y `src/lib/giftCatalog.ts`; `schemas.ts` y `gifts.ts` las reexportan. Los schemas de cliente importan zod por `src/lib/zod.ts`: Turbopack no recorta el espacio de nombres `z`, y con `import { z } from "zod"` entraban los cuarenta idiomas (~160 KB sin comprimir).
-  - **Lo que aparece tras una interacción va en su propio chunk** con `next/dynamic`: el panel de ideas de la agenda, los formularios plegados de la ficha y de «Mi lista», la tarjeta de lista recibida y el menú móvil. Se precarga al montar la página (o tras hidratar), así que abrirlo no espera a la red; si el hueco es visible antes de abrirse, el marcador de carga es el mismo componente plegado (`AddRowButton`).
+  - **Lo que aparece tras una interacción va en su propio chunk** con `next/dynamic`: el panel de ideas de «Seres queridos», los formularios plegados de la ficha y de «Mi lista», la tarjeta de lista recibida y el menú móvil. Se precarga al montar la página (o tras hidratar), así que abrirlo no espera a la red; si el hueco es visible antes de abrirse, el marcador de carga es el mismo componente plegado (`AddRowButton`).
   - **Convex solo dentro de `(app)`.** El proveedor y la preconexión viven en `src/app/(app)/layout.tsx`: la landing, las páginas legales y el login no lo descargan ni abren el WebSocket.
   - **La landing es estática.** Redirige a quien tiene sesión desde `proxy.ts`, no con `auth()` en la página, y así la sirve la CDN.
   - **La ficha de persona sigue dinámica, a propósito.** Se probó ISR (`generateStaticParams` vacío): el servidor la sirve de caché, pero Next 16 sin Cache Components no la precarga desde los enlaces (solo trae el árbol de rutas, 0,8 KB) y cada navegación descarga la página entera con el layout raíz (25 KB comprimidos frente a 2 KB de la dinámica). No compensa.

@@ -144,7 +144,7 @@ describe("el recordatorio que sale hacia Resend", () => {
 });
 
 describe("versión en texto", () => {
-  test("el recordatorio con varios eventos enlaza a la agenda", () => {
+  test("el recordatorio con varios eventos enlaza a «Seres queridos»", () => {
     const text = buildReminderText(
       [
         { dateId: "d" as Id<"importantDates">, personId: "p" as Id<"people">, occurrenceYear: 2026, label: "Santo", personName: "Luis", month: 1, day: 2, daysUntil: 0 },
@@ -155,7 +155,7 @@ describe("versión en texto", () => {
     expect(text).toContain("Tienes varias ocasiones próximas:");
     expect(text).toContain("Luis: Santo, 02/01 (hoy)");
     expect(text).toContain("Ana: Boda, 03/01 (mañana)");
-    expect(text).toContain("/agenda");
+    expect(text).toContain("/seres-queridos");
   });
 
   test("el aviso de lista compartida no lleva HTML en el texto", () => {

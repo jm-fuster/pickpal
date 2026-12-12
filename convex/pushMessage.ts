@@ -23,7 +23,7 @@ function joinNames(names: string[]): string {
 /**
  * Un aviso por día como mucho. Con una fecha: «Cumpleaños de Marta» y «En 7
  * días · Toca para ver ideas», que abre sus ideas para esa ocasión. Con
- * varias: «3 fechas en los próximos días» y sus nombres, que abre la agenda.
+ * varias: «3 fechas en los próximos días» y sus nombres, que abre «Seres queridos».
  * La etiqueta es libre: si ya dice de quién es («Nacimiento de Leo»), el
  * nombre va entre paréntesis.
  */
@@ -61,6 +61,6 @@ export function buildPushMessage(events: PushEvent[], lists: PushList[] = []): P
   return withLists({
     title: `${events.length} fechas en los próximos días`,
     body: `${joinNames(names)}.`,
-    url: "/agenda",
+    url: "/seres-queridos",
   });
 }

@@ -61,7 +61,7 @@ export function GiftsPanel({
   initialOccasion,
   embedded = false,
   onClose,
-  backHref: _backHref = "/agenda",
+  backHref: _backHref = "/seres-queridos",
 }: GiftsPanelProps) {
   const { isLoaded, isSignedIn } = useAuth();
   const ready = isLoaded && isSignedIn;

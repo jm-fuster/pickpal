@@ -74,7 +74,7 @@ Si alguien te comparte su lista y apunta cosas nuevas, te llega como mucho un av
   - si ese día sale un recordatorio, las líneas van al final de él, separadas;
   - si no, sale un correo propio (`buildListUpdatesEmail`), con un botón a la lista cuando es una sola;
   - los dos llevan texto plano y la baja con un clic.
-- **El enlace** lleva a la lista dentro de la ficha a la que la asociaste. Si no la asociaste a ninguna, lleva a la agenda.
+- **El enlace** lleva a la lista dentro de la ficha a la que la asociaste. Si no la asociaste a ninguna, lleva a «Seres queridos».
 
 Tests en [`convex/listUpdates.test.ts`](../convex/listUpdates.test.ts).
 
@@ -217,7 +217,7 @@ Si el destinatario guardó en la ficha de esa persona la lista que ella le compa
 
 Un correo distinto del recordatorio, que no pasa por el cron. Cuando alguien concede acceso a su lista (`lists.invite` o `lists.shareBack`), `grantAccess` programa `internal.emails.sendListInviteEmail` con `ctx.scheduler.runAfter(0, …)`: sale solo si la transacción que concede el acceso se confirma.
 
-- **Plantilla:** la misma carcasa oscura que el recordatorio (`emailShell`), con el subtítulo «Lista compartida». Lleva una tarjeta con «{nombre} te ha compartido su lista», el email del dueño debajo (el nombre lo pone cada uno en Clerk; el email está verificado), una frase que explica para qué sirve y el botón «Ver su lista» a `/agenda`, donde está la tarjeta para guardarla. No lleva nada de la lista. La construye `buildListInviteEmail`, con tests en `convex/lists.test.ts`.
+- **Plantilla:** la misma carcasa oscura que el recordatorio (`emailShell`), con el subtítulo «Lista compartida». Lleva una tarjeta con «{nombre} te ha compartido su lista», el email del dueño debajo (el nombre lo pone cada uno en Clerk; el email está verificado), una frase que explica para qué sirve y el botón «Ver su lista» a `/seres-queridos`, donde está la tarjeta para guardarla. No lleva nada de la lista. La construye `buildListInviteEmail`, con tests en `convex/lists.test.ts`.
 - **Variante de lista a cargo (12-oct-2026):** cuando la lista la lleva alguien para otra persona sin cuenta (`managedLists`), el título pasa a «{nombre} te ha compartido una lista en PickPal», el asunto a «{nombre} te ha compartido una lista en PickPal» (sin el «PickPal ·» delante), el botón a «Ver la lista» y la explicación a «Entra para ver de quién es y guardarla en su ficha. Podrás marcar lo que vas a regalar, para que nadie regale lo mismo dos veces.». El pie dice «una lista» en lugar de «su lista».
 - **Destinatario:** `userSettings.email` del lector, que se sella cada vez que entra en la app. Si no hay, no se intenta.
 - **Sin interruptor:** no depende de `emailNotificationsEnabled`. Ese interruptor es el consentimiento para los recordatorios de fechas propias; este correo es parte del servicio de listas (ver `privacy.md` §2.6).
@@ -236,7 +236,7 @@ La defensa aplicada, de más a menos peso:
 ### Botón CTA
 
 - **1 evento** → `🎁 Ideas para {personName}` → `…/seres-queridos/{personId}/gifts?occasion={label}`
-- **N eventos** → `🎁 Ver próximas ocasiones` → `…/agenda`
+- **N eventos** → `🎁 Ver próximas ocasiones` → `…/seres-queridos`
 
 `white-space:nowrap` garantiza que el botón nunca parte en dos líneas en móvil.
 
@@ -385,7 +385,7 @@ npx convex run emails:sendTestEmail '{"to":"tu@email.com"}' --prod
 
 Es la vía recomendada para comprobar la cadena completa —API key, remitente, dominio verificado, DNS— porque no depende de que hoy haya eventos dentro de la ventana de antelación. Devuelve un resumen con el remitente real usado, útil para confirmar que `EMAIL_FROM` está donde crees.
 
-Sin argumentos extra manda **dos tarjetas** y el CTA apunta a `/agenda`. Una tarjeta usa avatar con imagen y la otra la inicial, para ejercitar las dos ramas de `avatarHtml`; los `daysUntil` de muestra (0 y 5) cubren las redacciones "hoy" y "en N días". La primera tarjeta lleva además la línea de «Mi lista» (`listUnclaimed: 3`) y la segunda no, para ver las dos variantes.
+Sin argumentos extra manda **dos tarjetas** y el CTA apunta a `/seres-queridos`. Una tarjeta usa avatar con imagen y la otra la inicial, para ejercitar las dos ramas de `avatarHtml`; los `daysUntil` de muestra (0 y 5) cubren las redacciones "hoy" y "en N días". La primera tarjeta lleva además la línea de «Mi lista» (`listUnclaimed: 3`) y la segunda no, para ver las dos variantes.
 
 Para revisar la variante de **un solo evento**, que es la que enlaza a la ficha de la persona, pásale un `personId` y un `dateId` reales del mismo deployment:
 
@@ -393,7 +393,7 @@ Para revisar la variante de **un solo evento**, que es la que enlaza a la ficha 
 npx convex run emails:sendTestEmail '{"to":"tu@email.com","personId":"...","dateId":"..."}' --prod
 ```
 
-Sin esos dos argumentos los ids internos son placeholders que nunca llegan a una URL, así que el CTA de `/agenda` funciona igual. Ojo con mezclar deployments: ids de dev no existen en prod, y el CTA daría una pantalla de error (esperado, no es un bug).
+Sin esos dos argumentos los ids internos son placeholders que nunca llegan a una URL, así que el CTA de `/seres-queridos` funciona igual. Ojo con mezclar deployments: ids de dev no existen en prod, y el CTA daría una pantalla de error (esperado, no es un bug).
 
 No lleva rate limit porque es `internalAction` y no hay forma de invocarla desde el navegador. Si algún día se expone un botón "enviar prueba" en Ajustes, ahí sí aplica el bucket `email_test` que indica [`docs/security.md`](security.md).
 

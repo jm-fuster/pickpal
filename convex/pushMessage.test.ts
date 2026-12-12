@@ -23,7 +23,7 @@ describe("buildPushMessage", () => {
       { personId: "b", personName: "Javier", label: "Santo", daysUntil: 7 },
       { personId: "c", personName: "Ana", label: "Aniversario", daysUntil: 14 },
     ]);
-    expect(m).toEqual({ title: "3 fechas en los próximos días", body: "Marta, Javier y Ana.", url: "/agenda" });
+    expect(m).toEqual({ title: "3 fechas en los próximos días", body: "Marta, Javier y Ana.", url: "/seres-queridos" });
   });
 
   test("novedades en listas, solas o con fechas", () => {

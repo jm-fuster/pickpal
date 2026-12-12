@@ -45,7 +45,7 @@ pickpal/
 │   │   ├── fonts.ts                 # Geist Mono, sin precarga: se importa donde se usa
 │   │   ├── global-error.tsx         # error del layout raíz: su propio <html>, sin Clerk
 │   │   ├── page.tsx                 # landing pública, estática (con sesión, el proxy
-│   │   │                            # redirige a /agenda)
+│   │   │                            # redirige a /seres-queridos)
 │   │   ├── manifest.ts              # PWA, con el `share_target` de Android
 │   │   ├── compartir/route.ts       # POST del «Compartir» de Android: 303 a /mi-lista/apuntar,
 │   │   │                            # con los datos en el fragmento
@@ -55,9 +55,9 @@ pickpal/
 │   │   │
 │   │   ├── (app)/                   # todo lo de aquí exige sesión
 │   │   │   ├── layout.tsx           # Convex, sidebar, campana, enlace de salto
-│   │   │   ├── agenda/              # lo que llega en los próximos 4 meses
 │   │   │   ├── seres-queridos/
-│   │   │   │   ├── page.tsx         # la lista
+│   │   │   │   ├── page.tsx         # la pantalla de entrada: todas las personas, por la
+│   │   │   │   │                    # fecha que llega antes (/agenda redirige aquí)
 │   │   │   │   ├── new/             # alta
 │   │   │   │   └── [personId]/
 │   │   │   │       ├── page.tsx     # ficha: se edita en la propia página
@@ -79,9 +79,6 @@ pickpal/
 │   │   ├── ui/                      # primitivas Base UI, convenciones shadcn
 │   │   ├── layout/                  # Sidebar, NotificationBell, SessionGuard
 │   │   ├── landing/                 # ilustraciones de los tres pasos
-│   │   ├── dashboard/               # tarjetas y agrupación de la agenda. La carpeta
-│   │   │                            # conservó el nombre viejo de la ruta (/dashboard
-│   │   │                            # → /agenda); no hay ningún dashboard
 │   │   ├── people/                  # formularios, tags, avatar, presupuesto
 │   │   ├── lista/                   # «Mi lista»: vista de quien escribe (`OwnerListView`, propia o a cargo),
 │   │   │                            # formulario, pegar, nota y cumpleaños, quién la ve, tarjeta de lista

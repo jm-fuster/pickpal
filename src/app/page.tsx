@@ -13,7 +13,7 @@ import { LandingFooter } from "@/components/landing/LandingFooter";
 import { RevealRoot } from "@/components/landing/RevealRoot";
 
 // Quien ya tiene sesión no llega a ver esto: src/proxy.ts lo manda a la
-// agenda antes de servir la página, que así puede ser estática.
+// lista de seres queridos antes de servir la página, que así puede ser estática.
 export default function Home() {
   return (
     <div data-landing className="flex flex-1 flex-col">

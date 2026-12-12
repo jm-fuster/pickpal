@@ -47,10 +47,11 @@ Es un proyecto personal y lo uso de verdad.
 
 ## Qué hace
 
-**Una agenda que solo enseña lo que viene.** `/agenda` lista los eventos de los próximos
-cuatro meses ordenados por cercanía, agrupados bajo *Hoy*, *Mañana* o la fecha, y con
-aviso visual en cuanto algo entra en los siete días. En pantallas anchas, pinchar un
-evento abre el panel de ideas al lado; en las estrechas, te lleva a la página de ideas.
+**Una sola lista con tu gente, por lo que llega antes.** `/seres-queridos` es la pantalla
+de entrada: todas las personas que has añadido, ordenadas por su próxima fecha, con
+aviso visual en cuanto algo entra en los siete días y un botón de ideas mientras esa
+fecha quede a cuatro meses o menos. En pantallas anchas el botón abre el panel de ideas
+al lado; en las estrechas, te lleva a la página de ideas.
 La campana de la cabecera enseña lo que cae dentro de tu ventana de aviso: 30 días por
 defecto. El servidor acepta de 1 a 365, pero todavía no hay ninguna pantalla que exponga
 ese control.
@@ -266,7 +267,7 @@ npx convex dev    # sigue vigilando y subiendo convex/ mientras trabajas
 npm run dev       # http://localhost:3000
 ```
 
-**Qué funciona con solo Clerk y Convex configurados:** la agenda, las personas, las fechas,
+**Qué funciona con solo Clerk y Convex configurados:** las personas, las fechas,
 las ideas guardadas y el borrado de cuenta. `POST /api/recommendations` responde 503 hasta
 que estén las claves de IA, y los emails no se envían nunca, sin avisar. Es el modo de
 fallo previsto y no una instalación rota.
@@ -284,8 +285,8 @@ una tarde.
 | `CLERK_SECRET_KEY` | sí | Clerk → API keys (`sk_test_…`) |
 | `NEXT_PUBLIC_CLERK_SIGN_IN_URL` | sí | `/sign-in` |
 | `NEXT_PUBLIC_CLERK_SIGN_UP_URL` | sí | `/sign-up` |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | sí | `/agenda` |
-| `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | sí | `/agenda` |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | sí | `/seres-queridos` |
+| `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | sí | `/seres-queridos` |
 | `NEXT_PUBLIC_CONVEX_URL` | sí | la escribe `npx convex dev` |
 | `CONVEX_DEPLOYMENT` | sí | la escribe `npx convex dev` |
 | `CONVEX_SERVER_SECRET` | sí | **El mismo valor tiene que estar también en Convex.** Si falta aquí, `/api/recommendations` responde 503; si está pero no coincide con el de Convex, responde 429 `No autorizado.` |

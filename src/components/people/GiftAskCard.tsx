@@ -27,7 +27,7 @@ type Reaction = (typeof REACTIONS)[number]["value"];
 const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
 /**
- * «¿Qué le regalaste?», arriba en /agenda (8-dic-2026, maqueta HTML aprobada
+ * «¿Qué le regalaste?», arriba en /seres-queridos (8-dic-2026, maqueta HTML aprobada
  * por Jorge). Entre 3 y 21 días después de una fecha pregunta qué se regaló, y
  * la respuesta va al historial de regalos de la ficha. Cuándo sale lo decide
  * `giftAskYear` (convex/giftAskRules.ts). Mismo tinte que «Ya ha nacido»: es un

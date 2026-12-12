@@ -22,9 +22,9 @@ const NONE = "ninguna";
  * «Lo que vas a regalar»: tus marcas de «Lo regalo yo» en todas las listas que
  * te comparten, juntas. Solo las tuyas y solo para ti (`lists.myGifts`).
  *
- * Va plegada y en «Seres queridos», no en la Agenda: la Agenda es donde se
- * aterriza al entrar y donde puede asomarse quien vive contigo, que puede ser
- * justo la persona a la que le vas a regalar.
+ * Va plegada: «Seres queridos» es donde se aterriza al entrar y donde puede
+ * asomarse quien vive contigo, que puede ser justo la persona a la que le vas
+ * a regalar. Hasta el 12-dic-2026 eso era la Agenda, y por eso no iba allí.
  */
 export function MyGiftsCard() {
   const { isLoaded, isSignedIn } = useAuth();

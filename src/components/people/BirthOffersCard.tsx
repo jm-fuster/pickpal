@@ -23,7 +23,7 @@ const BirthProfileSheet = dynamic(() =>
 const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
 /**
- * «Ya ha nacido», arriba en /agenda (opción A de `Playground · Baby profile
+ * «Ya ha nacido», arriba en /seres-queridos (opción A de `Playground · Baby profile
  * offer`, 21-nov-2026). Cuando pasa un nacimiento apuntado en una de tus
  * fichas, ofrece hacerle su propia ficha al bebé. Es un aviso, no una fecha
  * más: el mismo tinte que «Te han compartido». Sale 60 días como mucho, y

@@ -55,12 +55,12 @@ export default clerkMiddleware(async (auth, req) => {
     return new Response("Forbidden", { status: 403 });
   }
   // La landing es solo para visitantes sin sesión: quien ya la tiene entra
-  // directo a la agenda. Se decide aquí y no en la página para que `/` sea
+  // directo a «Seres queridos». Se decide aquí y no en la página para que `/` sea
   // estática y la sirva la CDN sin renderizar nada en el servidor.
   if (req.nextUrl.pathname === "/") {
     const { userId } = await auth();
     if (userId) {
-      return NextResponse.redirect(new URL("/agenda", req.url));
+      return NextResponse.redirect(new URL("/seres-queridos", req.url));
     }
   }
   if (!isPublicRoute(req)) {
