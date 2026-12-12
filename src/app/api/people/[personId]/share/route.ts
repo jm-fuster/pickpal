@@ -140,7 +140,8 @@ export async function POST(
     const target = data[0];
     if (!target) {
       return NextResponse.json(
-        { error: "No hay ninguna cuenta de PickPal con ese email." },
+        // `code`: el diálogo ofrece entonces «Copiar invitación» en vez del error.
+        { error: "No hay ninguna cuenta de PickPal con ese email.", code: "no_account" },
         { status: 404 },
       );
     }

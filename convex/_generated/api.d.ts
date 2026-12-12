@@ -37,6 +37,7 @@ import type * as recommendationUsage from "../recommendationUsage.js";
 import type * as recommendations from "../recommendations.js";
 import type * as savedIdeas from "../savedIdeas.js";
 import type * as settings from "../settings.js";
+import type * as shareContacts from "../shareContacts.js";
 import type * as unsubscribe from "../unsubscribe.js";
 import type * as validators from "../validators.js";
 
@@ -76,6 +77,7 @@ declare const fullApi: ApiFromModules<{
   recommendations: typeof recommendations;
   savedIdeas: typeof savedIdeas;
   settings: typeof settings;
+  shareContacts: typeof shareContacts;
   unsubscribe: typeof unsubscribe;
   validators: typeof validators;
 }>;

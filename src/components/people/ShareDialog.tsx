@@ -22,6 +22,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { userErrorMessage } from "@/lib/errors";
+import { InviteWithoutAccount, ShareSuggestions } from "@/components/sharing/ShareSuggestions";
 
 type Members = {
   isOwner: boolean;
@@ -60,6 +61,8 @@ export function ShareDialog({
   };
   const [members, setMembers] = useState<Members | null>(null);
   const [email, setEmail] = useState("");
+  // El último email que no tenía cuenta: mientras no se cambie, se ofrece la invitación.
+  const [noAccount, setNoAccount] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const leaveShare = useMutation(api.personShares.leave);
@@ -93,6 +96,10 @@ export function ShareDialog({
         body: JSON.stringify({ email }),
       });
       const data = await res.json();
+      if (res.status === 404 && data.code === "no_account") {
+        setNoAccount(email);
+        return;
+      }
       if (!res.ok) {
         toast.error(data.error ?? "No se pudo compartir la ficha.");
         return;
@@ -165,7 +172,10 @@ export function ShareDialog({
                   id="share-email"
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setNoAccount(null);
+                  }}
                   placeholder="hermana@email.com"
                   onKeyDown={(e) => { if (e.key === "Enter" && email) handleInvite(); }}
                 />
@@ -173,9 +183,19 @@ export function ShareDialog({
                   {inviting ? "Compartiendo…" : "Compartir"}
                 </Button>
               </div>
-              <p className="text-xs text-muted-foreground">
-                Tiene que tener ya una cuenta en PickPal con ese email.
-              </p>
+              {noAccount !== null && noAccount === email ? (
+                <InviteWithoutAccount subject={{ kind: "person", personName }} email={noAccount} />
+              ) : members !== null ? (
+                // Tras cargar quién tiene acceso, para no sugerir a quien ya lo tiene.
+                <ShareSuggestions
+                  exclude={[members?.owner.email, ...(members?.invitees.map((i) => i.email) ?? [])]}
+                  selected={email}
+                  onPick={(picked) => {
+                    setEmail(picked);
+                    setNoAccount(null);
+                  }}
+                />
+              ) : null}
             </div>
           ) : (
             <div className="space-y-2 rounded-lg border border-border/60 p-3">

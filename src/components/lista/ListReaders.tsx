@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { userErrorMessage } from "@/lib/errors";
+import { InviteWithoutAccount, ShareSuggestions } from "@/components/sharing/ShareSuggestions";
 import { MAX_LIST_READERS, READERS_COUNTER_FROM } from "@/lib/listLimits";
 
 /**
@@ -40,6 +41,8 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
 
   const [emails, setEmails] = useState<Record<string, string | null>>({});
   const [email, setEmail] = useState("");
+  // El último email que no tenía cuenta: mientras no se cambie, se ofrece la invitación.
+  const [noAccount, setNoAccount] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
   const [removing, setRemoving] = useState<{ shareId: Id<"listShares">; label: string } | null>(null);
   const [revoking, setRevoking] = useState(false);
@@ -78,6 +81,10 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
         body: JSON.stringify(listId ? { email, listId } : { email }),
       });
       const data = await res.json();
+      if (res.status === 404 && data.code === "no_account") {
+        setNoAccount(email);
+        return;
+      }
       if (!res.ok) {
         toast.error(data.error ?? "No se pudo compartir tu lista.");
         return;
@@ -166,7 +173,10 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
                 id="lista-share-email"
                 type="email"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setNoAccount(null);
+                }}
                 placeholder="pareja@email.com"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && email) handleInvite();
@@ -176,7 +186,22 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
                 {inviting ? "Compartiendo…" : "Compartir"}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">Con cuenta en PickPal.</p>
+            {noAccount !== null && noAccount === email ? (
+              <InviteWithoutAccount
+                subject={forName ? { kind: "managed", forName } : { kind: "list" }}
+                email={noAccount}
+              />
+            ) : readers !== undefined && (readers.length === 0 || Object.keys(emails).length > 0) ? (
+              // Tras cargar los emails de quien ya la ve, para no sugerirlo.
+              <ShareSuggestions
+                exclude={Object.values(emails)}
+                selected={email}
+                onPick={(picked) => {
+                  setEmail(picked);
+                  setNoAccount(null);
+                }}
+              />
+            ) : null}
           </div>
         )}
       </SheetContent>

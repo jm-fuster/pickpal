@@ -301,6 +301,14 @@ export default function PrivacyPage() {
             antigua, para no borrarle sus datos por una decisión que no tomó
             ella.
           </p>
+          <p className="text-sm text-foreground">
+            Al compartir una ficha o tu lista, PickPal te sugiere a quien ya
+            compartes algo contigo o con quien tú compartes algo, con su nombre
+            de la cuenta y su email. Nunca a los demás lectores de una lista
+            ajena. Si el email que escribes no tiene cuenta, puedes mandarle tú
+            una invitación desde tu móvil: PickPal no le escribe ni guarda ese
+            email.
+          </p>
         </section>
 
         <section className="space-y-3">

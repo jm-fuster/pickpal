@@ -322,6 +322,23 @@ cron de avisos por correo).
   dedupe de `emailNotifications` es por destinatario: antes era global por
   fecha y el aviso de la dueña habría tapado el del invitado. Ver
   [`email-notifications.md`](email-notifications.md) · «Fichas compartidas».
+- **Sugerencias al compartir (12-dic-2026): solo cuentas que ya ves.**
+  `shareContacts.mine` junta, por índice y con tope de 200 filas por lectura,
+  quién está contigo en una ficha (dueño e invitados, que el diálogo de
+  compartir ya enseña), quién lee tus listas y quién te comparte la suya.
+  Nunca los demás lectores de una lista ajena. Las filas `hidden` de tus
+  lectores (te han bloqueado) cuentan igual, porque si faltaran delatarían el
+  bloqueo; la lista de alguien a quien bloqueaste tú, no. Devuelve como
+  mucho 30 `clerkUserId`s y `/api/share-contacts` los pasa a nombre y email
+  con Clerk. No gasta cupo: no contesta nada sobre un email escrito por ti,
+  así que no es el oráculo de §5. Tocar una sugerencia solo rellena el
+  campo; compartir sigue pasando por la ruta de siempre.
+- **Sin cuenta, la invitación la manda quien comparte.** Las dos rutas de
+  compartir devuelven `code: "no_account"` con el 404 y el diálogo ofrece
+  «Copiar invitación» (o el menú de compartir del sistema en táctil): un
+  texto con el email escrito y la dirección de la app. PickPal no envía
+  nada ni guarda ese email, así que no hay correo a terceros que limitar.
+  El registro sigue en lista de espera: esa persona entra cuando se aprueba.
 
 ### 10. La app no se indexa en buscadores
 

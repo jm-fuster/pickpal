@@ -152,6 +152,8 @@ export async function POST(req: NextRequest) {
         {
           error:
             "No hay ninguna cuenta de PickPal con ese email. Cuando esa persona se la cree, vuelve a invitarla.",
+          // El diálogo ofrece entonces «Copiar invitación» en vez del error.
+          code: "no_account",
         },
         { status: 404 },
       );
