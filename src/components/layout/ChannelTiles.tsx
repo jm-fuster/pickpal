@@ -12,6 +12,7 @@ import {
   currentPushSubscription,
   ensureRegistration,
   pushSupported,
+  failureMessage,
   subscribeThisDevice,
 } from "@/lib/push";
 
@@ -179,11 +180,7 @@ export function PushChannelTile({ onChange }: { onChange?: (on: boolean) => void
       return;
     }
     report(result.step, result.error);
-    toast.error(
-      "brave" in navigator && result.step === "subscribe"
-        ? "Brave los bloquea: en Privacidad, activa los servicios de Google para mensajería push."
-        : "No se pudieron activar en este navegador.",
-    );
+    toast.error(failureMessage(result.step, result.error), { duration: 10_000 });
   };
 
   const toggle = async () => {

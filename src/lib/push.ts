@@ -160,3 +160,24 @@ function browserExtras() {
     installed: window.matchMedia("(display-mode: standalone)").matches,
   };
 }
+
+/**
+ * Qué decir cuando el navegador no consigue suscribirse. «push service error»
+ * es el servicio de avisos del navegador contestando con un error, no PickPal.
+ * En Brave viene apagado de serie. En Android (visto el 12-dic-2026 en un
+ * Xiaomi con Chrome, con el permiso ya concedido) suele ser el sistema
+ * frenando a Servicios de Google Play o a Chrome en segundo plano.
+ */
+export function failureMessage(
+  step: PushFailureStep,
+  error: string,
+  { brave = "brave" in navigator, android = /Android/.test(navigator.userAgent) } = {},
+): string {
+  if (step === "subscribe" && brave) {
+    return "Brave los bloquea: en Privacidad, activa los servicios de Google para mensajería push.";
+  }
+  if (step === "subscribe" && android && /push service/i.test(error)) {
+    return "Chrome no logra conectar con Google para los avisos. Quita el ahorro de batería a Servicios de Google Play y a Chrome.";
+  }
+  return "No se pudieron activar en este navegador.";
+}

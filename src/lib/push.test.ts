@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { browserLabel } from "./push";
+import { browserLabel, failureMessage } from "./push";
 
 const plain = { brave: false, installed: false };
 
@@ -28,5 +28,23 @@ describe("browserLabel", () => {
   test("Firefox en Mac, sin versión en la etiqueta", () => {
     const ua = "Mozilla/5.0 (Macintosh; Intel Mac OS X 14.5; rv:133.0) Gecko/20100101 Firefox/133.0";
     expect(browserLabel(ua, plain)).toBe("Firefox · macOS");
+  });
+});
+
+describe("failureMessage", () => {
+  const PUSH_SERVICE = "AbortError: Registration failed - push service error";
+
+  test("Chrome en Android con el servicio de avisos fallando: batería de Google Play", () => {
+    expect(failureMessage("subscribe", PUSH_SERVICE, { brave: false, android: true })).toMatch(/Servicios de Google Play/);
+  });
+
+  test("Brave manda aunque sea Android", () => {
+    expect(failureMessage("subscribe", PUSH_SERVICE, { brave: true, android: true })).toMatch(/^Brave/);
+  });
+
+  test("en escritorio, u otro paso, el mensaje genérico", () => {
+    const generic = "No se pudieron activar en este navegador.";
+    expect(failureMessage("subscribe", PUSH_SERVICE, { brave: false, android: false })).toBe(generic);
+    expect(failureMessage("register", PUSH_SERVICE, { brave: false, android: true })).toBe(generic);
   });
 });
