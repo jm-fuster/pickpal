@@ -379,7 +379,7 @@ function RowTitle({ title, onRename }: { title: string; onRename: (title: string
       }}
       placeholder="Ponle nombre"
       aria-label="Qué es"
-      className="h-8 border-transparent bg-transparent px-1.5 shadow-none hover:border-input focus-visible:border-ring"
+      className="h-9 border-transparent bg-transparent px-1.5 shadow-none hover:border-input focus-visible:border-ring"
     />
   );
 }

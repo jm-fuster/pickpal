@@ -19,7 +19,7 @@ export type MenuAction = {
 export type MenuGroup = { heading?: string; actions: MenuAction[] };
 
 const ITEM =
-  "flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-muted focus-visible:bg-muted outline-hidden disabled:pointer-events-none disabled:opacity-50";
+  "flex w-full items-center gap-3 min-h-9 rounded-md px-2.5 py-2 text-left text-sm pointer-coarse:min-h-11 transition-colors hover:bg-muted focus-visible:bg-muted outline-hidden disabled:pointer-events-none disabled:opacity-50";
 
 /**
  * El «⋯» de las filas y tarjetas de la ficha: editar, mover, quitar. Es el

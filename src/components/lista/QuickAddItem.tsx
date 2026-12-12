@@ -592,7 +592,7 @@ export function QuickAddItem({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="flex h-8 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-input/50 text-sm text-muted-foreground transition-colors hover:border-input hover:bg-muted/40 hover:text-foreground pointer-coarse:h-11"
+                className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-input/50 text-sm text-muted-foreground transition-colors hover:border-input hover:bg-muted/40 hover:text-foreground pointer-coarse:h-11"
               >
                 <Camera className="size-4" aria-hidden />
                 Añadir una foto

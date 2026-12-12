@@ -123,7 +123,7 @@ export function BirthProfileSheet({
               id="bebe-fecha"
               type="button"
               onClick={() => setPickerOpen(true)}
-              className="h-8 w-full rounded-md border bg-background px-3 text-left text-sm transition-colors hover:bg-muted/50 pointer-coarse:h-11"
+              className="h-9 w-full rounded-md border bg-background px-3 text-left text-sm transition-colors hover:bg-muted/50 pointer-coarse:h-11"
             >
               {formatDate(date.day, date.month, date.year)}
             </button>

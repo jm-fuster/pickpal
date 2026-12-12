@@ -338,7 +338,7 @@ export function IncomingListCard({
           <PopoverContent align="end" className="w-auto gap-0.5 p-1.5">
             <button
               type="button"
-              className="flex w-full items-center rounded-md px-2.5 py-2 text-left text-sm transition-colors outline-hidden hover:bg-muted focus-visible:bg-muted disabled:pointer-events-none disabled:opacity-50"
+              className="flex min-h-9 w-full items-center rounded-md px-2.5 py-2 text-left text-sm pointer-coarse:min-h-11 transition-colors outline-hidden hover:bg-muted focus-visible:bg-muted disabled:pointer-events-none disabled:opacity-50"
               onClick={() => {
                 setMenuOpen(false);
                 setConfirmBlock(true);

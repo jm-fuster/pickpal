@@ -455,7 +455,7 @@ function FilterChip({
       title={title}
       onClick={onClick}
       className={cn(
-        "relative h-8 rounded-full border px-3.5 text-sm transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5",
+        "relative h-9 rounded-full border px-3.5 text-sm transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5",
         pressed
           ? "border-primary bg-primary text-primary-foreground"
           : "border-input text-muted-foreground hover:bg-muted hover:text-foreground",

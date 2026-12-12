@@ -80,7 +80,7 @@ export function BudgetRangeSlider({
             onChange={(e) =>
               onMinChange(e.target.value !== "" ? Number(e.target.value) : undefined)
             }
-            className="h-7 w-20 pointer-coarse:w-22"
+            className="h-8 w-20 pointer-coarse:w-22"
           />
           <span className="text-muted-foreground">€</span>
         </div>
@@ -98,7 +98,7 @@ export function BudgetRangeSlider({
             onChange={(e) =>
               onMaxChange(e.target.value !== "" ? Number(e.target.value) : undefined)
             }
-            className="h-7 w-20 pointer-coarse:w-22"
+            className="h-8 w-20 pointer-coarse:w-22"
           />
           <span className="text-muted-foreground">€</span>
         </div>

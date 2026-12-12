@@ -406,7 +406,7 @@ export default function SettingsPage() {
             gestiona Clerk y se piden allí.
           </p>
         </div>
-        <Button variant="outline" className="h-auto min-h-8 whitespace-normal py-1.5" onClick={handleExport} disabled={exporting}>
+        <Button variant="outline" className="h-auto min-h-9 whitespace-normal py-1.5" onClick={handleExport} disabled={exporting}>
           <Download className="size-4" aria-hidden />
           {exporting ? "Preparando…" : "Descargar JSON"}
         </Button>
@@ -421,7 +421,7 @@ export default function SettingsPage() {
             están.
           </p>
         </div>
-        <Button variant="outline" className="h-auto min-h-8 whitespace-normal py-1.5" onClick={handleSignOut} disabled={signingOut}>
+        <Button variant="outline" className="h-auto min-h-9 whitespace-normal py-1.5" onClick={handleSignOut} disabled={signingOut}>
           <LogOut className="size-4" aria-hidden />
           {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
         </Button>
@@ -439,7 +439,7 @@ export default function SettingsPage() {
         </div>
         <Button
           variant="destructive"
-          className="h-auto min-h-8 whitespace-normal py-1.5"
+          className="h-auto min-h-9 whitespace-normal py-1.5"
           onClick={() => {
             setDeleteConfirmText("");
             setDeleteOpen(true);

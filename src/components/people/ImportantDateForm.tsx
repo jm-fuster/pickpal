@@ -222,7 +222,7 @@ export function ImportantDateForm({
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
-            className={`h-8 pointer-coarse:h-11 w-full rounded-md border bg-background px-3 text-sm text-left transition-colors hover:bg-muted/50 ${!watchedDay || !watchedMonth ? "text-subtle-foreground" : ""}`}
+            className={`h-9 pointer-coarse:h-11 w-full rounded-md border bg-background px-3 text-sm text-left transition-colors hover:bg-muted/50 ${!watchedDay || !watchedMonth ? "text-subtle-foreground" : ""}`}
           >
             {watchedDay && watchedMonth
               ? formatDate(watchedDay, watchedMonth, watchedYear)
@@ -445,7 +445,7 @@ export function EditImportantDateInline({
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className={`md:hidden h-8 pointer-coarse:h-11 w-full rounded-md border bg-background px-3 text-sm text-left transition-colors hover:bg-muted/50 ${!watchedDay || !watchedMonth ? "text-subtle-foreground" : ""}`}
+          className={`md:hidden h-9 pointer-coarse:h-11 w-full rounded-md border bg-background px-3 text-sm text-left transition-colors hover:bg-muted/50 ${!watchedDay || !watchedMonth ? "text-subtle-foreground" : ""}`}
         >
           {watchedDay && watchedMonth
             ? formatDate(watchedDay, watchedMonth, watchedYear)

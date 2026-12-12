@@ -144,7 +144,7 @@ export function IdeaStores({
           rel="noopener noreferrer"
           title={STORE_LABELS[store]}
           aria-label={`Buscar ${idea.title} en ${STORE_LABELS[store]} (abre en una pestaña nueva)`}
-          className="inline-flex size-7 items-center justify-center rounded-md border border-border/70 bg-background transition-colors hover:bg-muted"
+          className="relative inline-flex size-8 items-center justify-center rounded-md border border-border/70 bg-background transition-colors hover:bg-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={STORE_ICONS[store]} alt="" aria-hidden className="size-4 rounded-sm bg-white object-contain p-px" />

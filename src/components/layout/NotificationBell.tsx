@@ -35,7 +35,7 @@ export function NotificationBell() {
   return (
     <Popover>
       <PopoverTrigger
-        className="relative inline-flex items-center justify-center size-8 pointer-coarse:size-11 rounded-md hover:bg-muted transition-colors"
+        className="relative inline-flex items-center justify-center size-9 pointer-coarse:size-11 rounded-md hover:bg-muted transition-colors"
         aria-label={
           count === 0
             ? "Notificaciones: sin fechas próximas"
