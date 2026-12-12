@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check, Gift, RefreshCw, X } from "lucide-react";
+import { Check, Gift, RefreshCw } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { useQuery, useMutation } from "convex/react";
 import { toast } from "sonner";
@@ -55,16 +55,12 @@ const IDEAS_GRID = "grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4";
 interface GiftsPanelProps {
   personId: Id<"people">;
   initialOccasion?: string;
-  embedded?: boolean;
-  onClose?: () => void;
   backHref?: string;
 }
 
 export function GiftsPanel({
   personId,
   initialOccasion,
-  embedded = false,
-  onClose,
   backHref: _backHref = "/seres-queridos",
 }: GiftsPanelProps) {
   const { isLoaded, isSignedIn } = useAuth();
@@ -124,7 +120,6 @@ export function GiftsPanel({
   // Guardar en curso: dos toques antes de que conteste el servidor no guardan dos veces.
   const savingTitles = useRef(new Set<string>());
   const controlsRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const { ref: flipRef, capture: captureFlip, item: flipItem } = useFlip<HTMLDivElement>();
 
   const removeIdea = useMutation(api.recommendations.removeIdea);
@@ -202,23 +197,6 @@ export function GiftsPanel({
   }, []);
 
   useEffect(() => {
-    if (!embedded) return;
-    const container = scrollContainerRef.current;
-    if (!container) return;
-    const check = () => {
-      const controls = controlsRef.current;
-      if (!controls) { setShowHeaderRegen(false); return; }
-      const controlsBottom = controls.getBoundingClientRect().bottom;
-      const containerTop = container.getBoundingClientRect().top;
-      setShowHeaderRegen(controlsBottom < containerTop);
-    };
-    check();
-    container.addEventListener("scroll", check, { passive: true });
-    return () => container.removeEventListener("scroll", check);
-  }, [embedded, person]);
-
-  useEffect(() => {
-    if (embedded) return;
     const check = () => {
       const controls = controlsRef.current;
       if (!controls) { setShowHeaderRegen(false); return; }
@@ -227,7 +205,7 @@ export function GiftsPanel({
     check();
     window.addEventListener("scroll", check, { passive: true });
     return () => window.removeEventListener("scroll", check);
-  }, [embedded, person]);
+  }, [person]);
 
   const cached = useQuery(
     api.recommendations.getByPersonOccasion,
@@ -237,24 +215,16 @@ export function GiftsPanel({
   );
 
   if (!ready || person === undefined) {
-    return embedded ? (
-      <div className="rounded-2xl border border-border/60 bg-card p-6">
-        <LoadingFallback />
-      </div>
-    ) : (
-      <LoadingFallback />
-    );
+    return <LoadingFallback />;
   }
 
   if (person === null) {
     return (
       <div className="p-8 space-y-3">
         <p>Persona no encontrada.</p>
-        {!embedded && (
-          <Link href="/seres-queridos" className={cn(buttonVariants({ variant: "outline" }))}>
-            Volver
-          </Link>
-        )}
+        <Link href="/seres-queridos" className={cn(buttonVariants({ variant: "outline" }))}>
+          Volver
+        </Link>
       </div>
     );
   }
@@ -521,26 +491,24 @@ export function GiftsPanel({
 
   const content = (
     // @container: la rejilla de ideas cuenta columnas por el sitio que tiene
-    // (panel estrecho o página entera), como la de la ficha.
+    // (al lado de la lista en escritorio o la página entera), como la de la ficha.
     <div className="@container flex flex-col gap-6">
-      {!embedded && (
-        <div className="space-y-3">
-          <BackLink />
-          {person && (
-            <Link
-              href={`/seres-queridos/${personId}`}
-              className="flex items-center gap-3 w-fit group"
-            >
-              <Avatar className="size-9 shrink-0">
-                {person.avatarUrl ? <AvatarImage src={person.avatarUrl} /> : null}
-                <AvatarFallback>{initials(person.name)}</AvatarFallback>
-              </Avatar>
-              <span className="font-medium group-hover:underline">{person.name}</span>
-            </Link>
-          )}
-          <h1 className="text-4xl font-medium leading-tight">Ideas de regalo</h1>
-        </div>
-      )}
+      <div className="space-y-3">
+        <BackLink />
+        {person && (
+          <Link
+            href={`/seres-queridos/${personId}`}
+            className="flex items-center gap-3 w-fit group"
+          >
+            <Avatar className="size-9 shrink-0">
+              {person.avatarUrl ? <AvatarImage src={person.avatarUrl} /> : null}
+              <AvatarFallback>{initials(person.name)}</AvatarFallback>
+            </Avatar>
+            <span className="font-medium group-hover:underline">{person.name}</span>
+          </Link>
+        )}
+        <h1 className="text-4xl font-medium leading-tight">Ideas de regalo</h1>
+      </div>
 
       <div ref={controlsRef} className="rounded-2xl border border-dashed border-border/70 bg-card/40 p-5 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
@@ -767,64 +735,6 @@ export function GiftsPanel({
       )}
     </div>
   );
-
-  if (embedded) {
-    return (
-      <div className="rounded-2xl border border-border/60 bg-card shadow-sm overflow-hidden h-full flex flex-col">
-        {/* Cabecera fija */}
-        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border/40 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <Avatar className="size-9 shrink-0">
-              {person.avatarUrl ? (
-                <AvatarImage src={person.avatarUrl} alt={person.name} />
-              ) : null}
-              <AvatarFallback>{initials(person.name)}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <p className="font-medium truncate">{person.name}</p>
-              <p className="text-xs text-muted-foreground">Ideas de regalo</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {/* En el panel de Seres queridos la fila ya no navega: la ficha se abre desde aquí. */}
-            <Link
-              href={`/seres-queridos/${personId}`}
-              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
-            >
-              Abrir ficha
-            </Link>
-            {(hasCached || ideas) && (
-              <Button
-                size="sm"
-                onClick={generate}
-                disabled={loading}
-                className={[
-                  "transition-opacity duration-200",
-                  showHeaderRegen ? "opacity-100" : "opacity-0 pointer-events-none",
-                ].join(" ")}
-              >
-                <RefreshCw className="size-3.5" aria-hidden />
-                {loading ? "Generando…" : "Regenerar"}
-              </Button>
-            )}
-            {onClose && (
-              <button
-                onClick={onClose}
-                className="rounded-md p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                aria-label="Cerrar panel"
-              >
-                <X className="size-4" aria-hidden />
-              </button>
-            )}
-          </div>
-        </div>
-        {/* Cuerpo scrollable */}
-        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto p-5 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-border/60 [scrollbar-width:thin] [scrollbar-color:hsl(var(--border)/0.6)_transparent]">
-          {content}
-        </div>
-      </div>
-    );
-  }
 
   return (
     <main className="flex flex-1 flex-col gap-8 p-4 sm:p-6 lg:p-8 max-w-6xl">

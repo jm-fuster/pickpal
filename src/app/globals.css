@@ -249,17 +249,6 @@
     vt-fade-in var(--dur-swap) var(--ease-paper) 60ms both,
     vt-rise 280ms var(--ease-paper) both;
 }
-/* Otra fecha en el panel de la agenda: mismo sitio, otro contenido. Al
-   abrirse llega 12 px desde su lado. */
-::view-transition-old(.panel-exit) {
-  animation: vt-fade-out 120ms var(--ease-swap) both;
-}
-::view-transition-new(.panel-enter) {
-  --vt-from: 12px 0;
-  animation:
-    vt-fade-in var(--dur-swap) var(--ease-paper) 60ms both,
-    vt-rise var(--dur-move) var(--ease-paper) both;
-}
 @keyframes vt-fade-out {
   to {
     opacity: 0;
@@ -277,8 +266,7 @@
 }
 /* Con movimiento reducido, solo el fundido. */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(.page-enter),
-  ::view-transition-new(.panel-enter) {
+  ::view-transition-new(.page-enter) {
     animation: vt-fade-in var(--dur-swap) var(--ease-paper) 60ms both;
   }
 }

@@ -184,8 +184,12 @@ function PersonDetailContent({
   ];
 
   return (
-    <main className="flex flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8 w-full max-w-6xl xl:sidebar-collapsed:max-w-[86rem] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--dur-swap)">
-      <BackLink />
+    // @container: desde xl la ficha va al lado de la lista (layout de
+    // /seres-queridos) y sus columnas dependen del sitio que le queda, no de
+    // la ventana.
+    <main className="@container flex flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8 w-full max-w-6xl xl:sidebar-collapsed:max-w-[86rem] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--dur-swap)">
+      {/* Desde xl la lista está a la izquierda: no hay a dónde volver. */}
+      <BackLink className="xl:hidden" />
 
       {/* ── Cabecera: foto, nombre y relación, un bloque editable más ── */}
       <PersonHeader
@@ -251,7 +255,8 @@ function PersonDetailContent({
       </Dialog>
 
       {/* En el móvil, dos pestañas justo bajo la cabecera; desde md, las dos
-          columnas a la vez. */}
+          columnas a la vez. Desde xl, al lado de la lista, una debajo de otra
+          hasta que caben las dos (56rem de ficha). */}
       <div role="tablist" aria-label="Secciones de la ficha" className="-mb-2 flex border-b border-border md:hidden">
         {tabs.map((t) => (
           <button
@@ -272,7 +277,7 @@ function PersonDetailContent({
         ))}
       </div>
 
-      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid items-start gap-6 md:max-xl:grid-cols-[minmax(0,1fr)_18rem] xl:@4xl:grid-cols-[minmax(0,1fr)_18rem] xl:@5xl:grid-cols-[minmax(0,1fr)_22rem]">
         {/* ── Regalos: la ocasión abierta, su lista y el historial ── */}
         <div
           id="panel-regalos"
