@@ -83,6 +83,15 @@ de la propia app, no un tercero pasivo.
   a compartir, con mención explícita a las alergias, antes de confirmar — no
   basta con que esté en esta página (ver `AiNotesNotice` para el mismo
   principio aplicado a las notas).
+- **La relación, de cada uno (12-dic-2026):** qué es la persona para quien
+  recibe la ficha («Familia», «Amigo/a»…) se guarda en su fila de
+  `personShares` y no la ven los demás; al compartir se copia la del dueño,
+  salvo «Pareja». Es la que va a Gemini cuando ese invitado pide ideas. Para
+  la tarjeta «Lucía te ha compartido 4 fichas» se copia también el nombre de
+  pila de quien comparte, del JWT de Clerk, como en las listas (§2.6). Se
+  borran con la fila: al desligarse, al borrar la ficha o al cerrar la cuenta
+  del invitado. Si quien la creó cierra la suya, la ficha pasa a otro invitado
+  y su nombre se borra de las filas que quedan.
 - **Quién puede qué:** solo quien creó la ficha puede compartirla o borrarla
   para todos. Quien recibe el acceso puede desligarse cuando quiera
   (`personShares.leave`) sin que la ficha desaparezca para el resto.

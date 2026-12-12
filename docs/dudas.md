@@ -362,6 +362,13 @@ _Ninguna ahora mismo._
     acceso, no solo del dueño** — igual que el historial y las ideas
     guardadas: es lo que hace útil mantener una sola ficha entre varios en vez
     de que cada uno lleve la suya.
+  - **Salvo la relación (12-dic-2026).** Es lo único de la ficha que es de
+    cada uno: la pareja de Lucía es la cuñada de su hermano, y la IA pensaba
+    sus ideas como si fuera la suya. Va en `personShares.relationship`; al
+    compartir se copia la del dueño menos «Pareja», y quien recibe la confirma
+    en «Lucía te ha compartido N fichas». A la vez llegó «Compartir fichas»
+    en Seres queridos, para pasar varias de golpe a quien acaba de entrar.
+    Invitar sigue siendo solo del dueño.
 
 - [x] **Exportación de datos.** Hecha el 20-sep-2026. Era una obligación legal
   (RGPD art. 20) que `/privacidad` cumplía prometiendo enviarla a mano, con un

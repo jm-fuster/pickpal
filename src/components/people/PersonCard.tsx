@@ -3,11 +3,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { nextDatePhrase } from "@/lib/dates";
-import { RELATIONSHIPS } from "@/lib/options";
+import { relationshipLabel } from "@/lib/options";
 import type { Doc } from "../../../convex/_generated/dataModel";
 
-const relationshipLabel = (value: string) =>
-  RELATIONSHIPS.find((r) => r.value === value)?.label ?? value;
 
 const initials = (name: string) =>
   name

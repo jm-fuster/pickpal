@@ -4,7 +4,7 @@ import { requireUser } from "./auth";
 import { validateDateInput } from "./validators";
 import { checkAndIncrement } from "./rateLimit";
 import { Doc, Id } from "./_generated/dataModel";
-import { assertPersonAccess, personHasAccess } from "./personShares";
+import { asSeenBy, assertPersonAccess, personHasAccess } from "./personShares";
 import { normalizeLabel } from "./eventLabels";
 import { deleteGiftAskDismissalsForDate } from "./giftAsks";
 
@@ -126,7 +126,12 @@ export const getUpcoming = query({
       .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
       .collect();
     const shared = (
-      await Promise.all(shares.map((s) => ctx.db.get(s.personId)))
+      await Promise.all(
+        shares.map(async (s) => {
+          const person = await ctx.db.get(s.personId);
+          return person ? asSeenBy(person, s) : null;
+        }),
+      )
     ).filter((p): p is Doc<"people"> => p !== null);
     const people = [...owned, ...shared];
 

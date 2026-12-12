@@ -35,6 +35,7 @@ export function pickSuggestions(
 
 export type InviteSubject =
   | { kind: "person"; personName: string }
+  | { kind: "people"; count: number }
   | { kind: "list" }
   | { kind: "managed"; forName: string };
 
@@ -46,8 +47,30 @@ export function invitationText(subject: InviteSubject, email: string, url: strin
   const what =
     subject.kind === "person"
       ? `la ficha de ${subject.personName} en PickPal, para que no le repitamos regalos`
-      : subject.kind === "managed"
-        ? `la lista de regalos de ${subject.forName} en PickPal`
-        : "mi lista de regalos en PickPal";
-  return `Quiero compartirte ${what}. Hazte una cuenta con este email (${email}) y te la comparto: ${url}`;
+      : subject.kind === "people"
+        ? `las fichas de ${subject.count} personas en PickPal, para que no les repitamos regalos`
+        : subject.kind === "managed"
+          ? `la lista de regalos de ${subject.forName} en PickPal`
+          : "mi lista de regalos en PickPal";
+  const pronoun = subject.kind === "people" ? "las" : "la";
+  return `Quiero compartirte ${what}. Hazte una cuenta con este email (${email}) y te ${pronoun} comparto: ${url}`;
+}
+
+const fold = (s: string) =>
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/**
+ * ¿Puede ser la ficha de la persona con la que compartes? Al compartir varias
+ * fichas de golpe, la de tu hermano no debería ir a tu hermano: vería las
+ * ideas que guardas para él. Compara las palabras del nombre (de 3 letras o
+ * más) con las de lo que va antes de la @. Solo desmarca y avisa; quien
+ * comparte decide.
+ */
+export function sameNameAsEmail(personName: string, email: string): boolean {
+  const local = fold(email.split("@")[0] ?? "");
+  const emailWords = new Set(local.split(/[^a-z]+/).filter((w) => w.length >= 3));
+  if (emailWords.size === 0) return false;
+  return fold(personName)
+    .split(/[^a-z]+/)
+    .some((w) => w.length >= 3 && emailWords.has(w));
 }

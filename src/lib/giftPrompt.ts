@@ -43,6 +43,8 @@ export const buildPrompt = (
   // (`ageBandForPrompt` en ageBand.ts). Nunca la edad exacta.
   ageBand: string | null = null,
 ) => {
+  // "" = un invitado que aún no ha dicho qué es para él: sin la línea, la IA
+  // no supone una relación que no es la suya.
   const relationshipLabel =
     RELATIONSHIPS.find((r) => r.value === person.relationship)?.label ??
     person.relationship;
@@ -170,8 +172,7 @@ Ocasión: ${occasionLabel}
 
 Persona (su ficha):
 - Nombre: ${firstName}
-${ageBand ? `- Edad aproximada: ${ageBand}\n` : ""}- Relación con quien regala: ${relationshipLabel}
-- Intereses: ${interestsText}
+${ageBand ? `- Edad aproximada: ${ageBand}\n` : ""}${relationshipLabel ? `- Relación con quien regala: ${relationshipLabel}\n` : ""}- Intereses: ${interestsText}
 ${brandsLine ? brandsLine + "\n" : ""}- Notas: ${notesText}
 - Presupuesto: ${budgetText}
 ${practicalLines ? practicalLines + "\n" : ""}${historyLines}${discardedLine}

@@ -291,7 +291,10 @@ export default function PrivacyPage() {
             <strong> no</strong> se comparten: cada persona genera y ve las
             suyas. Si tiene activados los avisos por correo, también le llegan
             los de las fechas de esa ficha, con la antelación que haya elegido
-            en sus Ajustes.
+            en sus Ajustes. Lo que no se comparte es la relación: cada uno
+            dice qué es esa persona para él, y es la que se usa al pedir sus
+            ideas. Para avisarle de que le has compartido fichas, PickPal le
+            enseña tu nombre de pila.
           </p>
           <p className="text-sm text-foreground">
             Solo quien creó la ficha puede compartirla o borrarla para todos.

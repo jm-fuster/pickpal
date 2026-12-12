@@ -7,10 +7,12 @@ import { checkAndIncrement } from "./rateLimit";
 import { deleteSavedIdea } from "./ideaPhotos";
 import { deleteGiftAskDismissalsForDate } from "./giftAsks";
 import {
+  asSeenBy,
   assertIsOwner,
   assertPersonAccess,
   deleteSharesForPerson,
   personHasAccess,
+  shareOf,
 } from "./personShares";
 
 export const CREATE_PERSON_DAILY_LIMIT = 50;
@@ -76,8 +78,14 @@ export const getAll = query({
       .query("personShares")
       .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
       .collect();
+    // Cada una con la relación del invitado, no la del dueño (`asSeenBy`).
     const shared = (
-      await Promise.all(shares.map((s) => ctx.db.get(s.personId)))
+      await Promise.all(
+        shares.map(async (s) => {
+          const person = await ctx.db.get(s.personId);
+          return person ? asSeenBy(person, s) : null;
+        }),
+      )
     ).filter((p): p is NonNullable<typeof p> => p !== null);
 
     return [...owned, ...shared];
@@ -89,10 +97,12 @@ export const getById = query({
   handler: async (ctx, { id }) => {
     const clerkUserId = await requireUser(ctx);
     const person = await ctx.db.get(id);
-    if (!(await personHasAccess(ctx, person, clerkUserId))) {
+    if (!person || !(await personHasAccess(ctx, person, clerkUserId))) {
       return null;
     }
-    return person;
+    // También la lee la ruta de ideas: el prompt lleva la relación de quien pide.
+    if (person.clerkUserId === clerkUserId) return person;
+    return asSeenBy(person, await shareOf(ctx, id, clerkUserId));
   },
 });
 
@@ -141,7 +151,15 @@ export const update = mutation({
     // Editar la ficha es de todos con acceso, no solo de quien la creó: es
     // precisamente lo que hace útil compartirla (tres hermanos mantienen una
     // sola ficha de sus padres).
-    await assertPersonAccess(ctx, id, clerkUserId);
+    const person = await assertPersonAccess(ctx, id, clerkUserId);
+    // La relación es de cada uno (12-dic-2026): la de un invitado va a su
+    // fila de `personShares` y no cambia la que ven los demás.
+    if (person.clerkUserId !== clerkUserId && patch.relationship !== undefined) {
+      validatePersonInput({ relationship: patch.relationship });
+      const share = await shareOf(ctx, id, clerkUserId);
+      if (share) await ctx.db.patch(share._id, { relationship: patch.relationship });
+      delete patch.relationship;
+    }
     // Solo el parche, no el documento fusionado. Las comprobaciones de
     // `validatePersonInput` son campo a campo e independientes entre sí, así
     // que revalidar lo ya guardado no protege de nada: lo único que consigue

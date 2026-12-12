@@ -11,11 +11,10 @@ import { AvatarPickerDialog } from "@/components/people/AvatarPickerDialog";
 import { ActionMenu } from "@/components/people/ActionMenu";
 import type { BlockEditing } from "@/components/people/AboutPersonCard";
 import { useRestoreFocus } from "@/components/people/useRestoreFocus";
-import { RELATIONSHIPS } from "@/lib/options";
+import { RELATIONSHIPS, relationshipLabel } from "@/lib/options";
 
 type HeaderFields = { name?: string; relationship?: string; avatarUrl?: string };
 
-const relationshipLabel = (value: string) => RELATIONSHIPS.find((r) => r.value === value)?.label ?? value;
 
 /**
  * La cabecera de la ficha: foto, nombre y relación. Es un bloque más de
@@ -108,7 +107,11 @@ export function PersonHeader({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor={`${id}-relationship`}>Relación</Label>
+            {/* En una ficha compartida, la relación es de cada uno (convex/people.ts · update). */}
+            <div className="flex items-baseline justify-between gap-2">
+              <Label htmlFor={`${id}-relationship`}>Relación</Label>
+              {!isOwner && <span className="text-xs text-muted-foreground">Solo para ti</span>}
+            </div>
             <Select
               value={relationship}
               onValueChange={(v) => {

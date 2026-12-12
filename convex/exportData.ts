@@ -134,6 +134,8 @@ export const mine = query({
         return {
           nombre: persona?.name ?? null,
           desde: s._creationTime,
+          // La relación que elegiste tú para ella; vacío, la de quien la creó.
+          relacion: s.relationship ?? null,
           ideasGeneradasPorLaIA: ideasGeneradas.map(limpiar),
         };
       }),

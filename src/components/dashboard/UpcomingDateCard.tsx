@@ -4,7 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
-import { RELATIONSHIPS } from "@/lib/options";
+import { relationshipLabel } from "@/lib/options";
 import type { Doc } from "../../../convex/_generated/dataModel";
 
 interface UpcomingDateCardProps {
@@ -22,8 +22,6 @@ const initials = (name: string) =>
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
 
-const relationshipLabel = (value: string) =>
-  RELATIONSHIPS.find((r) => r.value === value)?.label ?? value;
 
 function budgetLabel(min?: number, max?: number): string | null {
   const fmt = (v: number) => Math.round(v / 100);

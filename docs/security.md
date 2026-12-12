@@ -165,7 +165,7 @@ Aplícalo a cualquier mutation que:
 - Llame a APIs externas de pago (cuota).
 - Envíe notificaciones / emails.
 
-Buckets actuales: `create_person` (50/día), `create_date` (100/día), `save_idea` (50/día), `invite_person` (20/día — compartir una ficha, ver §9), `invite_lookup` (30/día — comprobar un email antes de invitar, ver §9; lo comparten las fichas y «Mi lista»), `create_list_item` (100/día), `import_list` (5/día — «Pegar una lista»: una unidad por importación, no por fila, porque fila a fila una lista de 100 gastaría el cupo entero de `create_list_item`; `lists.importItems` valida todas las filas antes de insertar ninguna, con el número de fila en el error, y comprueba el tope de 100 elementos antes que el cupo, así que ni una fila inválida ni una lista que no cabe gastan la unidad; ver §11), `claim_list_item` (100/día — marcar «Lo regalo yo»), `invite_list` (20/día — compartir tu lista, por email o de vuelta; ver §11; también se gasta cuando quien recibe te tiene bloqueado, ver §11), `list_photo_upload` (30/día — direcciones de subida de fotos de «Mi lista»; se gasta en `lists.generatePhotoUploadUrl`, antes de que el navegador suba nada, porque lo que ocupa almacenamiento es la subida y no el apunte), `create_managed_list` (10/día — empezar una lista a cargo, ver §11; `lists.createManagedList` comprueba antes el tope de 5 listas por adulto, así que llegar a él no gasta la unidad, y como borrar una lista no devuelve nada, crear y borrar en bucle se para en 10), `generate_ideas_attempt` (30/día — cada `recommendationUsage.reserve` que pasa, salga o no la generación; ver abajo), `create_gift_history` (100/día — `giftHistory.create`; se gasta después de validar, así que una entrada inválida no cuesta nada; hasta el 12-dic-2026 no tenía cubo y era la única mutation que creaba filas sin tope), `push_failure_log` (20/día — `push.reportSubscribeFailure`, una línea en el log cuando el navegador no logra activar los avisos; ver «Lo que NO está implementado»), `recommendationUsage` (10/día, tabla aparte por motivos históricos).
+Buckets actuales: `create_person` (50/día), `create_date` (100/día), `save_idea` (50/día), `invite_person` (20/día — compartir una ficha, o varias con la misma persona de una vez, ver §9), `invite_lookup` (30/día — comprobar un email antes de invitar, ver §9; lo comparten las fichas y «Mi lista»), `create_list_item` (100/día), `import_list` (5/día — «Pegar una lista»: una unidad por importación, no por fila, porque fila a fila una lista de 100 gastaría el cupo entero de `create_list_item`; `lists.importItems` valida todas las filas antes de insertar ninguna, con el número de fila en el error, y comprueba el tope de 100 elementos antes que el cupo, así que ni una fila inválida ni una lista que no cabe gastan la unidad; ver §11), `claim_list_item` (100/día — marcar «Lo regalo yo»), `invite_list` (20/día — compartir tu lista, por email o de vuelta; ver §11; también se gasta cuando quien recibe te tiene bloqueado, ver §11), `list_photo_upload` (30/día — direcciones de subida de fotos de «Mi lista»; se gasta en `lists.generatePhotoUploadUrl`, antes de que el navegador suba nada, porque lo que ocupa almacenamiento es la subida y no el apunte), `create_managed_list` (10/día — empezar una lista a cargo, ver §11; `lists.createManagedList` comprueba antes el tope de 5 listas por adulto, así que llegar a él no gasta la unidad, y como borrar una lista no devuelve nada, crear y borrar en bucle se para en 10), `generate_ideas_attempt` (30/día — cada `recommendationUsage.reserve` que pasa, salga o no la generación; ver abajo), `create_gift_history` (100/día — `giftHistory.create`; se gasta después de validar, así que una entrada inválida no cuesta nada; hasta el 12-dic-2026 no tenía cubo y era la única mutation que creaba filas sin tope), `push_failure_log` (20/día — `push.reportSubscribeFailure`, una línea en el log cuando el navegador no logra activar los avisos; ver «Lo que NO está implementado»), `recommendationUsage` (10/día, tabla aparte por motivos históricos).
 
 Los cubos de «Mi lista» son **por persona, no por lista**: quien lleva listas a cargo comparte `create_list_item`, `import_list`, `invite_list`, `claim_list_item` y `list_photo_upload` entre la suya y las de sus hijos. Decidido así (docs/encargo-listas-ninos.md §5): con los topes de hoy no molesta, y un cubo por lista multiplicaría por seis lo que una cuenta puede crear al día.
 
@@ -333,6 +333,23 @@ cron de avisos por correo).
   con Clerk. No gasta cupo: no contesta nada sobre un email escrito por ti,
   así que no es el oráculo de §5. Tocar una sugerencia solo rellena el
   campo; compartir sigue pasando por la ruta de siempre.
+- **Compartir varias fichas a la vez (12-dic-2026).** `POST /api/people/share`
+  hace lo mismo que la ruta de una ficha para una lista de `personIds`
+  (zod: de 1 a 100): `personShares.reserveBulkInviteLookup` exige que todas
+  sean de quien llama y gasta una unidad de `invite_lookup` **antes** de
+  preguntar a Clerk, y `personShares.inviteMany` vuelve a comprobarlo todo.
+  Gasta **una** unidad de `invite_person` por llamada, no una por ficha: el
+  cupo limita a cuánta gente das acceso, y cada llamada es una sola persona.
+  Si una ficha no es tuya o está llena, la mutation se deshace entera.
+- **La relación es de cada invitado (12-dic-2026).** `personShares.relationship`
+  pisa `people.relationship` solo para ese invitado (`asSeenBy`, en
+  `people.getAll`, `people.getById` —que también lee la ruta de ideas— e
+  `importantDates.getUpcoming`). `people.update` la escribe en su fila y no
+  en la ficha, validada con `validatePersonInput` como la del dueño; "" es
+  «sin elegir», y entonces el prompt no lleva la línea de la relación.
+  `personShares.incoming`/`confirmIncoming` solo leen y escriben las filas
+  de quien llama. El nombre de pila del dueño se copia del JWT al invitar
+  (`ownerName`), como en `listShares`.
 - **Sin cuenta, la invitación la manda quien comparte.** Las dos rutas de
   compartir devuelven `code: "no_account"` con el 404 y el diálogo ofrece
   «Copiar invitación» (o el menú de compartir del sistema en táctil): un

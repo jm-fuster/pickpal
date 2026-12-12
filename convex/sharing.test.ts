@@ -415,3 +415,173 @@ describe("qué se comparte y qué no", () => {
     expect(await t.withIdentity(BOB).query(api.giftHistory.getByPerson, { personId })).toHaveLength(0);
   });
 });
+
+describe("la relación es de cada uno", () => {
+  test("al compartir se copia la del dueño, salvo «Pareja», que llega sin elegir", async () => {
+    const t = convexTest(schema, modules);
+    const alice = t.withIdentity(ALICE);
+    const madre = await alice.mutation(api.people.create, PERSON);
+    const pareja = await alice.mutation(api.people.create, { ...PERSON, name: "Nuria", relationship: "partner" });
+    for (const personId of [madre, pareja]) {
+      await alice.mutation(api.personShares.invite, { personId, clerkUserId: BOB.subject });
+    }
+
+    const deBob = await t.withIdentity(BOB).query(api.people.getAll, {});
+    expect(deBob.find((p) => p._id === madre)?.relationship).toBe("family");
+    expect(deBob.find((p) => p._id === pareja)?.relationship).toBe("");
+    expect((await t.withIdentity(BOB).query(api.people.getById, { id: pareja }))?.relationship).toBe("");
+    // Para Alice sigue siendo su pareja.
+    expect((await alice.query(api.people.getById, { id: pareja }))?.relationship).toBe("partner");
+  });
+
+  test("lo que cambia un invitado no lo ve nadie más", async () => {
+    const t = convexTest(schema, modules);
+    const personId = await crearYCompartir(t);
+    await t.withIdentity(ALICE).mutation(api.personShares.invite, { personId, clerkUserId: CAROL.subject });
+
+    await t.withIdentity(BOB).mutation(api.people.update, { id: personId, relationship: "friend", notes: "Le gusta el té" });
+
+    const deBob = await t.withIdentity(BOB).query(api.people.getById, { id: personId });
+    expect(deBob?.relationship).toBe("friend");
+    // Las notas sí son de todos.
+    expect(deBob?.notes).toBe("Le gusta el té");
+    expect((await t.withIdentity(ALICE).query(api.people.getById, { id: personId }))?.relationship).toBe("family");
+    expect((await t.withIdentity(CAROL).query(api.people.getById, { id: personId }))?.relationship).toBe("family");
+    const agenda = await t.withIdentity(BOB).query(api.importantDates.getUpcoming, {});
+    for (const { person } of agenda) expect(person.relationship).toBe("friend");
+  });
+
+  test("las filas de antes del campo siguen viendo la del dueño", async () => {
+    const t = convexTest(schema, modules);
+    const personId = await t.withIdentity(ALICE).mutation(api.people.create, PERSON);
+    await t.run((ctx) =>
+      ctx.db.insert("personShares", { personId, clerkUserId: BOB.subject, role: "invitee" }),
+    );
+    expect((await t.withIdentity(BOB).query(api.people.getById, { id: personId }))?.relationship).toBe("family");
+    expect(await t.withIdentity(BOB).query(api.personShares.incoming, {})).toEqual([]);
+  });
+
+  test("si quien la creó se va, cada invitado conserva la relación que veía", async () => {
+    const t = convexTest(schema, modules);
+    const personId = await crearYCompartir(t);
+    await t.withIdentity(ALICE).mutation(api.personShares.invite, { personId, clerkUserId: CAROL.subject });
+    await t.withIdentity(BOB).mutation(api.people.update, { id: personId, relationship: "friend" });
+    // Carol tiene una fila antigua, sin relación propia.
+    await t.run(async (ctx) => {
+      const fila = await ctx.db
+        .query("personShares")
+        .withIndex("by_person_and_user", (q) => q.eq("personId", personId).eq("clerkUserId", CAROL.subject))
+        .unique();
+      await ctx.db.replace(fila!._id, { personId, clerkUserId: CAROL.subject, role: "invitee" });
+    });
+
+    await t.withIdentity(ALICE).mutation(api.account.deleteMyAccount, {});
+
+    // Bob hereda la ficha con su relación; Carol sigue con la de Alice.
+    const deBob = await t.withIdentity(BOB).query(api.people.getById, { id: personId });
+    expect(deBob?.clerkUserId).toBe(BOB.subject);
+    expect(deBob?.relationship).toBe("friend");
+    expect((await t.withIdentity(CAROL).query(api.people.getById, { id: personId }))?.relationship).toBe("family");
+  });
+
+  test("el nombre de quien cierra su cuenta no se queda en la tarjeta de los demás", async () => {
+    const t = convexTest(schema, modules);
+    const alice = t.withIdentity({ ...ALICE, givenName: "Alice" });
+    const personId = await alice.mutation(api.people.create, PERSON);
+    for (const who of [BOB, CAROL]) {
+      await alice.mutation(api.personShares.invite, { personId, clerkUserId: who.subject });
+    }
+    await alice.mutation(api.account.deleteMyAccount, {});
+    const deCarol = await t.withIdentity(CAROL).query(api.personShares.incoming, {});
+    expect(deCarol.map((i) => i.ownerName)).toEqual([null]);
+  });
+});
+
+describe("fichas recibidas", () => {
+  test("salen con el nombre de quien las comparte hasta pulsar «Listo»", async () => {
+    const t = convexTest(schema, modules);
+    const alice = t.withIdentity({ ...ALICE, givenName: "Alice" });
+    const personId = await alice.mutation(api.people.create, { ...PERSON, relationship: "partner" });
+    await alice.mutation(api.personShares.invite, { personId, clerkUserId: BOB.subject });
+
+    const bob = t.withIdentity(BOB);
+    expect(await bob.query(api.personShares.incoming, {})).toEqual([
+      { personId, name: "Marta", avatarUrl: null, relationship: "", ownerName: "Alice" },
+    ]);
+
+    await bob.mutation(api.personShares.confirmIncoming, { choices: [{ personId, relationship: "family" }] });
+    expect(await bob.query(api.personShares.incoming, {})).toEqual([]);
+    expect((await bob.query(api.people.getById, { id: personId }))?.relationship).toBe("family");
+  });
+
+  test("«Listo» no acepta una relación inventada ni toca fichas que no son suyas", async () => {
+    const t = convexTest(schema, modules);
+    const personId = await crearYCompartir(t);
+    await expect(
+      t.withIdentity(BOB).mutation(api.personShares.confirmIncoming, { choices: [{ personId, relationship: "jefa" }] }),
+    ).rejects.toThrow(/Relación inválida/);
+
+    // Carol no tiene fila: no pasa nada y no se crea ninguna.
+    await t.withIdentity(CAROL).mutation(api.personShares.confirmIncoming, {
+      choices: [{ personId, relationship: "friend" }],
+    });
+    expect(await t.withIdentity(CAROL).query(api.people.getById, { id: personId })).toBeNull();
+  });
+});
+
+describe("compartir varias fichas a la vez", () => {
+  test("las comparte todas, se salta las que ya tenía y gasta una sola invitación", async () => {
+    const t = convexTest(schema, modules);
+    const alice = t.withIdentity(ALICE);
+    const ids = [];
+    for (const name of ["Carmen", "Antonio", "Pilar"]) {
+      ids.push(await alice.mutation(api.people.create, { ...PERSON, name }));
+    }
+    await alice.mutation(api.personShares.invite, { personId: ids[0], clerkUserId: BOB.subject });
+
+    const { created } = await alice.mutation(api.personShares.inviteMany, {
+      personIds: ids,
+      clerkUserId: BOB.subject,
+    });
+    expect(created).toBe(2);
+    expect(await t.withIdentity(BOB).query(api.people.getAll, {})).toHaveLength(3);
+
+    const cubo = await t.run((ctx) =>
+      ctx.db
+        .query("rateLimitBuckets")
+        .filter((q) => q.eq(q.field("bucket"), "invite_person"))
+        .collect(),
+    );
+    // Una de la invitación suelta y otra de la de golpe.
+    expect(cubo[0].count).toBe(2);
+  });
+
+  test("si una no es tuya no se comparte ninguna", async () => {
+    const t = convexTest(schema, modules);
+    const mia = await t.withIdentity(ALICE).mutation(api.people.create, PERSON);
+    const ajena = await crearYCompartir(t); // de Alice, compartida con Bob
+
+    await expect(
+      t.withIdentity(BOB).mutation(api.personShares.inviteMany, {
+        personIds: [ajena],
+        clerkUserId: CAROL.subject,
+      }),
+    ).rejects.toThrow(/hayas creado tú/);
+    await expect(
+      t.withIdentity(BOB).mutation(api.personShares.reserveBulkInviteLookup, { personIds: [mia] }),
+    ).rejects.toThrow(/hayas creado tú/);
+    expect(await t.withIdentity(CAROL).query(api.people.getAll, {})).toHaveLength(0);
+  });
+
+  test("no acepta una lista vacía ni compartir contigo mismo", async () => {
+    const t = convexTest(schema, modules);
+    const alice = t.withIdentity(ALICE);
+    const personId = await alice.mutation(api.people.create, PERSON);
+    await expect(
+      alice.mutation(api.personShares.inviteMany, { personIds: [], clerkUserId: BOB.subject }),
+    ).rejects.toThrow(/Elige entre 1/);
+    await expect(
+      alice.mutation(api.personShares.inviteMany, { personIds: [personId], clerkUserId: ALICE.subject }),
+    ).rejects.toThrow(/contigo mismo/);
+  });
+});

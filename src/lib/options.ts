@@ -16,3 +16,10 @@ export const RELATIONSHIPS = [
   { value: "colleague", label: "Compañero/a" },
   { value: "other", label: "Otro" },
 ] as const;
+
+/**
+ * La etiqueta de una relación. "" es la de un invitado que aún no ha dicho qué
+ * es para él la persona de una ficha compartida (convex/personShares.ts).
+ */
+export const relationshipLabel = (value: string): string =>
+  value === "" ? "Sin relación" : (RELATIONSHIPS.find((r) => r.value === value)?.label ?? value);

@@ -35,6 +35,13 @@ describe("buildPrompt", () => {
     expect(prompt("Casa nueva", { ...ana, favoriteBrands: [] })).not.toContain("Marcas favoritas:");
   });
 
+  it("lleva la relación de quien pide, y nada si aún no la ha elegido", () => {
+    expect(prompt("Cumpleaños")).toContain("- Relación con quien regala: Familia\n- Intereses:");
+    const sinElegir = prompt("Cumpleaños", { ...ana, relationship: "" });
+    expect(sinElegir).not.toContain("Relación con quien regala");
+    expect(sinElegir).toContain("- Nombre: Ana\n- Intereses:");
+  });
+
   it("sin franja de edad no dice nada de la edad", () => {
     const p = prompt("Cumpleaños");
     expect(p).not.toContain("Edad aproximada");

@@ -269,6 +269,18 @@ export default defineSchema({
     personId: v.id("people"),
     clerkUserId: v.string(),
     role: v.literal("invitee"),
+    // Qué es la persona de la ficha para este invitado (12-dic-2026): pisa
+    // `people.relationship` solo para él, en la app y en el prompt de la IA.
+    // Vacío = fila anterior a este campo, que sigue con la del dueño. "" =
+    // sin elegir (al compartir no se copia «Pareja»). Lo valida
+    // `validatePersonInput`, como el de la ficha.
+    relationship: v.optional(v.string()),
+    // Acaba de llegar y el invitado aún no ha dicho qué es para él: sale en
+    // «X te ha compartido N fichas» de Seres queridos hasta que pulsa «Listo».
+    pending: v.optional(v.boolean()),
+    // Nombre de pila de quien compartió, copiado de su JWT al invitar (como
+    // `listShares.ownerName`): Convex no guarda nombres y la tarjeta lo dice.
+    ownerName: v.optional(v.string()),
   })
     .index("by_person", ["personId"])
     .index("by_person_and_user", ["personId", "clerkUserId"])

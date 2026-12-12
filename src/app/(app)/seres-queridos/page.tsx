@@ -10,6 +10,9 @@ import type { Id } from "../../../../convex/_generated/dataModel";
 import { PersonCard, type NextDate } from "@/components/people/PersonCard";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { IncomingListsCard } from "@/components/lista/IncomingListsCard";
+import { BulkShareDialog } from "@/components/people/BulkShareDialog";
+import { IncomingSharesCard } from "@/components/people/IncomingSharesCard";
+import { Button } from "@/components/ui/button";
 import { MyGiftsCard } from "@/components/lista/MyGiftsCard";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
@@ -55,6 +58,11 @@ export default function PeoplePage() {
     return byPerson;
   }, [upcoming]);
 
+  const ownPeople = useMemo(
+    () => (people ?? []).filter((p) => p.clerkUserId === userId),
+    [people, userId],
+  );
+
   const [relationshipFilter, setRelationshipFilter] = useState<string>(ALL_VALUE);
 
   const filteredPeople = useMemo(() => {
@@ -75,11 +83,22 @@ export default function PeoplePage() {
         <div>
           <h1 className="text-4xl font-medium">Seres queridos</h1>
         </div>
-        <Link href="/seres-queridos/new" className={buttonVariants({ size: "lg" })}>
-          <Plus className="size-4" aria-hidden />
-          Nueva persona
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/seres-queridos/new" className={buttonVariants({ size: "lg" })}>
+            <Plus className="size-4" aria-hidden />
+            Nueva persona
+          </Link>
+          {/* Solo con fichas tuyas: las que te comparten no las puedes compartir. */}
+          {ownPeople.length > 0 && (
+            <BulkShareDialog
+              people={ownPeople}
+              trigger={<Button size="lg" variant="outline">Compartir</Button>}
+            />
+          )}
+        </div>
       </div>
+
+      <IncomingSharesCard />
 
       <IncomingListsCard />
 
