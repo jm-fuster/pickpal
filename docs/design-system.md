@@ -2213,7 +2213,7 @@ Se probó en el Playground del Figma (sección `Playground · Person profile · 
    - **Su avatar sobre la foto** en lo que viene de su lista (`Avatar` `size-7`, `ring-2 ring-card`, abajo a la izquierda; sin foto, sus iniciales). Decorativo (`aria-hidden`): la etiqueta lo dice en texto.
    - **Tres etiquetas con la misma lógica** (`OriginLabel` en `ideaParts.tsx`, `text-xs font-medium`): «Lo pidió» en `text-brand`; «Tu idea» con `NotebookPen` en `text-foreground`; «Sugerencia» con `Lightbulb` en `text-muted-foreground`, la más discreta. Nada de chispas ni marca de IA. En las filas de «Otras ideas», la misma etiqueta y «· precio» detrás; sin avatar, porque su lista ya tiene sección propia.
    - **Orden de más a menos seguro** dentro de cada ocasión: su lista, tus ideas, sugerencias; en cada origen, la más nueva primero (`byOriginThenNewest` en `savedIdeaGroups.ts`).
-   - **Fuera «Lo regalas tú»** de la tesela de arriba: en «Lo que tienes pensado» todo lo regalas tú. En las filas de su lista sigue, porque ahí distingue lo marcado de lo libre.
+   - ~~**Fuera «Lo regalas tú»** de la tesela de arriba~~: vuelve el mismo 12-dic-2026, por la noche, con «Lo regalo yo» en las ideas (ver «Lo regalo yo en las ideas de la ficha»). En «Lo que tienes pensado» ya no todo lo regalas tú.
    - La tesela compacta de la landing (`CompactTile`) copia lo mismo en `text-2xs`.
 3. **El historial, plegado** (`GiftHistoryCard`): una línea con «Ver los 2»; sin entradas, abierto con la fila para añadir.
 
@@ -2243,6 +2243,17 @@ La pestaña «Regalos» mezclaba dos criterios: arriba, la próxima ocasión con
 - **Su lista, debajo** (`TheirListsCard`): ya sin «Otras ideas», porque cada idea vive en su chip. Lo que has marcado no se repite en la lista: está arriba, en su ocasión. **Marcar «Lo regalo yo» con una ocasión por delante abierta la apunta para ella** («Apuntado para Navidad»; `lists.claim` acepta `importantDateId`, comprobado como en `setClaimOccasion`, ver docs/security.md §11). **«En tu presupuesto» usa el presupuesto de la ocasión abierta** (`occasionBudget`), no el de la próxima con presupuesto.
 - **Sin ninguna ocasión que enseñar**: sin chips, «Ideas para {nombre}» con **«Añadir una ocasión»** (primario) y «Apuntar una idea» (`outline`), y lo que tengas sin ocasión. Sin «Buscar ideas»: sin ocasión la IA no sugiere.
 - **Una sola palabra: «ocasión».** Fuera «evento» y «Añadir una fecha» de toda la interfaz y de los correos («Tienes una ocasión próxima», «Ver próximas ocasiones»). En el formulario, «Nombre» (antes «Etiqueta»), «Se repite» (antes «Recurrencia») y «Solo una vez» (antes «Fecha única»). Las páginas legales no se tocaron. «Cumpleaños y fechas» en Ajustes se queda.
+
+### Lo regalo yo en las ideas de la ficha (12-dic-2026)
+
+Hasta hoy solo se podía decir «Lo regalo yo» de lo que venía de su lista; una idea tuya o una sugerencia guardada solo tenía «Ya se lo he regalado». Con cinco ideas para un cumpleaños no había forma de decir «es esta». Maqueta HTML aprobada por Jorge.
+
+- **Marca sobre la foto** (`GiverPill` en `ideaParts.tsx`, arriba a la izquierda): «✓ Lo regalas tú» en `bg-brand-secondary` (texto `primary-foreground`; en oscuro `secondary-foreground`, que la terracota clara no aguanta el blanco) y la tesela con `border-brand-secondary/50`. Si la ha cogido otra persona de la ficha, «Lo regala Ana» en `bg-card/90 text-muted-foreground`. Lo que marcaste de su lista lleva la misma marca: en «Lo que tienes pensado» ya conviven candidatas y elegidas.
+- **Orden:** lo de su lista, luego tus ideas marcadas, luego el resto de más a menos seguro (`byOriginThenNewest`).
+- **Hoja:** sin marcar, «Lo regalo yo» (primario, `lg`) encima de «Ya se lo he regalado» (`outline lg`, ahora con `Check`). Marcada por ti, «✓ Lo regalas tú» (`text-brand-secondary`) bajo el precio, y el precio se cambia tocándolo (`PriceEditor`: botón con `PencilLine` que pasa a un campo en euros; Enter o salir guarda, Escape no). En lo de su lista, vaciarlo vuelve al precio que puso ella. Marcada por otro, «Lo regala Ana» en `muted`.
+- **«⋯»:** «Lo regalo yo» si nadie la tiene; «Quitar tu marca» (destructivo) junto a «Quitar idea» si es tuya.
+- **«Lo que vas a regalar»** (`MyGiftsCard`) junta lo de las listas y las ideas marcadas. **Plegada enseña cuántas son y lo que suman** («140–160 €», `formatPriceRange` + `sumPriceRanges`): con alguna sugerencia de horquilla el total también es horquilla; lo que no tiene precio no cuenta. Nunca qué ni para quién. Abierta, una fila por regalo con su miniatura (`size-10 rounded-lg`), título, «Marta · Cumpleaños» y el precio; la fila abre la ficha. Se quitó el selector de ocasión de cada fila: la ocasión se elige en el «⋯» de la ficha.
+- **«Decidido» en la fila de Seres queridos** (`PersonCard`, prop `decided`): si tienes algo marcado para su próxima ocasión, `Check` + «Decidido» en `text-brand-secondary` en lugar del botón de ideas. Dice que hay regalo, no cuál.
 
 ### Una forma por acción (coherencia de la ficha, 14-oct-2026)
 

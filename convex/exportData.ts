@@ -45,16 +45,20 @@ const limpiar = <T extends Record<string, unknown>>(row: T) => {
  * exportado no llevaría a ninguna parte (docs/encargo-ocasiones.md). La foto
  * de una idea apuntada a mano, por su dirección (`fotoUrl`), como las de «Mi
  * lista»: el id del archivo fuera de la base de datos no sirve de nada.
+ * `loRegalasTu` dice si la marcaste con «Lo regalo yo»; la marca de otra
+ * persona (su id y su nombre) es suya y no sale.
  */
 const conOcasion = async (
   ctx: QueryCtx,
   idea: Doc<"savedIdeas">,
   fechas: Doc<"importantDates">[],
+  clerkUserId: string,
 ) => {
-  const { importantDateId, photoStorageId, ...resto } = limpiar(idea);
+  const { importantDateId, photoStorageId, giverClerkUserId, giverName, ...resto } = limpiar(idea);
+  void giverName;
   const ocasion = fechas.find((f) => f._id === importantDateId)?.label ?? "Sin ocasión";
   const fotoUrl = photoStorageId ? await ctx.storage.getUrl(photoStorageId) : null;
-  return { ...resto, ocasion, fotoUrl };
+  return { ...resto, ocasion, fotoUrl, loRegalasTu: giverClerkUserId === clerkUserId };
 };
 
 export const mine = query({
@@ -104,7 +108,7 @@ export const mine = query({
         ...limpiar(person),
         fechas: fechas.map(limpiar),
         historialDeRegalos: historial.map(limpiar),
-        ideasGuardadas: await Promise.all(ideasGuardadas.map((idea) => conOcasion(ctx, idea, fechas))),
+        ideasGuardadas: await Promise.all(ideasGuardadas.map((idea) => conOcasion(ctx, idea, fechas, clerkUserId))),
         ideasGeneradasPorLaIA: ideasGeneradas.map(limpiar),
         compartidoCon: compartidoCon.map((s) => ({
           clerkUserId: s.clerkUserId,
@@ -120,6 +124,12 @@ export const mine = query({
       .query("personShares")
       .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
       .collect();
+    // Las ideas que dijiste que regalabas («Lo regalo yo»), para ponerlas en
+    // su ficha compartida; las de tus fichas ya salen con `loRegalasTu`.
+    const ideasQueRegalas = await ctx.db
+      .query("savedIdeas")
+      .withIndex("by_giver", (q) => q.eq("giverClerkUserId", clerkUserId))
+      .take(1000);
     const fichasQueTeComparten = await Promise.all(
       misAccesosCompartidos.map(async (s) => {
         const [persona, ideasGeneradas] = await Promise.all([
@@ -137,6 +147,9 @@ export const mine = query({
           // La relación que elegiste tú para ella; vacío, la de quien la creó.
           relacion: s.relationship ?? null,
           ideasGeneradasPorLaIA: ideasGeneradas.map(limpiar),
+          ideasQueVasARegalar: ideasQueRegalas
+            .filter((i) => i.personId === s.personId)
+            .map((i) => ({ titulo: i.title, precioMinEuros: i.priceMinEuros, precioMaxEuros: i.priceMaxEuros })),
         };
       }),
     );
@@ -370,10 +383,12 @@ export const mine = query({
         "1970 y los presupuestos en céntimos. Cada ser querido lleva un " +
         "\"compartidoCon\" con quién más tiene acceso a su ficha; " +
         "\"fichasQueTeComparten\" son las de otros a las que tú tienes acceso " +
-        "(no se incluye su contenido completo, solo que las ves y las ideas " +
-        "que le pediste a la IA para ellas). \"ideasGeneradasPorLaIA\" son " +
+        "(no se incluye su contenido completo, solo que las ves, las ideas " +
+        "que le pediste a la IA para ellas y las que dijiste que regalabas, en " +
+        "\"ideasQueVasARegalar\"). \"ideasGeneradasPorLaIA\" son " +
         "solo las que pediste tú: las de los demás con acceso a una ficha son " +
-        "suyas. " +
+        "suyas. En \"ideasGuardadas\", \"loRegalasTu\" dice si marcaste esa " +
+        "idea con «Lo regalo yo»; si la marcó otra persona, eso es suyo y no sale. " +
         "\"miLista\" es lo que has apuntado que te haría ilusión y con quién " +
         "la compartes; no incluye qué ha marcado nadie para regalarte. " +
         "\"loQueMasIlusionTeHaria\" dice si lo pusiste en ese grupo; " +
@@ -430,7 +445,7 @@ export const mine = query({
         desde: b._creationTime,
       })),
       // Su ficha ya no existe, y sus eventos tampoco.
-      ideasGuardadasDePersonasYaBorradas: await Promise.all(huerfanas.map((idea) => conOcasion(ctx, idea, []))),
+      ideasGuardadasDePersonasYaBorradas: await Promise.all(huerfanas.map((idea) => conOcasion(ctx, idea, [], clerkUserId))),
       avisosPorEmailEnviados: avisos.map(limpiar),
       // Contadores antiabuso. Se reinician cada día y no describen a nadie,
       // pero van igual: son filas asociadas a tu identificador.

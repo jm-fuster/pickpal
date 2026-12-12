@@ -70,6 +70,38 @@ export function ideaPrice(idea: SavedIdea): string | null {
   return min === max ? `${min} €` : `${min}–${max} €`;
 }
 
+/**
+ * Quién va a regalar algo de «Lo que tienes pensado», sobre su foto: «Lo
+ * regalas tú» en terracota, o «Lo regala Ana» en discreto si es otra persona
+ * de la ficha. Sin marca, nada.
+ */
+export function GiverPill({
+  givenBy,
+  giverName,
+  className,
+}: {
+  givenBy: "me" | "other" | null;
+  giverName?: string | null;
+  className?: string;
+}) {
+  if (givenBy === null) return null;
+  const mine = givenBy === "me";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
+        mine
+          ? "bg-brand-secondary text-primary-foreground dark:text-secondary-foreground"
+          : "bg-card/90 text-muted-foreground",
+        className,
+      )}
+    >
+      {mine && <Check className="size-3 shrink-0" aria-hidden />}
+      {mine ? "Lo regalas tú" : `Lo regala ${giverName ?? "otra persona"}`}
+    </span>
+  );
+}
+
 export type Visual =
   | { kind: "photo"; url: string; stock?: boolean }
   | { kind: "icon"; Icon: typeof Gift; container: string; iconClass: string };
@@ -80,12 +112,18 @@ const TERRACOTTA = { container: "bg-secondary/15", iconClass: "text-brand-second
  * La foto de stock de una sugerencia, o el icono de su categoría; las tuyas,
  * la foto que pegaste o, sin foto, una libreta.
  */
-export function ideaVisual(idea: SavedIdea): Visual {
-  if (isOwnIdea(idea)) {
+export function ideaVisual(idea: {
+  source?: string | null;
+  photoUrl: string | null;
+  image?: { url: string } | null;
+  imageKey?: string | null;
+  giftType?: string | null;
+}): Visual {
+  if (idea.source === "own") {
     return idea.photoUrl ? { kind: "photo", url: idea.photoUrl } : { kind: "icon", Icon: NotebookPen, ...TERRACOTTA };
   }
   if (idea.image?.url) return { kind: "photo", url: idea.image.url };
-  const v = resolveGiftImage(idea.imageKey, (idea.giftType ?? "fisica") as GiftType);
+  const v = resolveGiftImage(idea.imageKey ?? undefined, (idea.giftType ?? "fisica") as GiftType);
   return { kind: "icon", Icon: v.icon, container: v.container, iconClass: v.iconClass };
 }
 
@@ -200,9 +238,36 @@ export function IdeaStores({
 }
 
 /**
- * El «⋯» de una idea guardada, sugerida o tuya: pasarla al historial, moverla
- * a otra ocasión (las que vienen y «Sin ocasión», nunca donde ya está) o
- * quitarla.
+ * «Lo regalo yo» y «Quitar tu marca» de una idea de la ficha. Como en su
+ * lista, una idea la regala una sola persona: si la ha cogido otra con quien
+ * compartes la ficha, no se ofrece.
+ */
+export function useIdeaClaim(idea: SavedIdea) {
+  const claim = useMutation(api.savedIdeas.claim);
+  const unclaim = useMutation(api.savedIdeas.unclaim);
+  return {
+    claim: async () => {
+      try {
+        await claim({ id: idea._id });
+      } catch (err) {
+        toast.error(userErrorMessage(err, "No se pudo marcar"));
+      }
+    },
+    unclaim: async () => {
+      try {
+        await unclaim({ id: idea._id });
+      } catch (err) {
+        toast.error(userErrorMessage(err, "No se pudo quitar la marca"));
+      }
+    },
+  };
+}
+
+/**
+ * El «⋯» de una idea guardada, sugerida o tuya: «Lo regalo yo» si nadie la ha
+ * cogido, pasarla al historial, moverla a otra ocasión (las que vienen y «Sin
+ * ocasión», nunca donde ya está), quitar tu marca y quitarla. El primer grupo
+ * son las acciones que la hoja enseña como botones.
  */
 export function useIdeaMenu(
   idea: SavedIdea,
@@ -211,9 +276,15 @@ export function useIdeaMenu(
 ): MenuGroup[] {
   const move = useMutation(api.savedIdeas.move);
   const remove = useMutation(api.savedIdeas.remove);
+  const { claim, unclaim } = useIdeaClaim(idea);
   const destinations = moveDestinations(dates, idea.importantDateId);
   return [
-    { actions: [{ label: "Ya se lo he regalado", icon: Gift, onSelect: () => onGive({ kind: "idea", idea }) }] },
+    {
+      actions: [
+        ...(idea.givenBy === null ? [{ label: "Lo regalo yo", icon: Gift, onSelect: claim }] : []),
+        { label: "Ya se lo he regalado", icon: Check, onSelect: () => onGive({ kind: "idea", idea }) },
+      ],
+    },
     {
       heading: "Mover a otra ocasión",
       actions: destinations.map((dest) => ({
@@ -231,6 +302,9 @@ export function useIdeaMenu(
     },
     {
       actions: [
+        ...(idea.givenBy === "me"
+          ? [{ label: "Quitar tu marca", icon: X, destructive: true, onSelect: unclaim }]
+          : []),
         {
           label: "Quitar idea",
           icon: Trash2,

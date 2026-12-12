@@ -4,6 +4,7 @@ import { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./auth";
 import { checkAndIncrement } from "./rateLimit";
 import { validatePersonInput } from "./validators";
+import { clearIdeaMarks } from "./ideaMarks";
 
 const MAX_INVITEES_PER_PERSON = 20;
 /** Fichas de una vez en «Compartir fichas» y en «Listo» de las recibidas. */
@@ -137,7 +138,7 @@ export async function shareOf(
 }
 
 /** El nombre de pila de quien llama, del JWT, para la tarjeta del invitado. */
-async function callerFirstName(ctx: MutationCtx): Promise<string | undefined> {
+export async function callerFirstName(ctx: MutationCtx): Promise<string | undefined> {
   const identity = await ctx.auth.getUserIdentity();
   const name =
     identity?.givenName?.trim() ||
@@ -505,5 +506,7 @@ export const leave = mutation({
       )
       .collect();
     for (const r of recs) await ctx.db.delete(r._id);
+    // Lo que había dicho que regalaba de esa ficha deja de estar cogido.
+    await clearIdeaMarks(ctx, clerkUserId, personId);
   },
 });

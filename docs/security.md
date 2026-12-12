@@ -115,6 +115,27 @@ mira el índice `by_photo` de `savedIdeas` además del de `listItems`: sin eso,
 el barrido diario borraría las fotos de las ideas. Nunca se descarga nada de
 la tienda.
 
+**«Lo regalo yo» en las ideas (`savedIdeas.claim`, 12-dic-2026).** Marcar,
+desmarcar y poner precio a una idea pasan por `assertPersonAccess` con la
+ficha de la idea (`ideaWithAccess`), con el mismo «No autorizado» si no
+existe. Una idea la marca una sola persona: `claim` rechaza la de otra y
+`unclaim` solo quita la propia. Se guarda `giverClerkUserId` y el nombre
+de pila del JWT (`giverName`, como `personShares.ownerName`), pero
+`getByPerson` nunca devuelve el id: lo convierte en `givenBy` («me» /
+«other») y el nombre. `setPrice` valida con `validateListItemPrice` y deja
+el precio cerrado (mínimo = máximo). `savedIdeas.myGifts` lee por el índice
+`by_giver` con la sesión y vuelve a comprobar el acceso a cada ficha. La
+marca se quita con `clearIdeaMarks` (`convex/ideaMarks.ts`) al irse de la
+ficha (`personShares.leave`) y al borrar la cuenta, antes de la cascada. En
+la exportación, cada idea lleva `loRegalasTu` y las fichas que te comparten
+`ideasQueVasARegalar`; la marca de otra persona no sale.
+
+**Precio propio de una marca de lista (`lists.setClaimPrice`, 12-dic-2026).**
+Solo quien marcó (`assertOwnClaim`) y solo mientras no la ha dado por
+regalada; `null` vuelve al precio del dueño. Se guarda en la propia marca
+(`listClaims.priceCents`), así que el dueño no lo ve nunca, como el resto de
+la marca (§11). `forPerson` lo devuelve como `myPriceCents` solo en lo tuyo.
+
 Si añades una tabla nueva con dueño, replica el patrón que corresponda. Si no
 es posible identificar el dueño, **no se puede exponer la operación**.
 

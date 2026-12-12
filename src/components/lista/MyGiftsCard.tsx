@@ -1,49 +1,74 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
-import { useMutation, useQuery } from "convex/react";
-import { toast } from "sonner";
+import { useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { ChevronDown } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import { Count } from "@/components/layout/Count";
 import { Card, CardContent } from "@/components/ui/card";
-import { ListItemLink } from "@/components/lista/ListItemLink";
-import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import type { Id } from "../../../convex/_generated/dataModel";
-import { userErrorMessage } from "@/lib/errors";
+import { ideaVisual, itemVisual, VisualBox, type Visual } from "@/components/people/ideaParts";
+import { mergeGifts, type GiftRow } from "@/lib/myGifts";
+import { formatApproxPrice, formatPriceRange, sumPriceRanges } from "@/lib/price";
 import { cn } from "@/lib/utils";
 
-// Valor del selector para «sin ocasión»: el Select no admite un valor vacío.
-const NONE = "ninguna";
+type Claims = FunctionReturnType<typeof api.lists.myGifts>;
+type Ideas = FunctionReturnType<typeof api.savedIdeas.myGifts>;
+export type MyGift = GiftRow<Claims[number], Ideas[number]>;
 
 /**
- * «Lo que vas a regalar»: tus marcas de «Lo regalo yo» en todas las listas que
- * te comparten, juntas. Solo las tuyas y solo para ti (`lists.myGifts`).
+ * Todo lo que vas a regalar, junto: lo que marcaste de las listas que te
+ * comparten y las ideas de tus fichas en las que dijiste «Lo regalo yo».
+ * `undefined` mientras carga. Lo usan la tarjeta y las filas de «Seres
+ * queridos» («Decidido»), con las mismas dos consultas.
+ */
+export function useMyGifts(): MyGift[] | undefined {
+  const { isLoaded, isSignedIn } = useAuth();
+  const ready = isLoaded && isSignedIn;
+  const claims = useQuery(api.lists.myGifts, ready ? {} : "skip");
+  const ideas = useQuery(api.savedIdeas.myGifts, ready ? {} : "skip");
+  return useMemo(
+    () => (claims && ideas ? mergeGifts(claims, ideas) : undefined),
+    [claims, ideas],
+  );
+}
+
+function giftVisual(g: MyGift): Visual {
+  if (g.kind === "claim") return itemVisual({ photoUrl: g.claim.photoUrl, title: g.title });
+  const i = g.idea;
+  return ideaVisual({
+    source: i.source,
+    photoUrl: i.photoUrl,
+    image: i.imageUrl ? { url: i.imageUrl } : null,
+    imageKey: i.imageKey,
+    giftType: i.giftType,
+  });
+}
+
+function giftPrice(g: MyGift): string | null {
+  if (!g.price) return null;
+  return g.approx && g.price.minCents === g.price.maxCents
+    ? formatApproxPrice(g.price.maxCents)
+    : formatPriceRange(g.price.minCents, g.price.maxCents);
+}
+
+/**
+ * «Lo que vas a regalar»: tus marcas de «Lo regalo yo», en las listas que te
+ * comparten y en las ideas de tus fichas, con lo que suman. Solo las tuyas y
+ * solo para ti.
  *
  * Va plegada: «Seres queridos» es donde se aterriza al entrar y donde puede
  * asomarse quien vive contigo, que puede ser justo la persona a la que le vas
- * a regalar. Hasta el 12-dic-2026 eso era la Agenda, y por eso no iba allí.
+ * a regalar. Plegada enseña cuántas cosas son y lo que suman, nunca qué ni
+ * para quién (12-dic-2026). Cada fila abre la ficha de su persona.
  */
-export function MyGiftsCard() {
-  const { isLoaded, isSignedIn } = useAuth();
-  const gifts = useQuery(api.lists.myGifts, isLoaded && isSignedIn ? {} : "skip");
+export function MyGiftsCard({ gifts }: { gifts: MyGift[] | undefined }) {
   const [open, setOpen] = useState(false);
-  const setClaimOccasion = useMutation(api.lists.setClaimOccasion);
-
-  const handleOccasion = async (claimId: Id<"listClaims">, value: string) => {
-    try {
-      await setClaimOccasion({
-        claimId,
-        importantDateId: value === NONE ? null : (value as Id<"importantDates">),
-      });
-    } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo guardar la ocasión"));
-    }
-  };
 
   if (!gifts || gifts.length === 0) return null;
+  const total = sumPriceRanges(gifts.filter((g) => !g.removed).map((g) => g.price));
 
   return (
     <Card className="border-border/60 shadow-sm">
@@ -59,65 +84,59 @@ export function MyGiftsCard() {
             Lo que vas a regalar
             <Count>{gifts.length}</Count>
           </span>
+          {total && (
+            <span className="ml-auto text-sm font-semibold tabular-nums">
+              <span className="sr-only">En total, </span>
+              {formatPriceRange(total.minCents, total.maxCents)}
+            </span>
+          )}
           <ChevronDown
-            className={cn("ml-auto size-4 text-muted-foreground motion-safe:transition-transform", open && "rotate-180")}
+            className={cn(
+              "size-4 shrink-0 text-muted-foreground motion-safe:transition-transform",
+              !total && "ml-auto",
+              open && "rotate-180",
+            )}
             aria-hidden
           />
         </button>
         {open && (
-          <ul id="lo-que-vas-a-regalar" className="space-y-2 px-5 pb-5">
+          <ul id="lo-que-vas-a-regalar" className="border-t border-border/60">
             {gifts.map((g) => {
-              const who = g.personName ?? g.forName ?? g.ownerName ?? g.ownerEmail ?? "Alguien";
-              return (
-                <li
-                  key={g.claimId}
-                  className={cn(
-                    "flex flex-col gap-1 rounded-lg border border-border/60 bg-background/60 p-3 text-sm sm:flex-row sm:items-start sm:justify-between",
-                    g.removed && "border-dashed",
+              const price = giftPrice(g);
+              const where = g.occasionLabel ? `${g.who} · ${g.occasionLabel}` : g.who;
+              const body = (
+                <>
+                  <VisualBox
+                    visual={giftVisual(g)}
+                    className={cn("size-10 shrink-0 rounded-lg", g.removed && "opacity-60")}
+                    iconSize="size-5"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className={cn("block truncate font-medium", g.removed && "text-muted-foreground")}>
+                      {g.title}
+                    </span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {g.removed ? (g.reason === "got" ? "Ya lo tiene" : "Ya no está en su lista") : where}
+                    </span>
+                  </span>
+                  {price && !g.removed && (
+                    <span className="shrink-0 text-sm font-medium whitespace-nowrap">{price}</span>
                   )}
-                >
-                  <div className="min-w-0 space-y-1">
-                    <p className={cn("font-medium leading-snug", g.removed && "text-muted-foreground")}>{g.title}</p>
-                    {g.url && <ListItemLink url={g.url} />}
-                    {g.removed && (
-                      <p className="text-xs text-muted-foreground">
-                        {g.reason === "got" ? "Ya lo tiene" : "Ya no está en su lista"}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 flex-col items-start gap-1.5 sm:items-end">
-                    {g.personId ? (
-                      <Link
-                        href={`/seres-queridos/${g.personId}#lista`}
-                        className="shrink-0 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                      >
-                        Para {who}
-                      </Link>
-                    ) : (
-                      <span className="shrink-0 text-xs text-muted-foreground">Para {who}</span>
-                    )}
-                    {/* Para qué fecha de su ficha: se propone al pasarlo al historial. */}
-                    {!g.removed && g.occasions.length > 0 && (
-                      <Select
-                        value={g.importantDateId ?? NONE}
-                        onValueChange={(v) => {
-                          if (v) void handleOccasion(g.claimId, v);
-                        }}
-                      >
-                        <SelectTrigger size="sm" aria-label={`Para qué ocasión es ${g.title}`} className="min-w-36">
-                          <span className={g.occasionLabel ? "" : "text-subtle-foreground"}>
-                            {g.occasionLabel ?? "Para qué ocasión…"}
-                          </span>
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={NONE}>Sin ocasión</SelectItem>
-                          {g.occasions.map((o) => (
-                            <SelectItem key={o._id} value={o._id}>{o.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  </div>
+                </>
+              );
+              const row = "flex items-center gap-3 px-5 py-2.5 text-sm";
+              return (
+                <li key={g.key} className="border-b border-border/60 last:border-b-0">
+                  {g.personId ? (
+                    <Link
+                      href={`/seres-queridos/${g.personId}`}
+                      className={cn(row, "transition-colors outline-none hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring")}
+                    >
+                      {body}
+                    </Link>
+                  ) : (
+                    <div className={row}>{body}</div>
+                  )}
                 </li>
               );
             })}

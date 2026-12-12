@@ -163,3 +163,33 @@ export function fitsBudget(priceCents: number, budget: Budget): boolean {
   if (budget.budgetMax !== undefined && priceCents > budget.budgetMax) return false;
   return true;
 }
+
+/** «35 €» o «60–80 €», en euros redondeados: un rango de sugerencia o un total. */
+export function formatPriceRange(minCents: number, maxCents: number): string {
+  const euros = (cents: number) =>
+    Math.round(cents / 100).toLocaleString("es-ES", { useGrouping: Math.round(cents / 100) >= 1000 });
+  const min = euros(minCents);
+  const max = euros(maxCents);
+  return min === max ? `${min} €` : `${min}–${max} €`;
+}
+
+/**
+ * Lo que suman los regalos que vas a hacer: el mínimo con el mínimo de cada
+ * uno y el máximo con el máximo, así que con alguna sugerencia de horquilla
+ * el total también lo es. Lo que no tiene precio no cuenta; sin ninguno,
+ * `null`.
+ */
+export function sumPriceRanges(
+  prices: ReadonlyArray<{ minCents: number; maxCents: number } | null>,
+): { minCents: number; maxCents: number } | null {
+  let minCents = 0;
+  let maxCents = 0;
+  let any = false;
+  for (const p of prices) {
+    if (!p) continue;
+    any = true;
+    minCents += p.minCents;
+    maxCents += p.maxCents;
+  }
+  return any ? { minCents, maxCents } : null;
+}

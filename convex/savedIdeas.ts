@@ -3,8 +3,9 @@ import { v, ConvexError } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./auth";
 import { checkAndIncrement } from "./rateLimit";
-import { validateOwnIdeaInput, validateSavedIdeaInput } from "./validators";
-import { assertPersonAccess, personHasAccess } from "./personShares";
+import { validateListItemPrice, validateOwnIdeaInput, validateSavedIdeaInput } from "./validators";
+import { assertPersonAccess, callerFirstName, personHasAccess } from "./personShares";
+import { givenByFor, MAX_IDEA_MARKS_READ } from "./ideaMarks";
 import { findEventByLabel } from "./eventLabels";
 import { deleteSavedIdea, IDEA_PHOTO_REJECTED, ideaPhotoUrl, isUsablePhoto } from "./ideaPhotos";
 
@@ -73,12 +74,15 @@ export const getByPerson = query({
       .take(200);
     // `photoUrl`: la foto que pegaste en una idea propia, o `null`. El id del
     // archivo no sale: lo ve todo el que tiene la ficha, y no le sirve a nadie
-    // más que para intentar reutilizarlo (`isUsablePhoto`).
+    // más que para intentar reutilizarlo (`isUsablePhoto`). Tampoco el de quien
+    // la va a regalar: `givenBy` dice si eres tú o es otra persona.
     return Promise.all(
       ideas.map(async (idea) => {
-        const { photoStorageId, ...rest } = idea;
+        const { photoStorageId, giverClerkUserId, giverName, ...rest } = idea;
         void photoStorageId;
-        return { ...rest, photoUrl: await ideaPhotoUrl(ctx, idea) };
+        void giverClerkUserId;
+        void giverName;
+        return { ...rest, ...givenByFor(idea, clerkUserId), photoUrl: await ideaPhotoUrl(ctx, idea) };
       }),
     );
   },
@@ -257,5 +261,111 @@ export const remove = mutation({
     // acceso a la ficha, no solo de quien la guardó.
     await assertPersonAccess(ctx, entry.personId, clerkUserId, "No autorizado");
     await deleteSavedIdea(ctx, entry);
+  },
+});
+
+/**
+ * Una idea de la ficha y quien llama tiene acceso a ella. El mismo error si
+ * no existe que si es de otra ficha.
+ */
+async function ideaWithAccess(ctx: MutationCtx, id: Id<"savedIdeas">, clerkUserId: string) {
+  const idea = await ctx.db.get(id);
+  if (!idea) throw new ConvexError("No autorizado");
+  await assertPersonAccess(ctx, idea.personId, clerkUserId, "No autorizado");
+  return idea;
+}
+
+/**
+ * «Lo regalo yo» en una idea de la ficha, tuya o sugerida (12-dic-2026). Como
+ * en su lista, la regala una sola persona: si ya la ha cogido otra con quien
+ * compartes la ficha, no se pisa. Marcarla otra vez no hace nada.
+ */
+export const claim = mutation({
+  args: { id: v.id("savedIdeas") },
+  handler: async (ctx, { id }) => {
+    const clerkUserId = await requireUser(ctx);
+    const idea = await ideaWithAccess(ctx, id, clerkUserId);
+    if (idea.giverClerkUserId === clerkUserId) return;
+    if (idea.giverClerkUserId !== undefined) {
+      throw new ConvexError("Ya la regala otra persona.");
+    }
+    await ctx.db.patch(id, { giverClerkUserId: clerkUserId, giverName: await callerFirstName(ctx) });
+  },
+});
+
+/** Quitar tu «Lo regalo yo». La marca de otra persona no se toca. */
+export const unclaim = mutation({
+  args: { id: v.id("savedIdeas") },
+  handler: async (ctx, { id }) => {
+    const clerkUserId = await requireUser(ctx);
+    const idea = await ideaWithAccess(ctx, id, clerkUserId);
+    if (idea.giverClerkUserId !== clerkUserId) return;
+    await ctx.db.patch(id, { giverClerkUserId: undefined, giverName: undefined });
+  },
+});
+
+/**
+ * Lo que va a costar una idea, en céntimos (`validateListItemPrice`, hasta
+ * 10.000 €). Es un dato de la idea, como su ocasión: lo cambia quien tiene la
+ * ficha. Se guarda como precio cerrado (mínimo = máximo), también en una
+ * sugerencia, que deja así su horquilla.
+ */
+export const setPrice = mutation({
+  args: { id: v.id("savedIdeas"), priceCents: v.number() },
+  handler: async (ctx, { id, priceCents }) => {
+    const clerkUserId = await requireUser(ctx);
+    await ideaWithAccess(ctx, id, clerkUserId);
+    validateListItemPrice(priceCents);
+    const euros = priceCents / 100;
+    await ctx.db.patch(id, { priceMinEuros: euros, priceMaxEuros: euros });
+  },
+});
+
+/**
+ * «Lo que vas a regalar», la parte de las ideas: las que has marcado con «Lo
+ * regalo yo» en las fichas que ves, con su persona, su ocasión y su precio.
+ * Lo de las listas sale de `lists.myGifts`. Si ya no ves la ficha, no sale
+ * (irse de ella quita la marca, pero no se fía todo a eso).
+ */
+export const myGifts = query({
+  args: {},
+  handler: async (ctx) => {
+    const clerkUserId = await requireUser(ctx);
+    const marked = await ctx.db
+      .query("savedIdeas")
+      .withIndex("by_giver", (q) => q.eq("giverClerkUserId", clerkUserId))
+      .order("desc")
+      .take(MAX_IDEA_MARKS_READ);
+    const people = new Map<Id<"people">, Doc<"people"> | null>();
+    const gifts = [];
+    for (const idea of marked) {
+      if (!people.has(idea.personId)) {
+        const person = await ctx.db.get(idea.personId);
+        people.set(idea.personId, (await personHasAccess(ctx, person, clerkUserId)) ? person : null);
+      }
+      const person = people.get(idea.personId);
+      if (!person) continue;
+      const date = idea.importantDateId ? await ctx.db.get(idea.importantDateId) : null;
+      const occasion = date && date.personId === idea.personId ? date : null;
+      const own = idea.source === "own";
+      // Una idea tuya sin precio lo guarda como 0.
+      const hasPrice = !own || idea.priceMaxEuros > 0;
+      gifts.push({
+        ideaId: idea._id,
+        title: idea.title,
+        personId: person._id,
+        personName: person.name,
+        importantDateId: occasion?._id ?? null,
+        occasionLabel: occasion?.label ?? null,
+        priceMinCents: hasPrice ? Math.round(idea.priceMinEuros * 100) : null,
+        priceMaxCents: hasPrice ? Math.round(idea.priceMaxEuros * 100) : null,
+        source: idea.source ?? null,
+        giftType: idea.giftType ?? null,
+        imageKey: idea.imageKey ?? null,
+        imageUrl: idea.image?.url ?? null,
+        photoUrl: await ideaPhotoUrl(ctx, idea),
+      });
+    }
+    return gifts;
   },
 });

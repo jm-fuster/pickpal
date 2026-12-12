@@ -17,6 +17,7 @@ import { OwnIdeaForm } from "@/components/people/OwnIdeaForm";
 import { EditImportantDateInline, ImportantDateForm } from "@/components/people/OccasionForms";
 import { ClaimSheet, IdeaSheet } from "@/components/people/IdeaSheet";
 import {
+  GiverPill,
   ideaOriginKind,
   ideaPrice,
   ideaVisual,
@@ -110,7 +111,10 @@ export function OccasionPanel({
     noOccasions || selected?.kind === "none" ? !knownDate(occasionId) : occasionId === selected?.key;
 
   const items = myItems.filter((i) => inSelected(i.occasionId));
-  const ideas = savedIdeas.filter((s) => inSelected(s.importantDateId)).sort(byOriginThenNewest);
+  // Lo que vas a regalar tú, primero; después, de más a menos seguro.
+  const ideas = savedIdeas
+    .filter((s) => inSelected(s.importantDateId))
+    .sort((a, b) => Number(b.givenBy === "me") - Number(a.givenBy === "me") || byOriginThenNewest(a, b));
   const count = items.length + ideas.length;
 
   const event = selected && selected.kind !== "none" ? selected.event : null;
@@ -414,6 +418,8 @@ export function OccasionPanel({
 const TILE = "flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card";
 /** Las teselas que abren su hoja: toda la superficie responde al ratón. */
 const TILE_OPENS = cn(TILE, "relative transition-colors hover:border-input hover:bg-muted/30");
+/** Lo que vas a regalar tú lleva el borde en terracota, a juego con su marca. */
+const TILE_MINE = "border-brand-secondary/50";
 
 function TileHead({ origin, menu }: { origin: React.ReactNode; menu: React.ReactNode }) {
   return (
@@ -451,11 +457,12 @@ function ItemTile({
     onGive,
   );
   return (
-    <article className={TILE_OPENS} aria-label={item.title}>
+    <article className={cn(TILE_OPENS, TILE_MINE)} aria-label={item.title}>
       {/* Su cara sobre la foto: lo que pidió se distingue sin leer. La etiqueta
           lo dice en texto, así que el avatar es decorativo. */}
       <div className="relative">
         <VisualBox visual={itemVisual(item)} className="h-24 w-full @2xl:h-28" />
+        <GiverPill givenBy="me" className="absolute top-2 left-2" />
         <Avatar aria-hidden className="absolute bottom-2 left-2 size-7 ring-2 ring-card">
           {personAvatarUrl ? <AvatarImage src={personAvatarUrl} alt="" /> : null}
           <AvatarFallback className="text-[10px] font-medium">{personName.slice(0, 2).toUpperCase()}</AvatarFallback>
@@ -467,10 +474,9 @@ function ItemTile({
           menu={<ActionMenu label={`Más acciones para ${item.title}`} groups={groups} className="relative z-10" />}
         />
         <TileTitle title={item.title} onOpen={onOpen} />
-        {item.priceCents !== null && (
-          <p className="text-sm text-muted-foreground">{formatApproxPrice(item.priceCents)}</p>
+        {(item.myPriceCents ?? item.priceCents) !== null && (
+          <p className="text-sm text-muted-foreground">{formatApproxPrice((item.myPriceCents ?? item.priceCents)!)}</p>
         )}
-        {/* Sin «Lo regalas tú»: aquí todo lo regalas tú. */}
         {item.editedSinceMark && (
           <p className="mt-auto pt-1 text-xs text-brand-secondary">{personName} lo ha cambiado</p>
         )}
@@ -519,8 +525,11 @@ function IdeaTile({
   const groups = useIdeaMenu(idea, dates, onGive);
   const price = ideaPrice(idea);
   return (
-    <article className={TILE_OPENS} aria-label={idea.title}>
-      <VisualBox visual={ideaVisual(idea)} className="h-24 w-full @2xl:h-28" />
+    <article className={cn(TILE_OPENS, idea.givenBy === "me" && TILE_MINE)} aria-label={idea.title}>
+      <div className="relative">
+        <VisualBox visual={ideaVisual(idea)} className="h-24 w-full @2xl:h-28" />
+        <GiverPill givenBy={idea.givenBy} giverName={idea.giverName} className="absolute top-2 left-2" />
+      </div>
       <div className="flex flex-1 flex-col gap-1 p-3 pt-2">
         <TileHead
           origin={<OriginLabel origin={ideaOriginKind(idea)} />}

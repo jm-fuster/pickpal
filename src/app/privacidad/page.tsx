@@ -294,7 +294,9 @@ export default function PrivacyPage() {
             en sus Ajustes. Lo que no se comparte es la relación: cada uno
             dice qué es esa persona para él, y es la que se usa al pedir sus
             ideas. Para avisarle de que le has compartido fichas, PickPal le
-            enseña tu nombre de pila.
+            enseña tu nombre de pila. Si marcas una idea de la ficha con «Lo
+            regalo yo», quienes la tienen ven que la regalas tú, con tu nombre
+            de pila; la marca se quita si dejas la ficha o cierras la cuenta.
           </p>
           <p className="text-sm text-foreground">
             Solo quien creó la ficha puede compartirla o borrarla para todos.

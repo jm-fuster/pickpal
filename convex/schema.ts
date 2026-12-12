@@ -206,9 +206,20 @@ export default defineSchema({
     // (nunca descargada de la tienda), con las mismas reglas que las de «Mi
     // lista». Se borra con la idea, con la ficha y con la cuenta.
     photoStorageId: v.optional(v.id("_storage")),
+    // «Lo regalo yo» en una idea de la ficha (12-dic-2026): quién la va a
+    // regalar, como mucho una persona. Lo escriben solo `savedIdeas.claim` y
+    // `savedIdeas.unclaim`; nunca sale tal cual: `getByPerson` lo convierte
+    // en `givenBy` («me» / «other»). Se borra al irse de la ficha y con la
+    // cuenta (`clearIdeaMarks`).
+    giverClerkUserId: v.optional(v.string()),
+    // Su nombre de pila, del JWT al marcar, para «Lo regala Ana» en las
+    // fichas compartidas: Convex no guarda nombres.
+    giverName: v.optional(v.string()),
   })
     .index("by_person", ["personId"])
     .index("by_user", ["clerkUserId"])
+    // «Lo que vas a regalar»: las ideas que has marcado, en todas tus fichas.
+    .index("by_giver", ["giverClerkUserId"])
     // Para que borrar un evento encuentre sus ideas sin recorrer la ficha.
     .index("by_important_date", ["importantDateId"])
     // Para que el barrido de fotos huérfanas no borre la de una idea.
@@ -445,6 +456,10 @@ export default defineSchema({
     // guarda. Solo la escribe y la lee quien marcó; se resuelve al leer, y si
     // la fecha se borró o el lector ya no ve la ficha, sale como sin ocasión.
     importantDateId: v.optional(v.id("importantDates")),
+    // Lo que te va a costar a ti, en céntimos (`validateListItemPrice`):
+    // pisa el precio que puso el dueño solo para quien marcó, en su hoja y en
+    // el total de «Lo que vas a regalar». Vacío, el del elemento.
+    priceCents: v.optional(v.number()),
   })
     .index("by_item", ["itemId"])
     .index("by_reader", ["readerClerkUserId"])

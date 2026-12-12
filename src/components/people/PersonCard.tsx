@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Gift } from "lucide-react";
+import { Check, Gift } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -50,6 +50,7 @@ export function PersonCard({
   currentUserId,
   next,
   showIdeas = false,
+  decided = false,
   isSelected = false,
 }: {
   person: Doc<"people">;
@@ -60,6 +61,11 @@ export function PersonCard({
   next: NextDate | null;
   /** La próxima fecha entra en la ventana de ideas: sale el botón. */
   showIdeas?: boolean;
+  /**
+   * Ya tienes algo marcado con «Lo regalo yo» para su próxima fecha: en vez
+   * del botón de ideas, «Decidido». Dice que hay regalo, nunca cuál.
+   */
+  decided?: boolean;
   /** Su ficha es la que está abierta al lado (solo pasa desde xl): tocarla la cierra. */
   isSelected?: boolean;
 }) {
@@ -115,7 +121,12 @@ export function PersonCard({
         {/* Al generador de su próxima fecha; desde xl se abre al lado de la
             lista, como la ficha. Sin aria-label: el nombre accesible es el
             texto que se ve en cada ancho, como pide WCAG 2.5.3. */}
-        {showIdeas && next && (
+        {decided && next ? (
+          <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-brand-secondary">
+            <Check className="size-4" aria-hidden />
+            Decidido
+          </span>
+        ) : showIdeas && next && (
           <Link
             href={`/seres-queridos/${person._id}/gifts?occasion=${encodeURIComponent(next.label)}`}
             className={cn(buttonVariants({ size: "sm" }), "z-10 shrink-0")}

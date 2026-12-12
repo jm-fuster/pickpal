@@ -1480,6 +1480,9 @@ export const forPerson = query({
                 ? ("given" as const)
                 : ("mine" as const),
           claimId: mine ? claim._id : null,
+          // Lo que te cuesta a ti, si lo has cambiado (`setClaimPrice`). Solo
+          // en lo tuyo: el precio que puso otro lector no es asunto de nadie.
+          myPriceCents: mine ? (claim.priceCents ?? null) : null,
           editedSinceMark:
             mine &&
             claim.status === "marked" &&
@@ -1629,6 +1632,9 @@ export const myGifts = query({
         claimId: c._id,
         title,
         url: (removed ? c.snapshot?.url : item?.url) ?? null,
+        // El tuyo si lo cambiaste; si no, el que puso el dueño.
+        priceCents: c.priceCents ?? item?.priceCents ?? null,
+        photoUrl: item ? await photoUrlOf(ctx, item) : null,
         removed,
         reason: removed ? (c.snapshot?.reason ?? null) : null,
         importantDateId: ocasion?._id ?? null,
@@ -1889,6 +1895,28 @@ export const setClaimOccasion = mutation({
     }
     await assertClaimDate(ctx, claim, clerkUserId, importantDateId);
     await ctx.db.patch(claimId, { importantDateId });
+  },
+});
+
+/**
+ * Lo que te va a costar algo que has marcado, en céntimos, o `null` para
+ * volver al precio que puso el dueño. Es un dato tuyo, como la ocasión: no lo
+ * ve el dueño ni el resto de lectores. Mismo tope que el precio de un
+ * elemento (`validateListItemPrice`).
+ */
+export const setClaimPrice = mutation({
+  args: {
+    claimId: v.id("listClaims"),
+    priceCents: v.union(v.number(), v.null()),
+  },
+  handler: async (ctx, { claimId, priceCents }) => {
+    const clerkUserId = await requireUser(ctx);
+    const claim = await assertOwnClaim(ctx, claimId, clerkUserId);
+    if (claim.status !== "marked") {
+      throw new ConvexError("Ya lo has dado por regalado.");
+    }
+    if (priceCents !== null) validateListItemPrice(priceCents);
+    await ctx.db.patch(claimId, { priceCents: priceCents ?? undefined });
   },
 });
 

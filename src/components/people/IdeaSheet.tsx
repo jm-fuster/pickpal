@@ -1,9 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Gift } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { Check, Gift, PencilLine } from "lucide-react";
+import { useMutation } from "convex/react";
+import { toast } from "sonner";
+import { api } from "../../../convex/_generated/api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { DetailSheetFrame } from "@/components/lista/ListParts";
 import { ListItemLink } from "@/components/lista/ListItemLink";
@@ -18,6 +22,7 @@ import {
   itemVisual,
   OriginLabel,
   useClaimMenu,
+  useIdeaClaim,
   useIdeaMenu,
   VisualBox,
   type GiveTarget,
@@ -27,15 +32,123 @@ import {
   type Visual,
 } from "@/components/people/ideaParts";
 import { linkHostname } from "@/lib/links";
-import { formatApproxPrice } from "@/lib/price";
+import { userErrorMessage } from "@/lib/errors";
+import { formatApproxPrice, parsePriceInput, priceInputValue } from "@/lib/price";
 import { STORE_ICONS, storeIdForUrl, type StoreId } from "@/lib/stores";
 import { cn } from "@/lib/utils";
 
 /**
+ * El precio de lo que vas a regalar, que se cambia tocándolo: un botón con el
+ * lápiz que pasa a un campo en euros. Se guarda con Enter o al salir; Escape
+ * lo deja como estaba. Con `clearable`, vaciarlo vuelve al precio de antes
+ * (el que puso la dueña de la lista); si no, vaciarlo no cambia nada.
+ */
+function PriceEditor({
+  text,
+  cents,
+  onSave,
+  clearable = false,
+}: {
+  text: string | null;
+  cents: number | null;
+  onSave: (cents: number | null) => Promise<unknown>;
+  clearable?: boolean;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [invalid, setInvalid] = useState(false);
+  const busy = useRef(false);
+
+  if (!editing) {
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          setValue(priceInputValue(cents));
+          setInvalid(false);
+          setEditing(true);
+        }}
+        className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-base transition-colors hover:bg-muted pointer-coarse:min-h-11"
+      >
+        {text ?? <span className="text-muted-foreground">Añadir precio</span>}
+        <PencilLine className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+        <span className="sr-only">(cambiar)</span>
+      </button>
+    );
+  }
+
+  const commit = async () => {
+    if (busy.current) return;
+    const parsed = parsePriceInput(value);
+    if (parsed === "invalid") {
+      setInvalid(true);
+      return;
+    }
+    if (parsed !== cents && (parsed !== null || clearable)) {
+      busy.current = true;
+      try {
+        await onSave(parsed);
+      } catch (err) {
+        toast.error(userErrorMessage(err, "No se pudo guardar el precio"));
+        return;
+      } finally {
+        busy.current = false;
+      }
+    }
+    setEditing(false);
+  };
+
+  return (
+    <div className="space-y-1">
+      <div className="relative w-36">
+        <Input
+          autoFocus
+          inputMode="decimal"
+          aria-label="Precio en euros"
+          aria-invalid={invalid || undefined}
+          value={value}
+          onChange={(e) => {
+            setValue(e.target.value);
+            setInvalid(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              void commit();
+            } else if (e.key === "Escape") {
+              e.preventDefault();
+              e.stopPropagation();
+              setEditing(false);
+            }
+          }}
+          onBlur={() => void commit()}
+          className="pr-8"
+        />
+        <span aria-hidden className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-sm text-muted-foreground">
+          €
+        </span>
+      </div>
+      {invalid && <p className="text-xs text-destructive">Escribe solo el número, como 40 o 39,99.</p>}
+    </div>
+  );
+}
+
+/** «Lo regalas tú», bajo el precio de lo que has marcado. */
+function MineLine() {
+  return (
+    <p className="flex items-center gap-1.5 text-sm font-medium text-brand-secondary">
+      <Check className="size-4 shrink-0" aria-hidden />
+      Lo regalas tú
+    </p>
+  );
+}
+
+/**
  * La hoja de una tesela de «Lo que tienes pensado»: la foto grande, de dónde
- * viene y para qué ocasión con su «⋯», el título y el precio, y debajo lo de
- * cada tipo. Acaba siempre en «Ya se lo he regalado». El marco es el de la
- * hoja de una cosa de una lista (DetailSheetFrame).
+ * viene y para qué ocasión con su «⋯», el título y el precio, quién lo regala
+ * y debajo lo de cada tipo. Acaba en «Lo regalo yo» si nadie la ha cogido y
+ * siempre en «Ya se lo he regalado». El marco es el de la hoja de una cosa de
+ * una lista (DetailSheetFrame).
  */
 function DetailSheet({
   open,
@@ -46,6 +159,8 @@ function DetailSheet({
   menu,
   title,
   price,
+  status,
+  claimAction,
   description,
   onGive,
   children,
@@ -57,7 +172,9 @@ function DetailSheet({
   origin: ReactNode;
   menu: { label: string; groups: MenuGroup[] };
   title: string;
-  price: string | null;
+  price: ReactNode;
+  status?: ReactNode;
+  claimAction?: ReactNode;
   description?: string;
   onGive: () => void;
   children?: ReactNode;
@@ -73,7 +190,8 @@ function DetailSheet({
         <ActionMenu label={menu.label} groups={menu.groups} />
       </div>
       <SheetTitle className="mt-1 text-xl leading-tight font-semibold">{title}</SheetTitle>
-      {price && <p className="mt-1 text-base">{price}</p>}
+      {price && <div className="mt-1 text-base">{price}</div>}
+      {status && <div className="mt-2">{status}</div>}
       {description ? (
         <SheetDescription className="mt-3 whitespace-pre-line">{description}</SheetDescription>
       ) : (
@@ -81,6 +199,7 @@ function DetailSheet({
       )}
       <div className="mt-5 space-y-3">
         {children}
+        {claimAction}
         <Button
           variant="outline"
           size="lg"
@@ -90,7 +209,7 @@ function DetailSheet({
             onGive();
           }}
         >
-          <Gift aria-hidden />
+          <Check aria-hidden />
           Ya se lo he regalado
         </Button>
       </div>
@@ -124,9 +243,18 @@ export function IdeaSheet({
   favoriteBrands: string[];
   onGive: (target: GiveTarget) => void;
 }) {
-  // «Ya se lo he regalado» ya es el botón de abajo: en el «⋯» de la hoja sobraría.
+  // «Lo regalo yo» y «Ya se lo he regalado» ya son los botones de abajo: en
+  // el «⋯» de la hoja sobrarían.
   const groups = useIdeaMenu(idea, dates, onGive).slice(1);
+  const { claim } = useIdeaClaim(idea);
+  const setPrice = useMutation(api.savedIdeas.setPrice);
   const occasion = dates.find((d) => d._id === idea.importantDateId)?.label;
+  const price = ideaPrice(idea);
+  // El campo empieza con el precio si es uno solo; con una horquilla, vacío.
+  const cents =
+    Math.round(idea.priceMinEuros * 100) === Math.round(idea.priceMaxEuros * 100) && idea.priceMaxEuros > 0
+      ? Math.round(idea.priceMaxEuros * 100)
+      : null;
   return (
     <DetailSheet
       open={open}
@@ -140,7 +268,32 @@ export function IdeaSheet({
       }
       menu={{ label: `Más acciones para ${idea.title}`, groups }}
       title={idea.title}
-      price={ideaPrice(idea)}
+      price={
+        idea.givenBy === "me" ? (
+          <PriceEditor
+            text={price}
+            cents={cents}
+            onSave={(c) => setPrice({ id: idea._id, priceCents: c! })}
+          />
+        ) : (
+          price
+        )
+      }
+      status={
+        idea.givenBy === "me" ? (
+          <MineLine />
+        ) : idea.givenBy === "other" ? (
+          <p className="text-sm text-muted-foreground">Lo regala {idea.giverName ?? "otra persona"}</p>
+        ) : null
+      }
+      claimAction={
+        idea.givenBy === null ? (
+          <Button size="lg" className="w-full" onClick={() => void claim()}>
+            <Gift aria-hidden />
+            Lo regalo yo
+          </Button>
+        ) : null
+      }
       description={idea.description || undefined}
       onGive={() => onGive({ kind: "idea", idea })}
     >
@@ -177,6 +330,8 @@ export function ClaimSheet({
   const claim = { title: item.title, claimId: item.claimId, occasionId: item.occasionId, occasionLabel: item.occasionLabel };
   const groups = useClaimMenu(claim, dates, onGive).slice(1);
   const visual = itemVisual(item);
+  const setPrice = useMutation(api.lists.setClaimPrice);
+  const cents = item.myPriceCents ?? item.priceCents;
   const host = item.url ? linkHostname(item.url) : null;
   const store = item.url ? storeIdForUrl(item.url) : null;
   return (
@@ -205,7 +360,15 @@ export function ClaimSheet({
       }
       menu={{ label: `Más acciones para ${item.title}`, groups }}
       title={item.title}
-      price={item.priceCents !== null ? formatApproxPrice(item.priceCents) : null}
+      price={
+        <PriceEditor
+          text={cents !== null ? formatApproxPrice(cents) : null}
+          cents={cents}
+          clearable
+          onSave={(c) => setPrice({ claimId: item.claimId, priceCents: c })}
+        />
+      }
+      status={<MineLine />}
       description={item.note || undefined}
       onGive={() =>
         onGive({ kind: "claim", claimId: item.claimId, title: item.title, occasionLabel: item.occasionLabel })

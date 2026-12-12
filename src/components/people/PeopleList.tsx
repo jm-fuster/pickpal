@@ -11,7 +11,7 @@ import { PersonCard, type NextDate } from "@/components/people/PersonCard";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { GiftAskCard } from "@/components/people/GiftAskCard";
 import { IncomingListsCard } from "@/components/lista/IncomingListsCard";
-import { MyGiftsCard } from "@/components/lista/MyGiftsCard";
+import { MyGiftsCard, useMyGifts } from "@/components/lista/MyGiftsCard";
 import { BirthOffersCard } from "@/components/people/BirthOffersCard";
 import { BulkShareDialog } from "@/components/people/BulkShareDialog";
 import { IncomingSharesCard } from "@/components/people/IncomingSharesCard";
@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Input } from "@/components/ui/input";
 import { computeDaysUntil, monthsWindowDays } from "@/lib/dates";
+import { decidedOccasions } from "@/lib/myGifts";
 import { cn } from "@/lib/utils";
 
 /** El botón de ideas sale en la fila mientras la próxima fecha quede a 4 meses o menos. */
@@ -65,6 +66,10 @@ export function PeopleList({
   // La misma consulta que la campana: la próxima fecha de cada persona sale de
   // aquí, en el navegador.
   const upcoming = useQuery(api.importantDates.getUpcoming, ready ? {} : "skip");
+
+  const gifts = useMyGifts();
+  // «Decidido» en la fila: ya tienes algo pensado para su próxima ocasión.
+  const decided = useMemo(() => decidedOccasions(gifts ?? []), [gifts]);
 
   const [query, setQuery] = useState("");
 
@@ -126,7 +131,7 @@ export function PeopleList({
       <IncomingListsCard />
       <BirthOffersCard />
       <GiftAskCard />
-      <MyGiftsCard />
+      <MyGiftsCard gifts={gifts} />
 
       {!ready || rows === undefined || visible === undefined ? (
         <div className={GRID[variant]} role="status" data-loading>
@@ -189,6 +194,7 @@ export function PeopleList({
                     currentUserId={userId}
                     next={next}
                     showIdeas={showIdeas}
+                    decided={next !== null && decided.has(`${person._id}|${next.dateId}`)}
                     isSelected={selectedId === person._id}
                   />
                 </li>
