@@ -263,6 +263,7 @@ function PersonDetailContent({
       <NextOccasionCard
         personId={id}
         personName={firstName}
+        personAvatarUrl={person.avatarUrl}
         dates={dates}
         savedIdeas={savedIdeas}
         lists={lists}

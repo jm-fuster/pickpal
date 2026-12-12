@@ -9,10 +9,11 @@ import { ListItemLink } from "@/components/lista/ListItemLink";
 import { ActionMenu } from "@/components/people/ActionMenu";
 import {
   IdeaStores,
-  ideaOrigin,
+  ideaOriginKind,
   ideaPrice,
   ideaVisual,
   isOwnIdea,
+  OriginLabel,
   useIdeaMenu,
   VisualBox,
   type GiveTarget,
@@ -142,9 +143,9 @@ function IdeaRow({
       <VisualBox visual={ideaVisual(idea)} className="size-14 shrink-0 rounded-md" iconSize="size-6" />
       <div className="min-w-0 flex-1 space-y-1.5">
         <p className="font-medium leading-snug">{idea.title}</p>
-        <p className="text-xs text-muted-foreground">
-          {ideaOrigin(idea)}
-          {price && ` · ${price}`}
+        <p className="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+          <OriginLabel origin={ideaOriginKind(idea)} />
+          {price && <span>· {price}</span>}
         </p>
         {isOwnIdea(idea) ? (
           <>

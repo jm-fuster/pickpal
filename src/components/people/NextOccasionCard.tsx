@@ -7,7 +7,7 @@ import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ListItemLink } from "@/components/lista/ListItemLink";
 import { AddRowButton } from "@/components/layout/AddRowButton";
@@ -16,11 +16,12 @@ import { ActionMenu } from "@/components/people/ActionMenu";
 import { OwnIdeaForm } from "@/components/people/OwnIdeaForm";
 import {
   IdeaStores,
-  ideaOrigin,
+  ideaOriginKind,
   ideaPrice,
   ideaVisual,
   isOwnIdea,
   itemVisual,
+  OriginLabel,
   useClaimMenu,
   useIdeaMenu,
   VisualBox,
@@ -34,13 +35,15 @@ import { formatOccurrence } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
 import { formatBudget, nextOccasion, occasionWhen, URGENT_DAYS } from "@/lib/nextOccasion";
 import { formatApproxPrice } from "@/lib/price";
+import { byOriginThenNewest } from "@/lib/savedIdeaGroups";
 import type { StoreId } from "@/lib/stores";
 import { cn } from "@/lib/utils";
 
 /**
  * Lo primero de la ficha: la próxima fecha y lo que ya tienes pensado para
  * ella, venga de donde venga (lo que marcaste de su lista para esa fecha, las
- * sugerencias guardadas en esa ocasión y las ideas que apuntaste tú).
+ * sugerencias guardadas en esa ocasión y las ideas que apuntaste tú), en
+ * ese orden, de más a menos segura: lo que pidió lleva su avatar sobre la foto.
  *
  * Tres estados (docs/design-system.md · «Ficha de un ser querido»):
  * - A una semana o menos, teñida y con el título grande, como la tarjeta de
@@ -53,6 +56,7 @@ import { cn } from "@/lib/utils";
 export function NextOccasionCard({
   personId,
   personName,
+  personAvatarUrl,
   dates,
   savedIdeas,
   lists,
@@ -63,6 +67,7 @@ export function NextOccasionCard({
 }: {
   personId: Id<"people">;
   personName: string;
+  personAvatarUrl?: string;
   dates: ImportantDate[];
   savedIdeas: SavedIdea[];
   lists: SharedList[];
@@ -79,9 +84,11 @@ export function NextOccasionCard({
   const items = next
     ? lists.flatMap((list) => list.items.filter((i) => i.state === "mine" && i.occasionId === next.event._id))
     : [];
-  const ideas = next
-    ? savedIdeas.filter((s) => s.importantDateId === next.event._id)
-    : savedIdeas.filter((s) => !knownDate(s.importantDateId));
+  const ideas = (
+    next
+      ? savedIdeas.filter((s) => s.importantDateId === next.event._id)
+      : savedIdeas.filter((s) => !knownDate(s.importantDateId))
+  ).sort(byOriginThenNewest);
   const count = items.length + ideas.length;
 
   const title = next ? next.event.label : `Ideas para ${personName}`;
@@ -159,7 +166,7 @@ export function NextOccasionCard({
           <ul className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1 @2xl:grid @2xl:grid-cols-3 @2xl:overflow-visible @4xl:grid-cols-4">
             {items.map((item) => (
               <li key={item._id} className="w-52 shrink-0 snap-start @2xl:w-auto">
-                <ItemTile item={item} personName={personName} dates={dates} onGive={onGive} />
+                <ItemTile item={item} personName={personName} personAvatarUrl={personAvatarUrl} dates={dates} onGive={onGive} />
               </li>
             ))}
             {ideas.map((idea) => (
@@ -202,10 +209,10 @@ export function NextOccasionCard({
 
 const TILE = "flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card";
 
-function TileHead({ origin, menu }: { origin: string; menu: React.ReactNode }) {
+function TileHead({ origin, menu }: { origin: React.ReactNode; menu: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <span className="text-xs text-muted-foreground">{origin}</span>
+      {origin}
       {menu}
     </div>
   );
@@ -214,11 +221,13 @@ function TileHead({ origin, menu }: { origin: string; menu: React.ReactNode }) {
 function ItemTile({
   item,
   personName,
+  personAvatarUrl,
   dates,
   onGive,
 }: {
   item: SharedItem;
   personName: string;
+  personAvatarUrl?: string;
   dates: ImportantDate[];
   onGive: (target: GiveTarget) => void;
 }) {
@@ -230,17 +239,25 @@ function ItemTile({
   );
   return (
     <article className={TILE} aria-label={item.title}>
-      <VisualBox visual={itemVisual(item)} className="h-24 w-full @2xl:h-28" />
+      {/* Su cara sobre la foto: lo que pidió se distingue sin leer. La etiqueta
+          lo dice en texto, así que el avatar es decorativo. */}
+      <div className="relative">
+        <VisualBox visual={itemVisual(item)} className="h-24 w-full @2xl:h-28" />
+        <Avatar aria-hidden className="absolute bottom-2 left-2 size-7 ring-2 ring-card">
+          {personAvatarUrl ? <AvatarImage src={personAvatarUrl} alt="" /> : null}
+          <AvatarFallback className="text-[10px] font-medium">{personName.slice(0, 2).toUpperCase()}</AvatarFallback>
+        </Avatar>
+      </div>
       <div className="flex flex-1 flex-col gap-1 p-3 pt-2">
-        <TileHead origin="De su lista" menu={<ActionMenu label={`Más acciones para ${item.title}`} groups={groups} />} />
+        <TileHead origin={<OriginLabel origin="list" />} menu={<ActionMenu label={`Más acciones para ${item.title}`} groups={groups} />} />
         <h3 className="line-clamp-2 font-sans text-base leading-snug font-medium">{item.title}</h3>
         {item.priceCents !== null && (
           <p className="text-sm text-muted-foreground">{formatApproxPrice(item.priceCents)}</p>
         )}
         {item.url && <ListItemLink url={item.url} />}
-        <div className="mt-auto space-y-1.5 pt-2">
-          <Badge variant="secondary">Lo regalas tú</Badge>
-          {item.editedSinceMark && item.claimId && (
+        {/* Sin «Lo regalas tú»: aquí todo lo regalas tú. */}
+        {item.editedSinceMark && item.claimId && (
+          <div className="mt-auto pt-2">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-secondary">
               {personName} lo ha cambiado.
               {/* El mismo «Entendido» que en la fila de su lista: un botón, no un enlace. */}
@@ -258,8 +275,8 @@ function ItemTile({
                 Entendido
               </Button>
             </p>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </article>
   );
@@ -284,7 +301,7 @@ function IdeaTile({
     <article className={TILE} aria-label={idea.title}>
       <VisualBox visual={ideaVisual(idea)} className="h-24 w-full @2xl:h-28" />
       <div className="flex flex-1 flex-col gap-1 p-3 pt-2">
-        <TileHead origin={ideaOrigin(idea)} menu={<ActionMenu label={`Más acciones para ${idea.title}`} groups={groups} />} />
+        <TileHead origin={<OriginLabel origin={ideaOriginKind(idea)} />} menu={<ActionMenu label={`Más acciones para ${idea.title}`} groups={groups} />} />
         <h3 className="line-clamp-2 font-sans text-base leading-snug font-medium">{idea.title}</h3>
         {price && <p className="text-sm text-muted-foreground">{price}</p>}
         {isOwnIdea(idea) ? (

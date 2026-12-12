@@ -1,11 +1,11 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import type { VariantProps } from "class-variance-authority";
-import { Ellipsis, Gift, NotebookPen, type LucideIcon } from "lucide-react";
+import { Ellipsis, Gift, Lightbulb, NotebookPen, type LucideIcon } from "lucide-react";
 import { Count } from "@/components/layout/Count";
 import { badgeVariants } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { BeatProps } from "@/components/landing/motion";
-import type { TileSpec } from "@/components/landing/sample";
+import { PERSON, type TileSpec } from "@/components/landing/sample";
 import { giftImageFor, resolveGiftImage } from "@/lib/giftImages";
 import { listItemImageKey } from "@/lib/listItemImage";
 import { cn } from "@/lib/utils";
@@ -120,7 +120,18 @@ export function StackCell({ className, children, ...rest }: HTMLAttributes<HTMLS
   );
 }
 
-const TILE_ORIGIN: Record<TileSpec["kind"], string> = { list: "De su lista", own: "Tuya", suggested: "Sugerida" };
+// Como `OriginLabel` de ideaParts.tsx, en el tamaño de la tesela compacta.
+function TileOrigin({ kind }: { kind: TileSpec["kind"] }) {
+  if (kind === "list") return <span className="truncate text-2xs font-medium text-brand">Lo pidió</span>;
+  const own = kind === "own";
+  const Icon = own ? NotebookPen : Lightbulb;
+  return (
+    <span className={cn("inline-flex min-w-0 items-center gap-0.5 text-2xs font-medium", own ? "text-foreground" : "text-muted-foreground")}>
+      <Icon className="size-2.5 shrink-0" aria-hidden />
+      <span className="truncate">{own ? "Tu idea" : "Sugerencia"}</span>
+    </span>
+  );
+}
 
 // Como `itemVisual` e `ideaVisual` de ideaParts.tsx, sin fotos: lo de su lista
 // lleva el icono de la categoría de su título; lo tuyo, la libreta.
@@ -150,12 +161,13 @@ export function CompactTile({
       className={cn("flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card", className)}
       {...rest}
     >
-      <div className={cn("flex h-16 w-full items-center justify-center", visual.container)}>
+      <div className={cn("relative flex h-16 w-full items-center justify-center", visual.container)}>
         <visual.icon className={cn("size-6", visual.iconClass)} strokeWidth={1.5} />
+        {spec.kind === "list" && <PersonAvatar src={PERSON.avatar} className="absolute bottom-1.5 left-1.5 size-5 ring-2 ring-card" />}
       </div>
       <div className="flex flex-1 flex-col gap-0.5 p-2.5 pt-2">
         <div className="flex items-center justify-between gap-1">
-          <span className="truncate text-2xs text-muted-foreground">{TILE_ORIGIN[spec.kind]}</span>
+          <TileOrigin kind={spec.kind} />
           <Ellipsis className="size-3.5 shrink-0 text-muted-foreground" />
         </div>
         <p className="line-clamp-3 font-sans text-[13px] leading-snug font-medium">{spec.title}</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ExternalLink, Gift, NotebookPen, Trash2, X } from "lucide-react";
+import { Check, ExternalLink, Gift, Lightbulb, NotebookPen, Trash2, X } from "lucide-react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import type { FunctionReturnType } from "convex/server";
@@ -30,8 +30,35 @@ export type GiveTarget =
 
 export const isOwnIdea = (idea: SavedIdea) => idea.source === "own";
 
-/** «Tuya» o «Sugerida»: de dónde viene, en pequeño encima del título. */
-export const ideaOrigin = (idea: SavedIdea) => (isOwnIdea(idea) ? "Tuya" : "Sugerida");
+export type Origin = "list" | "own" | "suggested";
+
+export const ideaOriginKind = (idea: SavedIdea): Origin => (isOwnIdea(idea) ? "own" : "suggested");
+
+/**
+ * De dónde viene una idea, de más a menos segura: «Lo pidió» (de su lista, en
+ * verde de marca; en la tesela va además su avatar sobre la foto), «Tu idea»
+ * con la libreta y «Sugerencia» con una bombilla, la más discreta. Sin
+ * chispas ni nada que suene a IA (decidido el 3-nov-2026).
+ */
+export function OriginLabel({ origin, className }: { origin: Origin; className?: string }) {
+  if (origin === "list") {
+    return <span className={cn("text-xs font-medium text-brand", className)}>Lo pidió</span>;
+  }
+  const own = origin === "own";
+  const Icon = own ? NotebookPen : Lightbulb;
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 text-xs font-medium",
+        own ? "text-foreground" : "text-muted-foreground",
+        className,
+      )}
+    >
+      <Icon className="size-3 shrink-0" aria-hidden />
+      {own ? "Tu idea" : "Sugerencia"}
+    </span>
+  );
+}
 
 /** «40–50 €» en las sugeridas; «unos 70 €» en las tuyas, o nada si no le pusiste precio. */
 export function ideaPrice(idea: SavedIdea): string | null {

@@ -43,6 +43,16 @@ describe("groupSavedIdeas", () => {
     expect(g.ideas.map((i) => i.id)).toEqual(["nueva", "media", "vieja"]);
   });
 
+  it("dentro de cada grupo, las tuyas antes que las sugerencias", () => {
+    const own = (id: string, t: number) => ({ ...idea(id, t, "navidad"), source: "own" as const });
+    const [g] = groupSavedIdeas(
+      [idea("sugerida-nueva", 9, "navidad"), own("tuya-vieja", 1), idea("sugerida-vieja", 2, "navidad"), own("tuya-nueva", 5)],
+      events,
+      TODAY,
+    );
+    expect(g.ideas.map((i) => i.id)).toEqual(["tuya-nueva", "tuya-vieja", "sugerida-nueva", "sugerida-vieja"]);
+  });
+
   it("desempata por nombre los eventos del mismo día", () => {
     const reyes = { _id: "r", label: "Aniversario", month: 12, day: 25 };
     const groups = groupSavedIdeas([idea("a", 1, "navidad"), idea("b", 2, "r")], [navidad, reyes], TODAY);

@@ -19,7 +19,19 @@ export type EventLike<Id extends string = string> = {
 export type IdeaLike<DateId extends string = string> = {
   _creationTime: number;
   importantDateId?: DateId;
+  /** `"own"` en las que apuntaste tú; sin el campo, una sugerencia guardada. */
+  source?: "own";
 };
+
+/**
+ * Orden dentro de una ocasión: primero las tuyas y después las sugerencias,
+ * de más a menos segura (lo de su lista va aparte, antes que todo); dentro de
+ * cada origen, la más nueva primero.
+ */
+export function byOriginThenNewest(a: IdeaLike, b: IdeaLike): number {
+  const rank = (i: IdeaLike) => (i.source === "own" ? 0 : 1);
+  return rank(a) - rank(b) || b._creationTime - a._creationTime;
+}
 
 export type SavedIdeaGroup<I, E> =
   | { kind: "event"; event: E; past: boolean; ideas: I[] }
@@ -51,7 +63,8 @@ function onceTime(event: EventLike): number {
  * Grupos de la tarjeta «Ideas guardadas»: solo las ocasiones que tienen ideas.
  * Primero los eventos que vienen, por cercanía; después los únicos que ya
  * pasaron, del más reciente al más antiguo; «Sin ocasión», al final. Dentro de
- * cada grupo, la idea más nueva primero. Una idea que apunta a un evento que
+ * cada grupo, las tuyas antes que las sugerencias y, en cada origen, la más
+ * nueva primero (`byOriginThenNewest`). Una idea que apunta a un evento que
  * ya no está en la ficha cae en «Sin ocasión».
  */
 export function groupSavedIdeas<I extends IdeaLike<E["_id"]>, E extends EventLike>(
@@ -72,7 +85,7 @@ export function groupSavedIdeas<I extends IdeaLike<E["_id"]>, E extends EventLik
       none.push(idea);
     }
   }
-  const newestFirst = (list: I[]) => [...list].sort((a, b) => b._creationTime - a._creationTime);
+  const sorted = (list: I[]) => [...list].sort(byOriginThenNewest);
 
   const withIdeas = events.filter((e) => byEvent.has(e._id));
   const next = upcoming(withIdeas, from);
@@ -82,10 +95,10 @@ export function groupSavedIdeas<I extends IdeaLike<E["_id"]>, E extends EventLik
     .sort((a, b) => onceTime(b) - onceTime(a));
 
   const groups: SavedIdeaGroup<I, E>[] = [
-    ...next.map((event) => ({ kind: "event" as const, event, past: false, ideas: newestFirst(byEvent.get(event._id)!) })),
-    ...past.map((event) => ({ kind: "event" as const, event, past: true, ideas: newestFirst(byEvent.get(event._id)!) })),
+    ...next.map((event) => ({ kind: "event" as const, event, past: false, ideas: sorted(byEvent.get(event._id)!) })),
+    ...past.map((event) => ({ kind: "event" as const, event, past: true, ideas: sorted(byEvent.get(event._id)!) })),
   ];
-  if (none.length > 0) groups.push({ kind: "none", ideas: newestFirst(none) });
+  if (none.length > 0) groups.push({ kind: "none", ideas: sorted(none) });
   return groups;
 }
 
