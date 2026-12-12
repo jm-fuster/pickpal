@@ -119,9 +119,11 @@ export function VisualBox({ visual, className, iconSize = "size-8" }: { visual: 
 }
 
 /**
- * Dónde comprar una sugerencia: la tienda oficial de una marca favorita, si la
- * menciona, y las tiendas de búsqueda como logos. Las mismas que mostraba la
- * tarjeta de ideas guardadas; solo para regalos físicos. Experiencias y planes,
+ * Dónde comprar una sugerencia, en la hoja de la idea: la tienda oficial de
+ * una marca favorita, si la menciona, a todo el ancho, y debajo las tiendas
+ * de búsqueda con su logo y su nombre, de dos en dos. En la tesela no va
+ * nada de esto: con las once tiendas de un usuario eran doce botones por
+ * tarjeta (12-dic-2026). Solo para regalos físicos; experiencias y planes,
  * nada: no se compran en una tienda.
  */
 export function IdeaStores({
@@ -147,9 +149,7 @@ export function IdeaStores({
   const brands = matchFavoriteBrands(idea, favoriteBrands);
   if (stores.length === 0 && brands.length === 0 && !noneFit) return null;
   return (
-    // En táctil, cuadrados de 44 visibles y 8 de separación: con 32 y una zona
-    // invisible de 44, las zonas de dos tiendas vecinas se pisaban.
-    <div className="flex flex-wrap items-center gap-1.5 pointer-coarse:gap-2">
+    <div className="space-y-2">
       {brands.map((brand) => (
         <BrandStoreLink
           key={brand}
@@ -157,38 +157,42 @@ export function IdeaStores({
           query={idea.amazonQuery}
           title={idea.title}
           matchedBrandStores={idea.matchedBrandStores}
-          size="sm"
+          className="w-full pointer-coarse:h-11"
         />
       ))}
-      {stores.map((store) => (
-        <a
-          key={store}
-          href={generateStoreSearchUrl(
-            store,
-            idea.amazonQuery,
-            { minEuros: idea.priceMinEuros, maxEuros: idea.priceMaxEuros },
-            { byRating: true },
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={STORE_LABELS[store]}
-          aria-label={`Buscar ${idea.title} en ${STORE_LABELS[store]} (abre en una pestaña nueva)`}
-          className="inline-flex size-8 items-center justify-center rounded-md border border-border/70 bg-background transition-colors hover:bg-muted pointer-coarse:size-11 pointer-coarse:rounded-lg"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={STORE_ICONS[store]} alt="" aria-hidden className="size-4 rounded-sm bg-white object-contain p-px pointer-coarse:size-5" />
-        </a>
-      ))}
+      {stores.length > 0 && (
+        <div className="grid grid-cols-2 gap-2">
+          {stores.map((store) => (
+            <a
+              key={store}
+              href={generateStoreSearchUrl(
+                store,
+                idea.amazonQuery,
+                { minEuros: idea.priceMinEuros, maxEuros: idea.priceMaxEuros },
+                { byRating: true },
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Buscar ${idea.title} en ${STORE_LABELS[store]} (abre en una pestaña nueva)`}
+              className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-border/70 bg-background px-3 text-sm font-medium transition-colors hover:bg-muted pointer-coarse:h-11"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={STORE_ICONS[store]} alt="" aria-hidden className="size-4 shrink-0 rounded-sm bg-white object-contain p-px" />
+              <span className="truncate">{STORE_LABELS[store]}</span>
+            </a>
+          ))}
+        </div>
+      )}
       {noneFit && (
         <a
           href={generateCompareUrl(idea.amazonQuery)}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Comparar precios de ${idea.title} en idealo.es (abre en una pestaña nueva)`}
-          className="touch-target inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          className="touch-target inline-flex items-center gap-1.5 text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
           Comparar precios en idealo
-          <ExternalLink className="size-3 shrink-0" aria-hidden />
+          <ExternalLink className="size-3.5 shrink-0" aria-hidden />
         </a>
       )}
     </div>

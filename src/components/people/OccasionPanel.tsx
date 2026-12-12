@@ -15,12 +15,11 @@ import { Count } from "@/components/layout/Count";
 import { ActionMenu } from "@/components/people/ActionMenu";
 import { OwnIdeaForm } from "@/components/people/OwnIdeaForm";
 import { EditImportantDateInline, ImportantDateForm } from "@/components/people/OccasionForms";
+import { IdeaSheet } from "@/components/people/IdeaSheet";
 import {
-  IdeaStores,
   ideaOriginKind,
   ideaPrice,
   ideaVisual,
-  isOwnIdea,
   itemVisual,
   OriginLabel,
   useClaimMenu,
@@ -95,6 +94,10 @@ export function OccasionPanel({
 }) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
+  // La idea abierta en la hoja. Se busca entre todas, no solo las de esta
+  // ocasión: al moverla a otra, la hoja sigue abierta con la ocasión nueva.
+  const [ideaSheet, setIdeaSheet] = useState<{ id: Id<"savedIdeas">; open: boolean } | null>(null);
+  const sheetIdea = ideaSheet ? savedIdeas.find((s) => s._id === ideaSheet.id) : undefined;
   const knownDate = (id?: Id<"importantDates"> | null) => id != null && dates.some((d) => d._id === id);
 
   // Sin ninguna ocasión que enseñar (ni por delante ni pasada con algo
@@ -349,9 +352,8 @@ export function OccasionPanel({
                     <IdeaTile
                       idea={idea}
                       dates={dates}
-                      favoriteStores={favoriteStores}
-                      favoriteBrands={favoriteBrands}
                       onGive={onGive}
+                      onOpen={() => setIdeaSheet({ id: idea._id, open: true })}
                     />
                   </li>
                 ))}
@@ -372,6 +374,18 @@ export function OccasionPanel({
           )}
         </div>
       </section>
+
+      {sheetIdea && (
+        <IdeaSheet
+          idea={sheetIdea}
+          open={ideaSheet?.open ?? false}
+          onOpenChange={(open) => setIdeaSheet((cur) => (cur ? { ...cur, open } : null))}
+          dates={dates}
+          favoriteStores={favoriteStores}
+          favoriteBrands={favoriteBrands}
+          onGive={onGive}
+        />
+      )}
     </div>
   );
 }
@@ -452,38 +466,46 @@ function ItemTile({
   );
 }
 
+/**
+ * Una idea en la rejilla: foto, de dónde viene, título y precio, nada más.
+ * Toda la tesela abre la hoja con lo demás (tiendas, descripción, «Ya se lo
+ * he regalado»): con las tiendas a la vista eran hasta doce botones por
+ * tarjeta. El título es el botón y su `after:` cubre la tesela; el «⋯» queda
+ * por encima.
+ */
 function IdeaTile({
   idea,
   dates,
-  favoriteStores,
-  favoriteBrands,
   onGive,
+  onOpen,
 }: {
   idea: SavedIdea;
   dates: ImportantDate[];
-  favoriteStores: StoreId[];
-  favoriteBrands: string[];
   onGive: (target: GiveTarget) => void;
+  onOpen: () => void;
 }) {
   const groups = useIdeaMenu(idea, dates, onGive);
   const price = ideaPrice(idea);
   return (
-    <article className={TILE} aria-label={idea.title}>
+    <article className={cn(TILE, "relative transition-colors hover:border-input hover:bg-muted/30")} aria-label={idea.title}>
       <VisualBox visual={ideaVisual(idea)} className="h-24 w-full @2xl:h-28" />
       <div className="flex flex-1 flex-col gap-1 p-3 pt-2">
-        <TileHead origin={<OriginLabel origin={ideaOriginKind(idea)} />} menu={<ActionMenu label={`Más acciones para ${idea.title}`} groups={groups} />} />
-        <h3 className="line-clamp-2 font-sans text-base leading-snug font-medium">{idea.title}</h3>
+        <TileHead
+          origin={<OriginLabel origin={ideaOriginKind(idea)} />}
+          menu={<ActionMenu label={`Más acciones para ${idea.title}`} groups={groups} className="relative z-10" />}
+        />
+        <h3 className="font-sans text-base leading-snug font-medium">
+          {/* El recorte va en el span: un botón no se deja recortar por líneas. */}
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-haspopup="dialog"
+            className="block w-full text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            <span className="line-clamp-2">{idea.title}</span>
+          </button>
+        </h3>
         {price && <p className="text-sm text-muted-foreground">{price}</p>}
-        {isOwnIdea(idea) ? (
-          <>
-            {idea.url && <ListItemLink url={idea.url} className="touch-target" />}
-            {idea.description && <p className="line-clamp-2 text-xs text-muted-foreground">{idea.description}</p>}
-          </>
-        ) : (
-          <div className="mt-auto pt-2">
-            <IdeaStores idea={idea} favoriteStores={favoriteStores} favoriteBrands={favoriteBrands} />
-          </div>
-        )}
       </div>
     </article>
   );
