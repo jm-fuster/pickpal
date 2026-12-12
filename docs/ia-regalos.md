@@ -53,7 +53,7 @@ El presupuesto (`budgetMin` / `budgetMax`) se asocia a cada **fecha importante**
 
 | Tipo de la idea | Filtro | Botones de la tarjeta |
 |---|---|---|
-| `fisica` | Para comprar | Hasta dos tiendas y «Otras tiendas» (el resto e idealo), o «Comparar precios en idealo» si no encaja ninguna |
+| `fisica` | Para comprar | En la hoja de la idea: todas sus tiendas de dos en dos y «Comparar precios en idealo» (solo idealo si no encaja ninguna). La tesela no lleva tiendas desde el 12-dic-2026 |
 | `experiencia` | Experiencias | «Buscar» en Google |
 | `tiempo-juntos` | Planes | «Ideas» en Google |
 
@@ -286,7 +286,7 @@ Cuando la persona tiene marcas, el prompt añade dos cosas:
 
 Por qué campo propio y no un chip en intereses: el prompt instruye a que `category` referencie los intereses, así que un interés "Nike" acabaría como badge/categoría y contaminaría la semántica del descarte. Las **tiendas** del destinatario no tienen campo: se expresan como marca en texto libre ("Decathlon") y el sistema de `suggestedStores` ya muestra esa tienda cuando la idea encaja.
 
-**Cierre del círculo en la card**: cuando una idea menciona de verdad una marca favorita (en su título o `amazonQuery`), `GiftRecommendationCard` muestra un badge `Tags` con el nombre de la marca junto a las categorías. La detección es `matchFavoriteBrands` en [`src/lib/brands.ts`](../src/lib/brands.ts) (pura, testeada): match normalizado sin acentos/mayúsculas y con límite de palabra para no casar marcas cortas dentro de otra palabra. Es una heurística sobre el texto que ya devolvió la IA — no se le pide al modelo que marque nada. Así el usuario *ve* que el campo funcionó, no solo confía en ello.
+**Cierre del círculo en la card**: cuando una idea menciona de verdad una marca favorita (en su título o `amazonQuery`), `GiftRecommendationCard` muestra en la hoja de la idea un badge `Tags` con el nombre de la marca junto a las categorías. La detección es `matchFavoriteBrands` en [`src/lib/brands.ts`](../src/lib/brands.ts) (pura, testeada): match normalizado sin acentos/mayúsculas y con límite de palabra para no casar marcas cortas dentro de otra palabra. Es una heurística sobre el texto que ya devolvió la IA — no se le pide al modelo que marque nada. Así el usuario *ve* que el campo funcionó, no solo confía en ello.
 
 **Botón de marca accionable** (regalos físicos): además del badge, por cada marca matcheada se muestra un botón a ancho completo, *encima* de los chips de tienda. Motivo: el badge solo decoraba; el botón de compra seguía apuntando a un marketplace (Amazon) que **a menudo no vende la marca** — el caso típico son marcas DTC de distribución propia (p. ej. Brandy Melville), que solo venden en su web. El botón tiene dos niveles:
 

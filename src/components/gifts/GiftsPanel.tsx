@@ -48,6 +48,10 @@ const initials = (name: string) =>
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
 
+// Teselas como las de la ficha: dos columnas también en el móvil, tres y cuatro
+// con sitio (12-dic-2026; antes, tarjetas de unos 680 px con las tiendas).
+const IDEAS_GRID = "grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4";
+
 interface GiftsPanelProps {
   personId: Id<"people">;
   initialOccasion?: string;
@@ -516,7 +520,9 @@ export function GiftsPanel({
   ];
 
   const content = (
-    <div className="flex flex-col gap-6">
+    // @container: la rejilla de ideas cuenta columnas por el sitio que tiene
+    // (panel estrecho o página entera), como la de la ficha.
+    <div className="@container flex flex-col gap-6">
       {!embedded && (
         <div className="space-y-3">
           <BackLink />
@@ -650,11 +656,11 @@ export function GiftsPanel({
           {/* Las mismas columnas que las tarjetas que vienen, y respirando una
               tras otra en orden de lectura (animate-breathe, 120 ms entre
               ellas): se repasan, no se van llenando, que fingiría progreso. */}
-          <div className={`grid gap-4 ${embedded ? "grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`} aria-hidden>
+          <div className={IDEAS_GRID} aria-hidden>
             {Array.from({ length: 9 }).map((_, i) => (
               <div
                 key={i}
-                className="h-80 rounded-2xl border border-dashed border-border/60 bg-muted/40 motion-safe:animate-breathe"
+                className="h-48 rounded-xl border border-dashed border-border/60 bg-muted/40 motion-safe:animate-breathe"
                 style={{ animationDelay: `${i * 120}ms` }}
               />
             ))}
@@ -686,7 +692,7 @@ export function GiftsPanel({
               })}
             </div>
           )}
-          <div ref={flipRef} className={`grid gap-4 ${embedded ? "grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+          <div ref={flipRef} className={IDEAS_GRID}>
             {visibleIdeas.map((idea, i) => (
               <GiftRecommendationCard
                 key={idea.title}
@@ -694,6 +700,7 @@ export function GiftsPanel({
                 idea={idea}
                 index={i}
                 giftType={giftType}
+                occasionLabel={occasion || undefined}
                 favoriteStores={favoriteStores}
                 favoriteBrands={person.favoriteBrands}
                 saved={isSaved(idea.title)}
