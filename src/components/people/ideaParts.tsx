@@ -147,7 +147,9 @@ export function IdeaStores({
   const brands = matchFavoriteBrands(idea, favoriteBrands);
   if (stores.length === 0 && brands.length === 0 && !noneFit) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    // En táctil, cuadrados de 44 visibles y 8 de separación: con 32 y una zona
+    // invisible de 44, las zonas de dos tiendas vecinas se pisaban.
+    <div className="flex flex-wrap items-center gap-1.5 pointer-coarse:gap-2">
       {brands.map((brand) => (
         <BrandStoreLink
           key={brand}
@@ -171,10 +173,10 @@ export function IdeaStores({
           rel="noopener noreferrer"
           title={STORE_LABELS[store]}
           aria-label={`Buscar ${idea.title} en ${STORE_LABELS[store]} (abre en una pestaña nueva)`}
-          className="relative inline-flex size-8 items-center justify-center rounded-md border border-border/70 bg-background transition-colors hover:bg-muted pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
+          className="inline-flex size-8 items-center justify-center rounded-md border border-border/70 bg-background transition-colors hover:bg-muted pointer-coarse:size-11 pointer-coarse:rounded-lg"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={STORE_ICONS[store]} alt="" aria-hidden className="size-4 rounded-sm bg-white object-contain p-px" />
+          <img src={STORE_ICONS[store]} alt="" aria-hidden className="size-4 rounded-sm bg-white object-contain p-px pointer-coarse:size-5" />
         </a>
       ))}
       {noneFit && (
@@ -183,7 +185,7 @@ export function IdeaStores({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Comparar precios de ${idea.title} en idealo.es (abre en una pestaña nueva)`}
-          className="inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          className="touch-target inline-flex items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
           Comparar precios en idealo
           <ExternalLink className="size-3 shrink-0" aria-hidden />

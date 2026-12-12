@@ -149,7 +149,7 @@ function IdeaRow({
         </p>
         {isOwnIdea(idea) ? (
           <>
-            {idea.url && <ListItemLink url={idea.url} />}
+            {idea.url && <ListItemLink url={idea.url} className="touch-target" />}
             {idea.description && <p className="whitespace-pre-line text-xs text-muted-foreground">{idea.description}</p>}
           </>
         ) : (

@@ -262,10 +262,11 @@ function ItemTile({
         {item.priceCents !== null && (
           <p className="text-sm text-muted-foreground">{formatApproxPrice(item.priceCents)}</p>
         )}
-        {item.url && <ListItemLink url={item.url} />}
+        {item.url && <ListItemLink url={item.url} className="touch-target" />}
         {/* Sin «Lo regalas tú»: aquí todo lo regalas tú. */}
         {item.editedSinceMark && item.claimId && (
-          <div className="mt-auto pt-2">
+          // En táctil, más aire: la zona de 44 del enlace de arriba no pisa la del «Entendido».
+          <div className="mt-auto pt-2 pointer-coarse:pt-5">
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-secondary">
               {personName} lo ha cambiado.
               {/* El mismo «Entendido» que en la fila de su lista: un botón, no un enlace. */}
@@ -314,7 +315,7 @@ function IdeaTile({
         {price && <p className="text-sm text-muted-foreground">{price}</p>}
         {isOwnIdea(idea) ? (
           <>
-            {idea.url && <ListItemLink url={idea.url} />}
+            {idea.url && <ListItemLink url={idea.url} className="touch-target" />}
             {idea.description && <p className="line-clamp-2 text-xs text-muted-foreground">{idea.description}</p>}
           </>
         ) : (
