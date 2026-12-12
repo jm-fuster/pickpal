@@ -26,7 +26,8 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { LoadingFallback } from "@/components/layout/LoadingFallback";
 import { BlockedLists } from "@/components/lista/BlockedLists";
-import { PushToggle } from "@/components/layout/PushToggle";
+import { EmailChannelTile, PushChannelTile } from "@/components/layout/ChannelTiles";
+import { cn } from "@/lib/utils";
 import { dropThisDevice } from "@/lib/push";
 import { clearSeenMarks } from "@/lib/listSeen";
 import {
@@ -40,9 +41,13 @@ import {
 const EMAIL_LEAD_OPTIONS: { value: number; label: string }[] = [
   { value: 0, label: "El mismo día" },
   { value: 2, label: "2 días antes" },
-  { value: 7, label: "1 semana" },
-  { value: 14, label: "2 semanas" },
+  { value: 7, label: "1 semana antes" },
+  { value: 14, label: "2 semanas antes" },
 ];
+
+/** Fila con interruptor: el texto ocupa la fila y también lo cambia. */
+const SWITCH_ROW_LABEL =
+  "min-h-11 flex-1 cursor-pointer leading-snug pointer-coarse:min-h-12 pointer-coarse:text-base";
 
 export default function SettingsPage() {
   const { isLoaded, isSignedIn } = useAuth();
@@ -61,6 +66,8 @@ export default function SettingsPage() {
   const [emailDays, setEmailDays] = useState<number[]>([]);
   const [listUpdates, setListUpdates] = useState(true);
   const [dateReminders, setDateReminders] = useState(true);
+  // Si «Este móvil» está encendida; undefined mientras se comprueba.
+  const [pushOn, setPushOn] = useState<boolean | undefined>(undefined);
   const [favoriteStores, setFavoriteStores] = useState<StoreId[]>([]);
   const [mounted, setMounted] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -263,7 +270,7 @@ export default function SettingsPage() {
       <section className="space-y-3 rounded-xl border p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-1">
-            <Label htmlFor="theme-toggle">Modo oscuro</Label>
+            <Label htmlFor="theme-toggle" className={SWITCH_ROW_LABEL}>Modo oscuro</Label>
           </div>
           <div className="flex items-center gap-2">
             <Sun className="size-4 text-muted-foreground" aria-hidden />
@@ -280,58 +287,56 @@ export default function SettingsPage() {
 
       <section className="space-y-3 rounded-xl border p-5">
         <h2 className="text-sm font-medium">Avisos</h2>
-        <div className="space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">Qué</p>
+        <div>
+          <p className="text-xs font-medium text-muted-foreground">¿De qué?</p>
           <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="date-reminders-toggle">Tus fechas</Label>
+            <Label htmlFor="date-reminders-toggle" className={SWITCH_ROW_LABEL}>Cumpleaños y fechas</Label>
             <Switch id="date-reminders-toggle" checked={dateReminders} onCheckedChange={handleDateRemindersToggle} />
           </div>
           {dateReminders && (
-            <div className="space-y-2 border-l-2 border-border pl-3">
-              <p id="lead-days-label" className="text-xs text-muted-foreground">Con cuánta antelación</p>
-              <div role="group" aria-labelledby="lead-days-label" className="flex flex-wrap gap-2">
-                {EMAIL_LEAD_OPTIONS.map((opt) => {
-                  const checked = emailDays.includes(opt.value);
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      aria-pressed={checked}
-                      onClick={() => handleEmailDayToggle(opt.value)}
-                      className={[
-                        "rounded-full border px-3 py-1.5 text-sm transition-colors",
-                        checked
-                          ? "border-foreground bg-foreground text-background"
-                          : "border-border hover:bg-muted",
-                      ].join(" ")}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
+            <div role="group" aria-label="Con cuánta antelación" className="mb-1 flex flex-wrap gap-2">
+              {EMAIL_LEAD_OPTIONS.map((opt) => {
+                const checked = emailDays.includes(opt.value);
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    aria-pressed={checked}
+                    onClick={() => handleEmailDayToggle(opt.value)}
+                    className={[
+                      "inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors pointer-coarse:h-10 pointer-coarse:px-3.5 pointer-coarse:text-[15px]",
+                      checked
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border hover:bg-muted",
+                    ].join(" ")}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
             </div>
           )}
           <div id="listas" className="flex items-center justify-between gap-3">
-            <Label htmlFor="list-updates-toggle">Novedades en listas compartidas</Label>
+            <Label htmlFor="list-updates-toggle" className={cn(SWITCH_ROW_LABEL, "flex-col items-start justify-center gap-1 py-1.5")}>
+              Listas compartidas
+              <span className="text-xs font-normal text-muted-foreground">Cuando apuntan algo nuevo</span>
+            </Label>
             <Switch id="list-updates-toggle" checked={listUpdates} onCheckedChange={handleListUpdatesToggle} />
           </div>
         </div>
         <div className="space-y-2 border-t pt-3">
-          <p className="text-xs font-medium text-muted-foreground">Por dónde</p>
-          <PushToggle />
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <Label htmlFor="email-toggle">Por correo</Label>
-              {emailEnabled &&
-                (settings.email ? (
-                  <p className="truncate text-xs text-muted-foreground">{settings.email}</p>
-                ) : (
-                  <p className="text-xs text-destructive">No encontramos tu email. Verifícalo en tu cuenta.</p>
-                ))}
-            </div>
-            <Switch id="email-toggle" checked={emailEnabled} onCheckedChange={handleEmailToggle} />
+          <p className="text-xs font-medium text-muted-foreground">¿Por dónde?</p>
+          <div className="grid grid-cols-2 gap-2">
+            <PushChannelTile onChange={setPushOn} />
+            <EmailChannelTile
+              email={settings.email}
+              on={emailEnabled}
+              onToggle={() => handleEmailToggle(!emailEnabled)}
+            />
           </div>
+          {(dateReminders || listUpdates) && !emailEnabled && pushOn === false && (
+            <p className="text-sm text-destructive">Así no te llegará ningún aviso.</p>
+          )}
         </div>
       </section>
 
@@ -350,7 +355,7 @@ export default function SettingsPage() {
                 key={store}
                 htmlFor={`store-${store}`}
                 className={[
-                  "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer transition-colors",
+                  "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer transition-colors pointer-coarse:min-h-12 pointer-coarse:gap-3 pointer-coarse:text-base",
                   checked
                     ? "border-border bg-muted"
                     : "border-border/50 hover:border-border",
@@ -361,10 +366,10 @@ export default function SettingsPage() {
                   type="checkbox"
                   checked={checked}
                   onChange={() => handleStoreToggle(store)}
-                  className="size-4 rounded border-input accent-primary"
+                  className="size-4 rounded border-input accent-primary pointer-coarse:size-[22px]"
                 />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={STORE_ICONS[store]} alt="" className="size-4 rounded-sm object-contain bg-white p-px" aria-hidden />
+                <img src={STORE_ICONS[store]} alt="" className="size-4 rounded-sm object-contain bg-white p-px pointer-coarse:size-5" aria-hidden />
                 <span className="min-w-0 font-medium [overflow-wrap:anywhere]">{STORE_LABELS[store]}</span>
               </label>
             );

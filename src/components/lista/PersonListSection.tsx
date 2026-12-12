@@ -410,7 +410,7 @@ export function SharedListSection({
               type="checkbox"
               checked={block}
               onChange={(e) => setBlock(e.target.checked)}
-              className="mt-0.5 size-4 rounded border-input accent-primary"
+              className="mt-0.5 size-4 rounded border-input accent-primary pointer-coarse:size-[22px]"
             />
             <span>
               Y no quiero más listas de {name}.{" "}

@@ -418,13 +418,13 @@ function PreviewGroup({
   return (
     <div className="space-y-2">
       {labelled && (
-        <label className="flex items-center gap-3 px-3 text-sm font-medium">
+        <label className="flex items-center gap-3 px-3 text-sm font-medium pointer-coarse:min-h-11">
           <input
             ref={groupBox}
             type="checkbox"
             checked={checked > 0}
             onChange={onToggleGroup}
-            className="size-4 rounded border-input accent-primary"
+            className="size-4 rounded border-input accent-primary pointer-coarse:size-[22px]"
           />
           Lista {group + 1} ({things(rows.length)})
         </label>
@@ -445,7 +445,7 @@ function PreviewGroup({
                 onChange={() => onToggle(row.key)}
                 aria-label={row.title ? `Apuntar «${row.title}»` : "Apuntar esta fila"}
                 aria-describedby={notice ? noticeId : undefined}
-                className="mt-2 size-4 shrink-0 rounded border-input accent-primary"
+                className="mt-2 size-4 shrink-0 rounded border-input accent-primary pointer-coarse:mt-1.5 pointer-coarse:size-[22px]"
               />
               <div className="min-w-0 flex-1 space-y-1">
                 <RowTitle title={row.title} onRename={(title) => onRename(row.key, title)} />

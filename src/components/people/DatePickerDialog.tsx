@@ -256,7 +256,7 @@ function DatePickerDialogBody({
         />
         <label
           htmlFor="picker-include-year"
-          className="text-sm cursor-pointer select-none"
+          className="flex min-h-11 flex-1 cursor-pointer items-center text-sm select-none pointer-coarse:text-base"
         >
           Incluir año
         </label>

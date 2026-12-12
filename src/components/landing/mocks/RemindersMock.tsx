@@ -1,5 +1,5 @@
-import type { HTMLAttributes } from "react";
-import { Bell, Check, Gift } from "lucide-react";
+import type { ReactNode } from "react";
+import { Bell, Check, Gift, Mail, Smartphone } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { MockFrame } from "@/components/landing/MockFrame";
@@ -8,15 +8,16 @@ import { EMAIL, OCCASION, PERSON } from "@/components/landing/sample";
 import { PersonAvatar, StackCell } from "@/components/landing/mocks/parts";
 import { cn } from "@/lib/utils";
 
-// Capítulo 2a: el bloque de correo de Ajustes (settings/page.tsx) y el correo
-// que manda convex/emails.ts. La escena es la que hace quien lo activa: se
-// enciende el interruptor, aparecen las antelaciones con «2 semanas antes»
-// ya marcada (el valor por defecto, [14]), marca «2 días antes» y llega el
-// correo. El correo copia estructura y textos; los colores van en tokens,
-// porque los hex del real no pasan AA (blanco sobre #F1704B, 2,93:1).
+// Capítulo 2a: Ajustes → Avisos (settings/page.tsx) y el correo que manda
+// convex/emails.ts. La escena es la que hace quien lo activa: se enciende
+// «Cumpleaños y fechas», aparecen las antelaciones con «2 semanas antes» ya
+// marcada (el valor por defecto, [14]), marca «2 días antes», llegan las dos
+// vías encendidas y llega el correo. El correo copia estructura y textos; los
+// colores van en tokens, porque los hex del real no pasan AA (blanco sobre
+// #F1704B, 2,93:1).
 
 const LABEL =
-  "Ejemplo de avisos: la campana de PickPal enseña el cumpleaños de Marta entre las próximas fechas de los próximos 30 días; en Ajustes el correo está activado para dos semanas y dos días antes, y el correo que llega 14 días antes trae el botón «Ideas para Marta».";
+  "Ejemplo de avisos: la campana de PickPal enseña el cumpleaños de Marta entre las próximas fechas de los próximos 30 días; en Ajustes los avisos de cumpleaños están activados para dos semanas y dos días antes, por el móvil y por correo, y el correo que llega 14 días antes trae el botón «Ideas para Marta».";
 
 /**
  * La campana de la cabecera (NotificationBell) con su desplegable abierto:
@@ -60,48 +61,39 @@ function BellScene() {
 const LEADS: { label: string; state: "off" | "on" | "turning-on" }[] = [
   { label: "El mismo día", state: "off" },
   { label: "2 días antes", state: "turning-on" },
-  { label: "7 días antes", state: "off" },
+  { label: "1 semana antes", state: "off" },
   { label: "2 semanas antes", state: "on" },
 ];
 
-// El checkbox nativo (`size-4 rounded accent-primary`) dibujado en spans.
-function EmptyBox() {
-  return <span className="size-4 shrink-0 rounded-[4px] border border-input bg-background" />;
+const PILL = "inline-flex h-8 items-center rounded-full border px-3 text-sm";
+const PILL_ON = "border-foreground bg-foreground text-background";
+
+// Las píldoras `aria-pressed` de «¿De qué?» dibujadas en spans; la que se
+// enciende funde el relleno oscuro encima de la apagada.
+function LeadPill({ label, state }: (typeof LEADS)[number]) {
+  if (state === "turning-on") {
+    return (
+      <StackCell className="shrink-0">
+        <span className={cn(PILL, "border-border")}>{label}</span>
+        <span className={cn(PILL, PILL_ON)} {...beat("fade", 1100)}>
+          {label}
+        </span>
+      </StackCell>
+    );
+  }
+  return <span className={cn(PILL, state === "on" ? PILL_ON : "border-border")}>{label}</span>;
 }
 
-function CheckedBox(props: HTMLAttributes<HTMLSpanElement>) {
+// Una tarjeta de «¿Por dónde?» (ChannelTile), encendida.
+function ChannelTileMock({ icon, label, detail }: { icon: ReactNode; label: string; detail?: string }) {
   return (
-    <span
-      className="grid size-4 shrink-0 place-items-center rounded-[4px] bg-primary text-primary-foreground"
-      {...props}
-    >
-      <Check className="size-3" strokeWidth={3} />
-    </span>
-  );
-}
-
-function LeadRow({ label, state }: (typeof LEADS)[number]) {
-  return (
-    <div
-      className={cn(
-        "relative flex items-center gap-2 rounded-lg border px-3 py-2 text-sm",
-        state === "on" ? "border-border bg-muted" : "border-border/50",
-      )}
-    >
-      {state === "turning-on" && (
-        <>
-          {/* -inset-px: tapa también el borde de la fila, así el estado
-              final es idéntico al de una fila marcada. */}
-          <span className="absolute -inset-px rounded-lg border border-border bg-muted" {...beat("fade", 1100)} />
-          <StackCell className="relative shrink-0">
-            <EmptyBox />
-            <CheckedBox {...beat("pop", 1100)} />
-          </StackCell>
-        </>
-      )}
-      {state === "on" && <CheckedBox />}
-      {state === "off" && <EmptyBox />}
-      <span className="relative font-medium">{label}</span>
+    <div className="relative flex min-h-19 flex-col items-start gap-1.5 rounded-xl border-[1.5px] border-primary bg-muted p-3 text-sm font-medium">
+      <span className="absolute top-2.5 right-2.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
+        <Check className="size-3" strokeWidth={3} />
+      </span>
+      <span className="[&_svg]:size-5">{icon}</span>
+      {label}
+      {detail && <span className="text-xs font-normal text-muted-foreground">{detail}</span>}
     </div>
   );
 }
@@ -114,35 +106,35 @@ export function RemindersMock({ className }: { className?: string }) {
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
         <div className="space-y-4">
           <BellScene />
-          {/* Ajustes · Notificaciones por correo. Sin la línea «Los avisos
-              llegarán a…», que llevaría un email, ni la ayuda «Recibirás un
-              correo cada vez…», que ya cuenta el capítulo. */}
-          <div className="@container space-y-3 rounded-xl border bg-background p-5">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm leading-none font-medium">Notificaciones por correo</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Recibe un email cuando se acerquen tus eventos importantes.
-                </p>
+          {/* Ajustes · Avisos, como en settings/page.tsx desde el 12-dic-2026.
+              Sin «Listas compartidas», que no es de este capítulo. */}
+          <div className="space-y-3 rounded-xl border bg-background p-5">
+            <p className="text-sm font-medium">Avisos</p>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">¿De qué?</p>
+              <div className="flex min-h-11 items-center justify-between gap-4">
+                <p className="text-sm leading-none font-medium">Cumpleaños y fechas</p>
+                {/* El Switch encendido. Apagado debajo (bg-input, disco a la
+                    izquierda); el verde se funde y el disco se desliza. */}
+                <span className="relative inline-flex h-5 w-8 shrink-0 items-center rounded-full border border-transparent bg-input">
+                  <span className="absolute -inset-px rounded-full bg-primary" {...beat("fade", 400)} />
+                  <span
+                    className="relative block size-4 translate-x-[calc(100%-2px)] rounded-full bg-primary-foreground"
+                    {...beat("slide", 400)}
+                  />
+                </span>
               </div>
-              {/* El Switch encendido. Apagado debajo (bg-input, disco a la
-                  izquierda); el verde se funde y el disco se desliza. */}
-              <span className="relative inline-flex h-5 w-8 shrink-0 items-center rounded-full border border-transparent bg-input">
-                <span className="absolute -inset-px rounded-full bg-primary" {...beat("fade", 400)} />
-                <span
-                  className="relative block size-4 translate-x-[calc(100%-2px)] rounded-full bg-primary-foreground"
-                  {...beat("slide", 400)}
-                />
-              </span>
-            </div>
-
-            <div className="space-y-2 pt-1" {...beat("rise", 600)}>
-              <p className="text-sm leading-none font-medium">Cuándo enviarte el correo</p>
-              {/* @sm y no sm: la rejilla responde al ancho de la réplica. */}
-              <div className="grid grid-cols-1 gap-2 @sm:grid-cols-2">
+              <div className="flex flex-wrap gap-2" {...beat("rise", 600)}>
                 {LEADS.map((lead) => (
-                  <LeadRow key={lead.label} {...lead} />
+                  <LeadPill key={lead.label} {...lead} />
                 ))}
+              </div>
+            </div>
+            <div className="space-y-2 border-t pt-3" {...beat("rise", 800)}>
+              <p className="text-xs font-medium text-muted-foreground">¿Por dónde?</p>
+              <div className="grid grid-cols-2 gap-2">
+                <ChannelTileMock icon={<Smartphone />} label="Este móvil" />
+                <ChannelTileMock icon={<Mail />} label="Correo" />
               </div>
             </div>
           </div>
