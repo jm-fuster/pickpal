@@ -212,7 +212,7 @@ export default function PeoplePage() {
           exit="panel-exit"
           default="none"
         >
-          <div className="fixed top-8 right-8 bottom-8 left-[48.5rem] hidden flex-col xl:flex">
+          <div className="fixed top-8 right-8 bottom-8 left-[48.5rem] hidden flex-col xl:flex sidebar-collapsed:left-[37.75rem]">
             <GiftsPanel
               personId={selected.personId}
               initialOccasion={selected.occasion}
