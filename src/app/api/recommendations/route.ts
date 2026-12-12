@@ -365,7 +365,20 @@ export async function POST(req: NextRequest) {
       // haber 503 sostenidos, medir otra vez antes de cambiar. Se prefiere el
       // lento que responde al rápido que devuelve 503 a mitad de una
       // generación que ya reservó cuota.
-      model: google("gemini-3.5-flash"),
+      //
+      // 12-dic-2026: Google retiró gemini-3.5-flash el 8-oct y desde entonces
+      // desviaba las peticiones a gemini-3.6-flash sin avisar; se pide ya por
+      // su nombre, para que no se rompa el día que quite el desvío. Se midió
+      // otra vez, en la capa gratuita, con este schema y dos fichas:
+      //   4-hydrogen         3/7 «high demand»; las que salen, 26–94 s
+      //                      (a nivel de razonamiento medio, 14–48 s)
+      //   3.8-flash          1/2 «high demand», la otra 70 s
+      //   3.6-flash          4/4, 12–19 s   <- este
+      // Hydrogen da ideas algo más pegadas a la ficha, pero salió hace un mes
+      // y en la capa gratuita va saturado. Volver a medirlo más adelante; si
+      // se cambia, con `thinkingLevel: "medium"`: con el de por defecto
+      // tarda el doble y repite la ocasión en las descripciones.
+      model: google("gemini-3.6-flash"),
       schema:
         giftType === "sorprendeme"
           ? giftRecommendationsSchemaMixed

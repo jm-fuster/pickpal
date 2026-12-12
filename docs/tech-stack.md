@@ -7,7 +7,7 @@
 | Framework | Next.js 14+ App Router + TypeScript | Full-stack, SSR, file-based routing |
 | Auth | Clerk | Auth completo out-of-the-box, UI lista, webhooks |
 | Base de datos | Convex | Reactivo en tiempo real, sin servidor, schema TypeScript |
-| IA | AI SDK (Vercel) + Gemini `gemini-3.5-flash` | Abstracción unificada, `generateObject` valida con Zod. Configuración de la key y condiciones de datos en [`ia-regalos.md`](ia-regalos.md). |
+| IA | AI SDK (Vercel) + Gemini `gemini-3.6-flash` | Abstracción unificada, `generateObject` valida con Zod. Configuración de la key y condiciones de datos en [`ia-regalos.md`](ia-regalos.md). |
 | Email | Resend (REST API directa, sin SDK) | Free tier 3.000/mes. Llamado desde un cron diario en Convex. Detalle en [`email-notifications.md`](email-notifications.md). |
 | UI | Tailwind CSS + shadcn/ui | Componentes accesibles y personalizables |
 | Links compra | URLs de búsqueda Amazon generadas | Sin API key, funcional de inmediato |
