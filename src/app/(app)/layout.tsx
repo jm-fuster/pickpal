@@ -43,10 +43,10 @@ function AppShell({ children }: { children: React.ReactNode }) {
         Saltar al contenido
       </a>
       <AppSidebar>
-        <SidebarLink href="/agenda" icon={CalendarDays} label="Agenda" />
-        <SidebarLink href="/seres-queridos" icon={Users} label="Seres queridos" />
-        <SidebarLink href="/mi-lista" icon={BookHeart} label="Mi lista" />
-        <SidebarLink href="/settings" icon={Settings} label="Ajustes" />
+        <SidebarLink href="/agenda" icon={<CalendarDays className="size-4 shrink-0" aria-hidden />} label="Agenda" />
+        <SidebarLink href="/seres-queridos" icon={<Users className="size-4 shrink-0" aria-hidden />} label="Seres queridos" />
+        <SidebarLink href="/mi-lista" icon={<BookHeart className="size-4 shrink-0" aria-hidden />} label="Mi lista" />
+        <SidebarLink href="/settings" icon={<Settings className="size-4 shrink-0" aria-hidden />} label="Ajustes" />
       </AppSidebar>
 
       {/* Mobile header + content */}

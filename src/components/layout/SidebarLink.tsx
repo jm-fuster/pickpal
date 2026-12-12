@@ -1,6 +1,6 @@
 "use client";
 
-import type { ComponentType } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -10,14 +10,17 @@ import { cn } from "@/lib/utils";
  * icono en un cuadrado de 44; el nombre sigue ahí para el lector de pantalla
  * (`sr-only`) y se ve al pasar el ratón o con el foco, en una etiqueta a la
  * derecha.
+ *
+ * El icono llega ya pintado (`<Users … />`), no como componente: el layout es
+ * un componente de servidor y no puede pasarle una función a uno de cliente.
  */
 export function SidebarLink({
   href,
-  icon: Icon,
+  icon,
   label,
 }: {
   href: string;
-  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+  icon: ReactNode;
   label: string;
 }) {
   const pathname = usePathname();
@@ -34,7 +37,7 @@ export function SidebarLink({
           : "text-muted-foreground hover:bg-muted hover:text-foreground",
       )}
     >
-      <Icon className="size-4 shrink-0" aria-hidden />
+      {icon}
       <span className="truncate whitespace-nowrap sidebar-collapsed:sr-only">{label}</span>
       <span
         aria-hidden
