@@ -118,7 +118,7 @@ function AddEventForm({
           {...register("label")}
         />
         {errors.label ? (
-          <p id="ae-label-error" className="text-xs text-destructive">{errors.label.message}</p>
+          <p id="ae-label-error" className="text-sm text-destructive">{errors.label.message}</p>
         ) : null}
       </div>
 
@@ -152,7 +152,7 @@ function AddEventForm({
             }
           />
           {errors.day ? (
-            <p id="ae-day-error" className="text-xs text-destructive">{errors.day.message}</p>
+            <p id="ae-day-error" className="text-sm text-destructive">{errors.day.message}</p>
           ) : null}
         </div>
         <div className="space-y-2">
@@ -176,7 +176,7 @@ function AddEventForm({
             </SelectContent>
           </Select>
           {errors.month ? (
-            <p id="ae-month-error" className="text-xs text-destructive">{errors.month.message}</p>
+            <p id="ae-month-error" className="text-sm text-destructive">{errors.month.message}</p>
           ) : null}
         </div>
         <div className="space-y-2">
@@ -195,7 +195,7 @@ function AddEventForm({
             }
           />
           {errors.year ? (
-            <p id="ae-year-error" className="text-xs text-destructive">{errors.year.message}</p>
+            <p id="ae-year-error" className="text-sm text-destructive">{errors.year.message}</p>
           ) : null}
         </div>
       </div>
@@ -213,7 +213,7 @@ function AddEventForm({
             : "Selecciona fecha"}
         </button>
         {errors.day || errors.month || errors.year ? (
-          <p className="text-xs text-destructive">
+          <p className="text-sm text-destructive">
             {errors.day?.message ?? errors.month?.message ?? errors.year?.message}
           </p>
         ) : null}
@@ -487,7 +487,7 @@ export function PersonForm({
                 {...register("name")}
               />
               {errors.name ? (
-                <p id="name-error" className="text-xs text-destructive">{errors.name.message}</p>
+                <p id="name-error" className="text-sm text-destructive">{errors.name.message}</p>
               ) : null}
             </div>
 
@@ -525,7 +525,7 @@ export function PersonForm({
                 )}
               />
               {errors.interests ? (
-                <p className="text-xs text-destructive">
+                <p className="text-sm text-destructive">
                   {errors.interests.message as string}
                 </p>
               ) : null}
@@ -541,7 +541,7 @@ export function PersonForm({
                 )}
               />
               {errors.favoriteBrands ? (
-                <p className="text-xs text-destructive">
+                <p className="text-sm text-destructive">
                   {errors.favoriteBrands.message as string}
                 </p>
               ) : null}

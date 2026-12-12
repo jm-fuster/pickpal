@@ -97,7 +97,7 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
             {...register("giftName")}
           />
           {errors.giftName ? (
-            <p id="gh-name-error" className="text-xs text-destructive">{errors.giftName.message}</p>
+            <p id="gh-name-error" className="text-sm text-destructive">{errors.giftName.message}</p>
           ) : null}
         </div>
 
@@ -111,7 +111,7 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
             {...register("occasionLabel")}
           />
           {errors.occasionLabel ? (
-            <p id="gh-occasion-error" className="text-xs text-destructive">{errors.occasionLabel.message}</p>
+            <p id="gh-occasion-error" className="text-sm text-destructive">{errors.occasionLabel.message}</p>
           ) : null}
         </div>
       </div>
@@ -132,7 +132,7 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
             })}
           />
           {errors.year ? (
-            <p id="gh-year-error" className="text-xs text-destructive">{errors.year.message}</p>
+            <p id="gh-year-error" className="text-sm text-destructive">{errors.year.message}</p>
           ) : null}
         </div>
 
@@ -163,7 +163,7 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
             )}
           />
           {errors.reaction ? (
-            <p id="gh-reaction-error" className="text-xs text-destructive">{errors.reaction.message}</p>
+            <p id="gh-reaction-error" className="text-sm text-destructive">{errors.reaction.message}</p>
           ) : null}
         </div>
       </div>
@@ -177,7 +177,7 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
           {...register("price")}
         />
         {errors.price ? (
-          <p id="gh-price-error" className="text-xs text-destructive">{errors.price.message}</p>
+          <p id="gh-price-error" className="text-sm text-destructive">{errors.price.message}</p>
         ) : null}
       </div>
 
@@ -267,7 +267,7 @@ export function EditGiftHistoryInline({
             {...register("giftName")}
           />
           {errors.giftName ? (
-            <p id="ghe-name-error" className="text-xs text-destructive">{errors.giftName.message}</p>
+            <p id="ghe-name-error" className="text-sm text-destructive">{errors.giftName.message}</p>
           ) : null}
         </div>
 
@@ -281,7 +281,7 @@ export function EditGiftHistoryInline({
             {...register("occasionLabel")}
           />
           {errors.occasionLabel ? (
-            <p id="ghe-occasion-error" className="text-xs text-destructive">{errors.occasionLabel.message}</p>
+            <p id="ghe-occasion-error" className="text-sm text-destructive">{errors.occasionLabel.message}</p>
           ) : null}
         </div>
       </div>
@@ -302,7 +302,7 @@ export function EditGiftHistoryInline({
             })}
           />
           {errors.year ? (
-            <p id="ghe-year-error" className="text-xs text-destructive">{errors.year.message}</p>
+            <p id="ghe-year-error" className="text-sm text-destructive">{errors.year.message}</p>
           ) : null}
         </div>
 
@@ -333,7 +333,7 @@ export function EditGiftHistoryInline({
             )}
           />
           {errors.reaction ? (
-            <p id="ghe-reaction-error" className="text-xs text-destructive">{errors.reaction.message}</p>
+            <p id="ghe-reaction-error" className="text-sm text-destructive">{errors.reaction.message}</p>
           ) : null}
         </div>
       </div>
@@ -347,7 +347,7 @@ export function EditGiftHistoryInline({
           {...register("price")}
         />
         {errors.price ? (
-          <p id="ghe-price-error" className="text-xs text-destructive">{errors.price.message}</p>
+          <p id="ghe-price-error" className="text-sm text-destructive">{errors.price.message}</p>
         ) : null}
       </div>
 

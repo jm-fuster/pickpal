@@ -158,7 +158,7 @@ export function ListItemForm({
           onPaste={onTitlePaste}
         />
         {errors.title ? (
-          <p id={`${prefix}-title-error`} className="text-xs text-destructive">
+          <p id={`${prefix}-title-error`} className="text-sm text-destructive">
             {errors.title.message}
           </p>
         ) : null}
@@ -191,7 +191,7 @@ export function ListItemForm({
           }}
         />
         {errors.url ? (
-          <p id={`${prefix}-url-error`} className="text-xs text-destructive">
+          <p id={`${prefix}-url-error`} className="text-sm text-destructive">
             {errors.url.message}
           </p>
         ) : hint ? (
@@ -222,7 +222,7 @@ export function ListItemForm({
           </span>
         </div>
         {errors.price ? (
-          <p id={`${prefix}-price-error`} className="text-xs text-destructive">
+          <p id={`${prefix}-price-error`} className="text-sm text-destructive">
             {errors.price.message}
           </p>
         ) : null}
@@ -239,7 +239,7 @@ export function ListItemForm({
           {...register("note")}
         />
         {errors.note ? (
-          <p id={`${prefix}-note-error`} className="text-xs text-destructive">
+          <p id={`${prefix}-note-error`} className="text-sm text-destructive">
             {errors.note.message}
           </p>
         ) : null}

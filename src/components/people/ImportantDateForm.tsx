@@ -135,7 +135,7 @@ export function ImportantDateForm({
             {...register("label")}
           />
           {errors.label ? (
-            <p id="date-label-error" className="text-xs text-destructive">{errors.label.message}</p>
+            <p id="date-label-error" className="text-sm text-destructive">{errors.label.message}</p>
           ) : null}
         </div>
 
@@ -210,7 +210,7 @@ export function ImportantDateForm({
             />
           </div>
           {errors.day || errors.month || errors.year ? (
-            <p id="date-dmy-error" className="text-xs text-destructive md:col-span-3">
+            <p id="date-dmy-error" className="text-sm text-destructive md:col-span-3">
               {errors.day?.message ?? errors.month?.message ?? errors.year?.message}
             </p>
           ) : null}
@@ -229,7 +229,7 @@ export function ImportantDateForm({
               : "Selecciona fecha"}
           </button>
           {errors.day || errors.month || errors.year ? (
-            <p className="text-xs text-destructive">
+            <p className="text-sm text-destructive">
               {errors.day?.message ?? errors.month?.message ?? errors.year?.message}
             </p>
           ) : null}
@@ -389,7 +389,7 @@ export function EditImportantDateInline({
           aria-describedby={errors.label ? "edit-label-error" : undefined}
           {...register("label")}
         />
-        {errors.label && <p id="edit-label-error" className="text-xs text-destructive">{errors.label.message}</p>}
+        {errors.label && <p id="edit-label-error" className="text-sm text-destructive">{errors.label.message}</p>}
       </div>
 
       {/* Hidden RHF registrations */}
@@ -452,7 +452,7 @@ export function EditImportantDateInline({
             : "Selecciona fecha"}
         </button>
         {(errors.day || errors.month || errors.year) && (
-          <p id="edit-dmy-error" className="text-xs text-destructive">
+          <p id="edit-dmy-error" className="text-sm text-destructive">
             {errors.day?.message ?? errors.month?.message ?? errors.year?.message}
           </p>
         )}

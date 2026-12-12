@@ -519,7 +519,7 @@ export function QuickAddItem({
       ) : null}
 
       {message && (
-        <p id={messageId} className={cn("pl-1 text-xs", error ? "text-destructive" : "text-muted-foreground")} aria-live="polite">
+        <p id={messageId} className={cn("pl-1", error ? "text-sm text-destructive" : "text-xs text-muted-foreground")} aria-live="polite">
           {message}
         </p>
       )}

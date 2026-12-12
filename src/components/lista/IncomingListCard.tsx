@@ -333,7 +333,7 @@ export function IncomingListCard({
               />
             }
           >
-            <Ellipsis className="size-3.5" aria-hidden />
+            <Ellipsis className="size-4 pointer-coarse:size-5" aria-hidden />
           </PopoverTrigger>
           <PopoverContent align="end" className="w-auto gap-0.5 p-1.5">
             <button

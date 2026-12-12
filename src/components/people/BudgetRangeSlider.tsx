@@ -105,7 +105,7 @@ export function BudgetRangeSlider({
       </div>
 
       {hasError ? (
-        <p id={errorId} className="text-xs text-destructive">{minError ?? maxError}</p>
+        <p id={errorId} className="text-sm text-destructive">{minError ?? maxError}</p>
       ) : null}
     </div>
   );

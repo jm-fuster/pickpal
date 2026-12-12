@@ -417,6 +417,23 @@ html[data-lazo="on"] .launch-mark {
   }
 }
 
+/* Texto secundario en táctil: `text-xs` pasa de 12 a 13 px (la nota al pie de
+   iOS) solo con pointer: coarse, como crecen los botones; con ratón, igual.
+   Las réplicas de la landing tienen medidas fijas y se quedan en 12
+   (12-dic-2026, docs/design-system.md · Tipografía en táctil). */
+@layer base {
+  @media (pointer: coarse) {
+    :root {
+      --text-xs: 0.8125rem;
+      --text-xs--line-height: calc(1.125 / 0.8125);
+    }
+    [data-landing] {
+      --text-xs: 0.75rem;
+      --text-xs--line-height: calc(1 / 0.75);
+    }
+  }
+}
+
 /* Zona de toque de 44 × 44 px, solo en táctil (pointer: coarse), centrada
    sobre el control y sin cambiar cómo se ve. Para controles propios que no
    son `Button`: «Volver», las pestañas de la ficha, «Ver el regalo», la

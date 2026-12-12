@@ -710,7 +710,7 @@ export function GiftsPanel({
               Va fuera de las cards porque el crédito dentro de la cabecera
               visual se descartó (docs/design-system.md · Cards). */}
           {showIdeas.some((idea) => idea.image) && (
-            <p className="text-2xs text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Fotos de{" "}
               <a
                 href="https://www.pexels.com"

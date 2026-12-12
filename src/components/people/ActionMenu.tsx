@@ -60,7 +60,9 @@ export function ActionMenu({
       <PopoverTrigger
         render={<Button ref={triggerRef} variant="ghost" size="icon-sm" aria-label={label} className={className} />}
       >
-        <Ellipsis className="size-3.5" aria-hidden />
+        {/* Lo que se ve del «⋯» es el glifo (el botón es ghost): 16 con ratón,
+            20 en táctil. La zona de toque ya es de 44 (icon-sm). */}
+        <Ellipsis className="size-4 pointer-coarse:size-5" aria-hidden />
       </PopoverTrigger>
       <PopoverContent align="end" className="w-68 gap-0.5 p-1.5">
         {visible.map((group, gi) => {
