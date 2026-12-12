@@ -122,10 +122,16 @@ export function OccasionPanel({
     onSelect(key);
   };
 
+  const chipName = (chip: Chip) => (chip.kind === "none" ? "Sin ocasión" : chip.event.label);
+  const chipWhen = (chip: Chip) =>
+    chip.kind === "none" ? null : chip.kind === "past" ? "Ya pasó" : formatEventDate(chip.event);
+
   return (
     <div className="@container space-y-4">
+      {/* Chips hasta que la columna mide 42rem; desde ahí, el carril de dentro
+          de la tarjeta (docs/design-system.md · «Ocasiones en un carril»). */}
       {!noOccasions && (
-        <div role="group" aria-label="Ocasiones" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Ocasiones" className="flex flex-wrap gap-2 @2xl:hidden">
           {chips.map((chip) => {
             const on = chip.key === selected?.key;
             return (
@@ -141,11 +147,9 @@ export function OccasionPanel({
                     : "border-input bg-card hover:bg-muted",
                 )}
               >
-                <span className="font-medium">{chip.kind === "none" ? "Sin ocasión" : chip.event.label}</span>
-                {chip.kind !== "none" && (
-                  <span className={on ? "text-primary-foreground/80" : "text-muted-foreground"}>
-                    {chip.kind === "past" ? "Ya pasó" : formatEventDate(chip.event)}
-                  </span>
+                <span className="font-medium">{chipName(chip)}</span>
+                {chipWhen(chip) && (
+                  <span className={on ? "text-primary-foreground/80" : "text-muted-foreground"}>{chipWhen(chip)}</span>
                 )}
                 {chip.count > 0 && (
                   <Count inverted={on} className="ml-0">
@@ -182,142 +186,191 @@ export function OccasionPanel({
       <section
         aria-labelledby="ocasion-titulo"
         className={cn(
-          "space-y-5 rounded-2xl border p-5 shadow-sm sm:p-6",
+          "overflow-hidden rounded-2xl border shadow-sm",
           urgent ? "border-primary/60 bg-primary/5" : "border-border/60 bg-card",
+          !noOccasions && "@2xl:grid @2xl:grid-cols-[13rem_minmax(0,1fr)]",
         )}
       >
-        {editing && event ? (
-          <EditImportantDateInline date={event} onClose={() => setEditing(false)} />
-        ) : (
-          <div className="space-y-4">
-            <div className="min-w-0 space-y-1">
-              <div className="flex items-start justify-between gap-2">
-                <h2
-                  id="ocasion-titulo"
-                  className={cn("min-w-0 leading-tight font-semibold", urgent ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl")}
+        {/* El carril: las ocasiones dentro de su tarjeta, para que se vea que
+            solo cambian esto y no «Sobre {nombre}», que va al lado. */}
+        {!noOccasions && (
+          <div
+            role="group"
+            aria-label="Ocasiones"
+            className="hidden flex-col gap-0.5 border-r border-border/60 p-2.5 @2xl:flex"
+          >
+            {chips.map((chip) => {
+              const on = chip.key === selected?.key;
+              const when = chipWhen(chip);
+              return (
+                <button
+                  key={chip.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => select(chip.key)}
+                  className={cn(
+                    "flex min-h-11 w-full items-start justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
+                    on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                  )}
                 >
-                  {title}
-                </h2>
-                {event && (
-                  <ActionMenu
-                    label={`Más acciones para ${event.label}`}
-                    className="-mr-2 shrink-0"
-                    groups={[
-                      {
-                        actions: [
-                          { label: "Editar ocasión", icon: PencilLine, onSelect: () => setEditing(true) },
-                          { label: "Quitar ocasión", icon: Trash2, destructive: true, onSelect: () => onRemoveOccasion(event) },
-                        ],
-                      },
-                    ]}
-                  />
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{chipName(chip)}</span>
+                    {when && <span className="block text-xs text-muted-foreground">{when}</span>}
+                  </span>
+                  {chip.count > 0 && <Count className="ml-0 mt-0.5 shrink-0">{chip.count}</Count>}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              aria-expanded={creating}
+              onClick={() => onCreatingChange(!creating)}
+              className={cn(
+                "mt-2 flex min-h-11 w-full items-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition-colors",
+                creating ? "border-primary bg-primary text-primary-foreground" : "border-dashed border-input hover:bg-muted/50",
+              )}
+            >
+              <Plus className="size-4" aria-hidden />
+              Ocasión
+            </button>
+          </div>
+        )}
+
+        {/* Contenedor propio: la rejilla de ideas se mide sin el carril. */}
+        <div className="@container min-w-0 space-y-5 p-5 sm:p-6">
+          {editing && event ? (
+            <EditImportantDateInline date={event} onClose={() => setEditing(false)} />
+          ) : (
+            <div className="space-y-4">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-start justify-between gap-2">
+                  <h2
+                    id="ocasion-titulo"
+                    className={cn("min-w-0 leading-tight font-semibold", urgent ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl")}
+                  >
+                    {title}
+                  </h2>
+                  {event && (
+                    <ActionMenu
+                      label={`Más acciones para ${event.label}`}
+                      className="-mr-2 shrink-0"
+                      groups={[
+                        {
+                          actions: [
+                            { label: "Editar ocasión", icon: PencilLine, onSelect: () => setEditing(true) },
+                            { label: "Quitar ocasión", icon: Trash2, destructive: true, onSelect: () => onRemoveOccasion(event) },
+                          ],
+                        },
+                      ]}
+                    />
+                  )}
+                </div>
+                {upcoming && (
+                  <p className="text-sm text-muted-foreground sm:text-base">
+                    {/* «Mañana, 10 de septiembre · 40 – 80 €»: el cuándo y el día son una frase; el punto solo separa el dinero. */}
+                    <span className={cn(urgent && "font-medium text-foreground")}>{occasionWhen(upcoming.days)}</span>
+                    {", "}
+                    {formatOccurrence(upcoming.event.month, upcoming.event.day, upcoming.days)}
+                    {budget && ` · ${budget}`}
+                  </p>
+                )}
+                {selected?.kind === "past" && (
+                  <p className="text-sm text-muted-foreground">
+                    Ya pasó, {formatEventDate(selected.event)}
+                    {budget && ` · ${budget}`}
+                  </p>
+                )}
+                {lastGift && (
+                  <p className="flex items-center gap-1.5 pt-0.5 text-sm text-muted-foreground">
+                    <History className="size-3.5 shrink-0" aria-hidden />
+                    <span className="min-w-0">
+                      {event!.label}
+                      {lastGift.year ? ` ${lastGift.year}` : ""}: {lastGift.giftName}
+                    </span>
+                  </p>
                 )}
               </div>
               {upcoming && (
-                <p className="text-sm text-muted-foreground sm:text-base">
-                  {/* «Mañana, 10 de septiembre · 40 – 80 €»: el cuándo y el día son una frase; el punto solo separa el dinero. */}
-                  <span className={cn(urgent && "font-medium text-foreground")}>{occasionWhen(upcoming.days)}</span>
-                  {", "}
-                  {formatOccurrence(upcoming.event.month, upcoming.event.day, upcoming.days)}
-                  {budget && ` · ${budget}`}
-                </p>
+                <Link
+                  href={`/seres-queridos/${personId}/gifts?from=person&occasion=${encodeURIComponent(upcoming.event.label)}`}
+                  className={cn(buttonVariants(), "w-full sm:w-auto")}
+                >
+                  <Gift className="size-4" aria-hidden />
+                  Buscar ideas
+                </Link>
               )}
-              {selected?.kind === "past" && (
-                <p className="text-sm text-muted-foreground">
-                  Ya pasó, {formatEventDate(selected.event)}
-                  {budget && ` · ${budget}`}
-                </p>
-              )}
-              {lastGift && (
-                <p className="flex items-center gap-1.5 pt-0.5 text-sm text-muted-foreground">
-                  <History className="size-3.5 shrink-0" aria-hidden />
-                  <span className="min-w-0">
-                    {event!.label}
-                    {lastGift.year ? ` ${lastGift.year}` : ""}: {lastGift.giftName}
-                  </span>
-                </p>
+              {noOccasions && !creating && (
+                <div className="flex flex-wrap gap-2">
+                  <Button onClick={() => onCreatingChange(true)}>
+                    <Plus className="size-4" aria-hidden />
+                    Añadir una ocasión
+                  </Button>
+                  {!adding && (
+                    <Button variant="outline" onClick={() => setAdding(true)}>
+                      <Plus className="size-4" aria-hidden />
+                      Apuntar una idea
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
-            {upcoming && (
-              <Link
-                href={`/seres-queridos/${personId}/gifts?from=person&occasion=${encodeURIComponent(upcoming.event.label)}`}
-                className={cn(buttonVariants(), "w-full sm:w-auto")}
-              >
-                <Gift className="size-4" aria-hidden />
-                Buscar ideas
-              </Link>
-            )}
-            {noOccasions && !creating && (
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => onCreatingChange(true)}>
-                  <Plus className="size-4" aria-hidden />
-                  Añadir una ocasión
-                </Button>
-                {!adding && (
-                  <Button variant="outline" onClick={() => setAdding(true)}>
-                    <Plus className="size-4" aria-hidden />
-                    Apuntar una idea
-                  </Button>
+          )}
+
+          {adding && (
+            <OwnIdeaForm
+              personId={personId}
+              dates={dates}
+              defaultDateId={selected?.kind === "event" ? selected.event._id : undefined}
+              onDone={() => setAdding(false)}
+            />
+          )}
+
+          {/* Sin nada pensado, solo la fila para apuntar: un título encima de un
+              botón no dice nada que el botón no diga. */}
+          {count === 0 && canAdd && !noOccasions && !adding && (
+            <AddRowButton onClick={() => setAdding(true)}>Apuntar una idea</AddRowButton>
+          )}
+
+          {count > 0 && (
+            <div className="space-y-3">
+              {/* Con «Sin ocasión» o sin ocasiones, el título ya lo dice. */}
+              {event && <p className="text-sm font-medium">Lo que tienes pensado</p>}
+              {/* Rejilla también en el móvil: con una sola ocasión a la vista sobra
+                  sitio en vertical, y un carrusel bajo los chips eran dos cosas
+                  que se deslizaban de lado. */}
+              <ul className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4">
+                {items.map((item) => (
+                  <li key={item._id}>
+                    <ItemTile item={item} personName={personName} personAvatarUrl={personAvatarUrl} dates={dates} onGive={onGive} />
+                  </li>
+                ))}
+                {ideas.map((idea) => (
+                  <li key={idea._id}>
+                    <IdeaTile
+                      idea={idea}
+                      dates={dates}
+                      favoriteStores={favoriteStores}
+                      favoriteBrands={favoriteBrands}
+                      onGive={onGive}
+                    />
+                  </li>
+                ))}
+                {canAdd && !adding && !noOccasions && (
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => setAdding(true)}
+                      className="flex h-full min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input/50 p-4 text-center text-muted-foreground transition-colors hover:border-input hover:bg-muted/40 hover:text-foreground @2xl:min-h-48"
+                    >
+                      <Plus className="size-5" aria-hidden />
+                      <span className="text-sm font-medium text-foreground">Apuntar una idea</span>
+                    </button>
+                  </li>
                 )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {adding && (
-          <OwnIdeaForm
-            personId={personId}
-            dates={dates}
-            defaultDateId={selected?.kind === "event" ? selected.event._id : undefined}
-            onDone={() => setAdding(false)}
-          />
-        )}
-
-        {/* Sin nada pensado, solo la fila para apuntar: un título encima de un
-            botón no dice nada que el botón no diga. */}
-        {count === 0 && canAdd && !noOccasions && !adding && (
-          <AddRowButton onClick={() => setAdding(true)}>Apuntar una idea</AddRowButton>
-        )}
-
-        {count > 0 && (
-          <div className="space-y-3">
-            {/* Con «Sin ocasión» o sin ocasiones, el título ya lo dice. */}
-            {event && <p className="text-sm font-medium">Lo que tienes pensado</p>}
-            {/* Rejilla también en el móvil: con una sola ocasión a la vista sobra
-                sitio en vertical, y un carrusel bajo los chips eran dos cosas
-                que se deslizaban de lado. */}
-            <ul className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4">
-              {items.map((item) => (
-                <li key={item._id}>
-                  <ItemTile item={item} personName={personName} personAvatarUrl={personAvatarUrl} dates={dates} onGive={onGive} />
-                </li>
-              ))}
-              {ideas.map((idea) => (
-                <li key={idea._id}>
-                  <IdeaTile
-                    idea={idea}
-                    dates={dates}
-                    favoriteStores={favoriteStores}
-                    favoriteBrands={favoriteBrands}
-                    onGive={onGive}
-                  />
-                </li>
-              ))}
-              {canAdd && !adding && !noOccasions && (
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setAdding(true)}
-                    className="flex h-full min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input/50 p-4 text-center text-muted-foreground transition-colors hover:border-input hover:bg-muted/40 hover:text-foreground @2xl:min-h-48"
-                  >
-                    <Plus className="size-5" aria-hidden />
-                    <span className="text-sm font-medium text-foreground">Apuntar una idea</span>
-                  </button>
-                </li>
-              )}
-            </ul>
-          </div>
-        )}
+              </ul>
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );
