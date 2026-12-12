@@ -117,7 +117,14 @@ export function bookmarkletHref(origin: string): string {
   if (url.protocol !== "http:" && url.protocol !== "https:") {
     throw new Error("El origen del marcador tiene que ser http(s).");
   }
-  const code = `(function(){location.href=(${BOOKMARKLET_SOURCE})(document,location,${JSON.stringify(url.origin)});})();`;
+  // Se navega con un enlace `rel="noreferrer"` y no con `location.href`: así la
+  // petición a PickPal no lleva en el `Referer` la tienda (ni, según la
+  // tienda, la ficha entera) aunque luego no se apunte nada. /privacidad
+  // promete que a PickPal solo llega lo que apuntas.
+  const code =
+    `(function(){var a=document.createElement("a");` +
+    `a.href=(${BOOKMARKLET_SOURCE})(document,location,${JSON.stringify(url.origin)});` +
+    `a.rel="noreferrer";document.documentElement.appendChild(a);a.click();})();`;
   return `javascript:${encodeURIComponent(code)}`;
 }
 

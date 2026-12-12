@@ -2,6 +2,9 @@ import { mutation, query } from "./_generated/server";
 import { v, ConvexError } from "convex/values";
 import { requireUser } from "./auth";
 import { assertPersonAccess, personHasAccess } from "./personShares";
+import { checkAndIncrement } from "./rateLimit";
+
+export const CREATE_GIFT_HISTORY_DAILY_LIMIT = 100;
 
 const MAX_GIFT_NAME = 120;
 const MAX_OCCASION = 40;
@@ -74,6 +77,10 @@ export const create = mutation({
       throw new ConvexError("Reacción inválida.");
     }
     assertValidPrice(args.priceCents);
+    // Después de validar, para que un error no gaste cupo. Sin tope, quien
+    // tiene una ficha compartida podía llenarla de filas hasta que ni su dueño
+    // pudiera abrirla ni borrarla.
+    await checkAndIncrement(ctx, clerkUserId, "create_gift_history", CREATE_GIFT_HISTORY_DAILY_LIMIT);
 
     await ctx.db.insert("giftHistory", {
       clerkUserId,

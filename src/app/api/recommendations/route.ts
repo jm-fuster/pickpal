@@ -402,7 +402,7 @@ export async function POST(req: NextRequest) {
     // Best-effort: degrada al botón de búsqueda de marca si no hay clave/resolución.
     const ideasWithBrands = await attachBrandStores(ideasWithImages, person.favoriteBrands);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await fetchMutation(api.recommendations.upsert, { personId, occasionLabel, giftType, ideas: ideasWithBrands as any }, { token: await freshToken() });
+    await fetchMutation(api.recommendations.upsert, { personId, occasionLabel, giftType, ideas: ideasWithBrands as any, secret: serverSecret },{ token: await freshToken() });
 
     return NextResponse.json({ ideas: ideasWithBrands, remaining });
   } catch (err) {

@@ -27,11 +27,23 @@ export type ListUpdate = {
   upTo: number;
 };
 
+// Lecturas acotadas: corre dentro de la misma consulta que los recordatorios
+// de fechas (`findEventsForUser`), y unas cuantas cuentas que le compartieran
+// listas llenas a alguien podían hacerla pasar del tope de lecturas y dejarle
+// sin ningún aviso, también los de sus fechas.
+const MAX_SHARES_READ = 100;
+const MAX_ITEMS_PER_LIST = 100;
+
+/** El nombre que elige cada uno en Clerk va al asunto del correo: en una línea. */
+export function oneLineName(name: string | undefined): string {
+  return name?.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim() || "Alguien";
+}
+
 export async function listUpdatesFor(ctx: QueryCtx, clerkUserId: string): Promise<ListUpdate[]> {
   const shares = await ctx.db
     .query("listShares")
     .withIndex("by_reader", (q) => q.eq("readerClerkUserId", clerkUserId))
-    .collect();
+    .take(MAX_SHARES_READ);
   const out: ListUpdate[] = [];
   for (const share of shares) {
     if (share.hidden === true || share.ownerClerkUserId === clerkUserId) continue;
@@ -39,10 +51,12 @@ export async function listUpdatesFor(ctx: QueryCtx, clerkUserId: string): Promis
     const fresh = await ctx.db
       .query("listItems")
       .withIndex("by_owner_and_list", (q) =>
-        q.eq("ownerClerkUserId", share.ownerClerkUserId).eq("managedListId", share.managedListId),
+        q
+          .eq("ownerClerkUserId", share.ownerClerkUserId)
+          .eq("managedListId", share.managedListId)
+          .gt("_creationTime", since),
       )
-      .filter((q) => q.gt(q.field("_creationTime"), since))
-      .collect();
+      .take(MAX_ITEMS_PER_LIST);
     if (fresh.length === 0) continue;
     let personId: Id<"people"> | undefined;
     if (share.personId) {
@@ -51,7 +65,7 @@ export async function listUpdatesFor(ctx: QueryCtx, clerkUserId: string): Promis
     }
     out.push({
       shareId: share._id,
-      ownerName: share.ownerName?.trim() || "Alguien",
+      ownerName: oneLineName(share.ownerName),
       managed: share.managedListId !== undefined,
       ...(personId ? { personId } : {}),
       count: fresh.length,

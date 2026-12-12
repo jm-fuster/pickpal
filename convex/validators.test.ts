@@ -12,7 +12,7 @@
 // tests son esa justificación.
 
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
 import schema from "./schema";
 import {
@@ -29,7 +29,19 @@ const modules = import.meta.glob("./**/*.ts");
 
 const ALICE = { subject: "user_alice", issuer: "https://test.clerk.dev" };
 
-const idea = (over: Record<string, unknown> = {}) => ({
+// `recommendations.upsert` solo lo llama la API route, con el secreto de servidor.
+const SECRET = "secreto-de-prueba";
+let previo: string | undefined;
+beforeEach(() => {
+  previo = process.env.CONVEX_SERVER_SECRET;
+  process.env.CONVEX_SERVER_SECRET = SECRET;
+});
+afterEach(() => {
+  if (previo === undefined) delete process.env.CONVEX_SERVER_SECRET;
+  else process.env.CONVEX_SERVER_SECRET = previo;
+});
+
+const idea =(over: Record<string, unknown> = {}) => ({
   title: "Rodillo de cerámica",
   description: "Para su taller nuevo",
   priceMinEuros: 30,
@@ -53,13 +65,30 @@ const upsert = (
   alice: ReturnType<ReturnType<typeof convexTest>["withIdentity"]>,
   personId: string,
   ideas: unknown[],
+  secret = SECRET,
 ) =>
   alice.mutation(api.recommendations.upsert, {
     personId: personId as never,
     occasionLabel: "Cumpleaños",
     giftType: "fisica",
     ideas: ideas as never,
+    secret,
   });
+
+describe("quién puede guardar una tanda", () => {
+  test("sin el secreto de servidor, no: solo la API route guarda tandas", async () => {
+    const t = convexTest(schema, modules);
+    const { alice, personId } = await conPersona(t);
+    await expect(upsert(alice, personId, [idea()], "otro")).rejects.toThrow("No autorizado.");
+    expect(
+      await alice.query(api.recommendations.getByPersonOccasion, {
+        personId: personId as never,
+        occasionLabel: "Cumpleaños",
+        giftType: "fisica",
+      }),
+    ).toBeNull();
+  });
+});
 
 describe("cuántas ideas se aceptan", () => {
   test("una tanda normal entra", async () => {

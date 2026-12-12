@@ -177,7 +177,9 @@ export default function PrivacyPage() {
               alguien te ha compartido su lista. Para los primeros recibe tu email, el nombre del ser querido, el evento y
               su fecha y, si esa persona te ha compartido su lista, cuántas
               cosas de ella no ha marcado nadie todavía y cuántas has marcado
-              tú para regalarle (las cifras, nunca cuáles son). Para el segundo, tu email y el nombre y el email de quien
+              tú para regalarle (las cifras, nunca cuáles son). Si alguien que
+            te comparte su lista apunta cosas nuevas, el aviso lleva también
+            su nombre y cuántas son. Para el segundo, tu email y el nombre y el email de quien
               te la comparte.
             </li>
             <li>
@@ -411,8 +413,14 @@ export default function PrivacyPage() {
             Solo usamos cookies técnicas necesarias para mantener tu sesión
             iniciada (las gestiona Clerk). No usamos cookies de publicidad ni de
             seguimiento, así que no hace falta un banner de cookies. Tu
-            navegador también guarda, sin cookies, el interruptor de aquí abajo
-            y lo último que viste de cada lista que te comparten.
+            navegador también guarda, sin cookies, el interruptor de aquí abajo,
+            el tema claro u oscuro y lo último que viste de cada lista que te
+            comparten. Mientras está abierta la pestaña guarda además si ya
+            viste la animación de entrada y, si llegas desde el botón de una
+            tienda o desde «Compartir» del móvil sin haber iniciado sesión, lo
+            que ibas a apuntar (media hora como mucho). Nada de
+            eso sale de tu navegador, salvo lo que acabes apuntando, y al cerrar sesión desde
+            Ajustes se borra lo que recordaba de las listas.
           </p>
           <p className="text-sm text-foreground">
             La analítica de Vercel funciona sin cookies y solo cuenta visitas
@@ -550,7 +558,7 @@ export default function PrivacyPage() {
         </section>
 
         <p className="text-xs text-muted-foreground">
-          Última actualización: 8 de diciembre de 2026.
+          Última actualización: 12 de diciembre de 2026.
         </p>
       </main>
 

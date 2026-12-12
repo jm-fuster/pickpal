@@ -1,5 +1,5 @@
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 
 // Default-deny: cualquier ruta no listada aquí requiere sesión.
 // Esto bloquea automáticamente nuevas rutas que se creen sin auth explícita.
@@ -28,16 +28,31 @@ const isPublicRoute = createRouteMatcher([
   "/compartir",
 ]);
 
+/**
+ * Defensa CSRF en profundidad, además del SameSite=Lax de las cookies de
+ * Clerk. Lax no protege de otra web del mismo dominio (cualquier página bajo
+ * jorgemolinafuster.com), así que esto es lo único que las para.
+ *
+ * Vale para todo lo que no sea GET o HEAD, no solo para `/api`: comparar el
+ * prefijo se saltaba con la ruta codificada (`/%61pi/...`), que el router
+ * resuelve igual. La excepción es `/compartir`, que recibe el «Compartir» de
+ * Android con `Sec-Fetch-Site: none` y no escribe nada (docs/security.md §11).
+ *
+ * Con `Sec-Fetch-Site` manda esa cabecera, que un sitio cruzado no puede
+ * falsificar. Sin ella (navegadores antiguos), se mira `Origin`.
+ */
+function isCrossSiteWrite(req: NextRequest): boolean {
+  if (req.method === "GET" || req.method === "HEAD") return false;
+  if (req.nextUrl.pathname === "/compartir") return false;
+  const site = req.headers.get("sec-fetch-site");
+  if (site) return site !== "same-origin";
+  const origin = req.headers.get("origin");
+  return origin !== null && origin !== req.nextUrl.origin;
+}
+
 export default clerkMiddleware(async (auth, req) => {
-  // Defensa CSRF en profundidad (además del SameSite=Lax de Clerk): los
-  // navegadores modernos envían Sec-Fetch-Site y un sitio cruzado no puede
-  // falsificarla. Solo se rechaza cuando la cabecera existe y no es
-  // same-origin, así que clientes antiguos sin la cabecera siguen funcionando.
-  if (req.method !== "GET" && req.nextUrl.pathname.startsWith("/api")) {
-    const site = req.headers.get("sec-fetch-site");
-    if (site && site !== "same-origin") {
-      return new Response("Forbidden", { status: 403 });
-    }
+  if (isCrossSiteWrite(req)) {
+    return new Response("Forbidden", { status: 403 });
   }
   // La landing es solo para visitantes sin sesión: quien ya la tiene entra
   // directo a la agenda. Se decide aquí y no en la página para que `/` sea

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { latestAddedAt, newSince, parseSeen, seenKey } from "./listSeen";
+import { clearSeenMarks, latestAddedAt, newSince, parseSeen, seenKey } from "./listSeen";
 
 describe("listSeen", () => {
   it("la clave no lleva el id de usuario en claro y distingue cuentas y listas", () => {
@@ -27,5 +27,33 @@ describe("listSeen", () => {
     expect([...newSince(items, 200)]).toEqual(["c"]);
     expect(latestAddedAt(items)).toBe(300);
     expect(latestAddedAt([])).toBe(0);
+  });
+});
+
+describe("clearSeenMarks", () => {
+  it("borra solo las marcas de «visto», de cualquier cuenta", () => {
+    const data = new Map<string, string>([
+      [seenKey("user_a", "s1"), "1"],
+      [seenKey("user_b", "s2"), "2"],
+      ["theme", "dark"],
+      ["pickpal-analytics-opt-out", "1"],
+    ]);
+    const storage = {
+      get length() {
+        return data.size;
+      },
+      key: (i: number) => [...data.keys()][i] ?? null,
+      removeItem: (k: string) => void data.delete(k),
+    };
+    clearSeenMarks(() => storage);
+    expect([...data.keys()]).toEqual(["theme", "pickpal-analytics-opt-out"]);
+  });
+
+  it("no lanza si el almacenamiento está bloqueado", () => {
+    expect(() =>
+      clearSeenMarks(() => {
+        throw new Error("SecurityError");
+      }),
+    ).not.toThrow();
   });
 });

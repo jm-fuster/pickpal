@@ -13,6 +13,29 @@ export function asksNotToTrack(nav: {
 }
 
 /**
+ * La dirección que llega a la analítica: sin query, sin fragmento y sin
+ * identificadores. La query lleva texto libre (`?occasion=Cumpleaños de Leo`,
+ * el `redirect_url` del inicio de sesión), el fragmento lo que se apunta desde
+ * una tienda, y los ids de Convex en la ruta (`/seres-queridos/<id>`) dejarían
+ * seguir las visitas a una misma ficha. /privacidad promete una analítica
+ * agregada que no identifica a nadie, y para contar pantallas basta con la
+ * forma de la ruta.
+ */
+export function scrubAnalyticsUrl(url: string): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return "";
+  }
+  const path = parsed.pathname
+    .split("/")
+    .map((segment) => (/^[a-z0-9]{16,}$/i.test(segment) ? "[id]" : segment))
+    .join("/");
+  return `${parsed.origin}${path}`;
+}
+
+/**
  * La otra forma de negarse: el interruptor «Contar mis visitas» de
  * /privacidad, que se guarda en `localStorage` bajo esta clave. Guardarlo no
  * necesita consentimiento: lo pide el propio usuario para que no se le cuente.

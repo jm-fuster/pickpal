@@ -1157,15 +1157,20 @@ export const generatePhotoUploadUrl = mutation({
     );
     // La dirección de subida no admite tope de tamaño. Lo que no podrá ser
     // foto (demasiado grande o de otro tipo) se borra a los 15 minutos, sin
-    // esperar al barrido de huérfanas del día siguiente.
-    await ctx.scheduler.runAfter(UPLOAD_CHECK_DELAY_MS, internal.lists.dropUnusableUploads, {
-      after: Date.now() - 1000,
-    });
+    // esperar al barrido de huérfanas del día siguiente, y otra vez cuando la
+    // dirección ya ha caducado: si no, lo subido a partir del minuto 16 se
+    // quedaba hasta el barrido, uno o dos días.
+    const after = Date.now() - 1000;
+    for (const delay of UPLOAD_CHECK_DELAYS_MS) {
+      await ctx.scheduler.runAfter(delay, internal.lists.dropUnusableUploads, { after });
+    }
     return await ctx.storage.generateUploadUrl();
   },
 });
 
-const UPLOAD_CHECK_DELAY_MS = 15 * 60 * 1000;
+// La dirección de subida de Convex dura alrededor de una hora: la segunda
+// comprobación va con margen después.
+const UPLOAD_CHECK_DELAYS_MS = [15 * 60 * 1000, 75 * 60 * 1000];
 
 /** Subidas recientes que nunca podrán ser foto: fuera ya. */
 export const dropUnusableUploads = internalMutation({
@@ -1191,6 +1196,12 @@ export const dropUnusableUploads = internalMutation({
         await ctx.storage.delete(f._id);
         deleted++;
       }
+    }
+    // Más de una tanda: sigue desde el último que miró, como el barrido.
+    if (files.length === ORPHAN_SWEEP_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.lists.dropUnusableUploads, {
+        after: files[files.length - 1]._creationTime,
+      });
     }
     return { deleted };
   },

@@ -23,8 +23,29 @@ function shortHash(text: string): string {
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 
+const SEEN_PREFIX = "pickpal:lista-vista:";
+
 export function seenKey(userId: string, shareId: string): string {
-  return `pickpal:lista-vista:${shortHash(userId)}:${shareId}`;
+  return `${SEEN_PREFIX}${shortHash(userId)}:${shareId}`;
+}
+
+/** Al cerrar sesión, fuera las marcas de «visto» de este navegador. Nunca lanza. */
+export function clearSeenMarks(
+  storageOf: () => Pick<Storage, "length" | "key" | "removeItem"> | undefined = () =>
+    typeof window === "undefined" ? undefined : window.localStorage,
+): void {
+  try {
+    const storage = storageOf();
+    if (!storage) return;
+    const keys: string[] = [];
+    for (let i = 0; i < storage.length; i++) {
+      const key = storage.key(i);
+      if (key?.startsWith(SEEN_PREFIX)) keys.push(key);
+    }
+    for (const key of keys) storage.removeItem(key);
+  } catch {
+    // Almacenamiento bloqueado: no hay nada que borrar.
+  }
 }
 
 /** Lo guardado, o `null` si no hay nada válido (primera visita). */

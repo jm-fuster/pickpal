@@ -141,9 +141,9 @@ Por qué importa: sin esto un usuario autenticado puede insertar `notes` de 100 
   - Entre 1 y 9 ideas (la generación produce 9, pero la API route descarta títulos duplicados de Gemini antes de persistir; 0 o más de 9 se rechazan).
   - Caps por idea: title ≤ 80, description ≤ 280, category ≤ 40, amazonQuery ≤ 120 chars; precios finitos en [0, 100.000€].
   - `suggestedStores` (opcional): allowlist contra `ALLOWED_STORES`, sin duplicados, máximo 4 elementos.
-  - `matchedBrandStores` (opcional, resuelto vía Brandfetch): por entrada, `brand` ≤ 40 chars no vacío, `domain` validado como hostname (regex + ≤ 253 chars), `logoUrl` (opcional) por prefijo del CDN de Brandfetch. Cierra el gap de que un cliente directo inyecte un dominio/URL arbitrarios en el botón de marca. El mismo helper (`validateMatchedBrandStores`) valida el snapshot `matchedBrandStores` que persiste `api.savedIdeas.save` (vía `validateSavedIdeaInput`).
+  - `matchedBrandStores` (opcional, resuelto vía Brandfetch): por entrada, `brand` ≤ 40 chars no vacío, `domain` validado como hostname (regex + ≤ 253 chars), `logoUrl` (opcional) por prefijo del CDN de Brandfetch. Cierra el gap de que un cliente directo inyecte un dominio/URL arbitrarios en el botón de marca. El mismo helper (`validateMatchedBrandStores`) valida el snapshot `matchedBrandStores` que persiste `api.savedIdeas.save` (vía `validateSavedIdeaInput`). **Desde el 12-dic-2026 `save` ya no se fía de lo que manda el cliente:** acepta el argumento para no romper pestañas abiertas con la versión anterior, pero lo descarta y saca las tiendas de marca de la tanda del propio usuario para esa persona (`brandStoresFromOwnBatch`, por título de la idea). Antes, cualquier dominio con forma válida pasaba el validador y acababa en el botón de la idea guardada, que ven también quienes comparten la ficha.
 
-  Cierra el gap de que un atacante autenticado llamara directamente a `api.recommendations.upsert` saltándose la API route con un payload masivo.
+  Cierra el gap de que un atacante autenticado llamara directamente a `api.recommendations.upsert` saltándose la API route con un payload masivo. Desde el 12-dic-2026 `upsert` además exige el secreto de servidor (ver §4), así que desde el navegador ya no se puede llamar: el validador queda como segunda línea.
 - `validateListItemInput` — elementos de «Mi lista»: título ≤ 120 (el mismo tope que `giftName`, porque «Ya se lo he regalado» lo copia al historial), nota ≤ 500 y enlace ≤ 2048 que tiene que ser `http:` o `https:` (`isAllowedListItemUrl`). Ver §11.
 - `validateListItemPrice` — precio aproximado de un elemento de «Mi lista», en céntimos de euro: entero entre 1 y 1.000.000 (10.000 €). Rechaza `NaN`, `Infinity`, decimales de céntimo y 0 («sin precio» se guarda sin el campo). Lo aplican `lists.addItem` y `lists.updateItem`. Ver §11.
 - «Una nota para quien te regala» (`lists.setAbout`): ≤ 300 caracteres después de quitar los espacios de los bordes. Ver §11.
@@ -165,7 +165,7 @@ Aplícalo a cualquier mutation que:
 - Llame a APIs externas de pago (cuota).
 - Envíe notificaciones / emails.
 
-Buckets actuales: `create_person` (50/día), `create_date` (100/día), `save_idea` (50/día), `invite_person` (20/día — compartir una ficha, ver §9), `invite_lookup` (30/día — comprobar un email antes de invitar, ver §9; lo comparten las fichas y «Mi lista»), `create_list_item` (100/día), `import_list` (5/día — «Pegar una lista»: una unidad por importación, no por fila, porque fila a fila una lista de 100 gastaría el cupo entero de `create_list_item`; `lists.importItems` valida todas las filas antes de insertar ninguna, con el número de fila en el error, y comprueba el tope de 100 elementos antes que el cupo, así que ni una fila inválida ni una lista que no cabe gastan la unidad; ver §11), `claim_list_item` (100/día — marcar «Lo regalo yo»), `invite_list` (20/día — compartir tu lista, por email o de vuelta; ver §11; también se gasta cuando quien recibe te tiene bloqueado, ver §11), `list_photo_upload` (30/día — direcciones de subida de fotos de «Mi lista»; se gasta en `lists.generatePhotoUploadUrl`, antes de que el navegador suba nada, porque lo que ocupa almacenamiento es la subida y no el apunte), `create_managed_list` (10/día — empezar una lista a cargo, ver §11; `lists.createManagedList` comprueba antes el tope de 5 listas por adulto, así que llegar a él no gasta la unidad, y como borrar una lista no devuelve nada, crear y borrar en bucle se para en 10), `generate_ideas_attempt` (30/día — cada `recommendationUsage.reserve` que pasa, salga o no la generación; ver abajo), `recommendationUsage` (10/día, tabla aparte por motivos históricos).
+Buckets actuales: `create_person` (50/día), `create_date` (100/día), `save_idea` (50/día), `invite_person` (20/día — compartir una ficha, ver §9), `invite_lookup` (30/día — comprobar un email antes de invitar, ver §9; lo comparten las fichas y «Mi lista»), `create_list_item` (100/día), `import_list` (5/día — «Pegar una lista»: una unidad por importación, no por fila, porque fila a fila una lista de 100 gastaría el cupo entero de `create_list_item`; `lists.importItems` valida todas las filas antes de insertar ninguna, con el número de fila en el error, y comprueba el tope de 100 elementos antes que el cupo, así que ni una fila inválida ni una lista que no cabe gastan la unidad; ver §11), `claim_list_item` (100/día — marcar «Lo regalo yo»), `invite_list` (20/día — compartir tu lista, por email o de vuelta; ver §11; también se gasta cuando quien recibe te tiene bloqueado, ver §11), `list_photo_upload` (30/día — direcciones de subida de fotos de «Mi lista»; se gasta en `lists.generatePhotoUploadUrl`, antes de que el navegador suba nada, porque lo que ocupa almacenamiento es la subida y no el apunte), `create_managed_list` (10/día — empezar una lista a cargo, ver §11; `lists.createManagedList` comprueba antes el tope de 5 listas por adulto, así que llegar a él no gasta la unidad, y como borrar una lista no devuelve nada, crear y borrar en bucle se para en 10), `generate_ideas_attempt` (30/día — cada `recommendationUsage.reserve` que pasa, salga o no la generación; ver abajo), `create_gift_history` (100/día — `giftHistory.create`; se gasta después de validar, así que una entrada inválida no cuesta nada; hasta el 12-dic-2026 no tenía cubo y era la única mutation que creaba filas sin tope), `recommendationUsage` (10/día, tabla aparte por motivos históricos).
 
 Los cubos de «Mi lista» son **por persona, no por lista**: quien lleva listas a cargo comparte `create_list_item`, `import_list`, `invite_list`, `claim_list_item` y `list_photo_upload` entre la suya y las de sus hijos. Decidido así (docs/encargo-listas-ninos.md §5): con los topes de hoy no molesta, y un cubo por lista multiplicaría por seis lo que una cuenta puede crear al día.
 
@@ -175,7 +175,7 @@ Los cubos de «Mi lista» son **por persona, no por lista**: quien lleva listas 
 
 **Devolver la unidad no puede salir gratis (4-nov-2026).** Como todo fallo devuelve la unidad, un fallo que dependa de lo que manda el usuario se puede repetir sin gastar nada, y cada vez paga Gemini. Dos cierres: (1) la ruta exige que `occasionLabel` sea uno de los eventos de la persona (`getByPersonAndLabel`) **antes** de reservar — una ocasión en blanco pasaba el zod, llegaba a Gemini y la rechazaba `upsert` después; (2) `reserve` gasta además una unidad de `generate_ideas_attempt` (30/día) que `refund` no devuelve, para los fallos que dependen de la ficha (unas notas que hagan que Gemini no valide). Con la cuota agotada `reserve` lanza antes de tocar ese cubo, así que insistir no lo gasta.
 
-**`reserve`/`refund` son server-only vía secreto compartido.** Modifican la cuota, así que solo deben invocarse desde la API route (`/api/recommendations`), nunca desde el navegador: sin protección, un usuario autenticado podría llamar a `api.recommendationUsage.refund` directamente y decrementar su propio contador, anulando el límite de 10/día (el único tope que impide que una sola cuenta agote la cuota diaria del proyecto en Google AI Studio). Siguen siendo mutations **públicas** porque la route las invoca con `fetchMutation`, que no alcanza funciones `internal*`; pero exigen `process.env.CONVEX_SERVER_SECRET` como argumento y lo verifican con `assertServerCaller` (fail-closed si no está configurado). El secreto debe valer lo mismo en el entorno de Convex y en el de Next (ver §8). **Patrón general:** una mutation que deba invocarse solo desde el servidor Next —no desde el navegador ni desde otra función Convex— se protege con este secreto compartido; `internalMutation` no sirve aquí porque `fetchMutation` solo alcanza el `api.*` público. `check` (query read-only de cuota restante) no necesita el secreto: leer el propio contador no es superficie de abuso.
+**`reserve`/`refund` y `recommendations.upsert` son server-only vía secreto compartido.** `upsert` se sumó el 12-dic-2026: sin el secreto, un usuario podía escribir su propia tanda de ideas sin pasar por Gemini ni por la cuota, con títulos y textos a su gusto que luego ven quienes comparten la ficha. Modifican la cuota, así que solo deben invocarse desde la API route (`/api/recommendations`), nunca desde el navegador: sin protección, un usuario autenticado podría llamar a `api.recommendationUsage.refund` directamente y decrementar su propio contador, anulando el límite de 10/día (el único tope que impide que una sola cuenta agote la cuota diaria del proyecto en Google AI Studio). Siguen siendo mutations **públicas** porque la route las invoca con `fetchMutation`, que no alcanza funciones `internal*`; pero exigen `process.env.CONVEX_SERVER_SECRET` como argumento y lo verifican con `assertServerCaller` (fail-closed si no está configurado). El secreto debe valer lo mismo en el entorno de Convex y en el de Next (ver §8). **Patrón general:** una mutation que deba invocarse solo desde el servidor Next —no desde el navegador ni desde otra función Convex— se protege con este secreto compartido; `internalMutation` no sirve aquí porque `fetchMutation` solo alcanza el `api.*` público. `check` (query read-only de cuota restante) no necesita el secreto: leer el propio contador no es superficie de abuso.
 
 No hace falta en `update`/`remove` (no son superficie de abuso de almacenamiento).
 
@@ -220,7 +220,7 @@ Nunca se renderiza `err.message` crudo en la UI.
 
 [`src/proxy.ts`](../src/proxy.ts) protege **todo** salvo lo que esté en `isPublicRoute`. Si añades una página o endpoint:
 
-**CSRF en profundidad:** además del `SameSite=Lax` de las cookies de Clerk, el proxy rechaza con `403` cualquier petición **no-GET** a `/api/*` cuya cabecera `Sec-Fetch-Site` exista y no sea `same-origin`. Los navegadores la añaden automáticamente y un sitio cruzado no puede falsificarla; las peticiones sin la cabecera (clientes antiguos) no se bloquean. Si algún día un endpoint debe aceptar POSTs cross-site legítimos (webhooks), exceptúalo explícitamente y verifica la firma del proveedor.
+**CSRF en profundidad:** además del `SameSite=Lax` de las cookies de Clerk, el proxy (`isCrossSiteWrite`) rechaza con `403` cualquier petición que no sea `GET` ni `HEAD`, a cualquier ruta, cuya cabecera `Sec-Fetch-Site` exista y no sea `same-origin`. Los navegadores la añaden automáticamente y un sitio cruzado no puede falsificarla. Sin esa cabecera (navegadores antiguos) se mira `Origin`: si viene y no es el de la app, también `403`; sin ninguna de las dos no se bloquea. Hasta el 12-dic-2026 solo cubría `/api/*` y no miraba `Origin`; ahora entran también los POST de Server Actions o de páginas. La única excepción es `/compartir`, que recibe a propósito el POST del «Compartir» del sistema (ver abajo). Si algún día un endpoint debe aceptar POSTs cross-site legítimos (webhooks), exceptúalo explícitamente en `isCrossSiteWrite` y verifica la firma del proveedor.
 
 - Si requiere sesión (caso por defecto): no toques nada, ya está protegido.
 - Si debe ser público: añádelo explícitamente a `isPublicRoute`. **Justifica por qué en el commit.**
@@ -503,7 +503,10 @@ a uno solo:
   nada se guarda sin pulsar «Apuntar», que pasa por `addItem` y sus
   validaciones. El `href` del botón (`javascript:`) se pone con
   `setAttribute`, porque React no lo pinta, y se construye con el origen de la
-  página en ese momento, nunca escrito a mano.
+  página en ese momento, nunca escrito a mano. Navega pulsando un enlace con
+  `rel="noreferrer"` que crea en la página (desde el 12-dic-2026; antes,
+  `location.href`), para que la petición a PickPal no lleve en el `Referer` la
+  ficha de la tienda aunque luego no se apunte nada.
 - **Lo que se pega para traer una lista tampoco es de fiar.** Se analiza solo
   en el navegador, con funciones puras sin red ni IA, y nunca se pinta tal
   cual: pasa directamente a la vista previa de filas. El portapapeles solo se
@@ -541,6 +544,13 @@ a uno solo:
   de la abuela cuenta la lista de Lucía, no la propia de Marta. Quien lleva
   una lista no tiene permiso sobre ella, así que su correo no la cuenta
   («nada en la Agenda ni en la campana»).
+- **El aviso de novedades en una lista lleva un nombre y una cifra.**
+  `convex/listUpdates.ts` dice a cada lector quién ha apuntado cosas nuevas y
+  cuántas, nunca cuáles. El nombre del dueño pasa por `oneLineName` (sin
+  caracteres de control ni saltos de línea, con «Alguien» si queda vacío)
+  antes de ir al asunto y al cuerpo. Las lecturas tienen tope: 100 permisos
+  por lector y, por lista, solo lo creado desde el último aviso por índice
+  (`_creationTime`), hasta 100 elementos, sin `collect()` de la lista entera.
 - **Quitar el acceso borra las marcas.** `revoke` y `leave` borran las marcas de
   ese lector en esa lista (`by_owner_list_reader`), y solo en esa: dejar la de
   Lucía no toca las que tiene en la de Marta. Si no se borraran, bloquearían
@@ -583,9 +593,12 @@ a uno solo:
   y hace 1 y borra los que no use ningún elemento (`by_photo`). El día de
   margen es para no quitarle el archivo a una subida a medias. La dirección
   de subida no admite tope de tamaño, así que cada `generatePhotoUploadUrl`
-  programa además `lists.dropUnusableUploads` a los 15 minutos: borra lo
-  subido desde entonces que nunca podrá ser foto (más de 1,5 MB o de otro
-  tipo) y que nada usa. **Supone que
+  programa además `lists.dropUnusableUploads` dos veces, a los 15 y a los 75
+  minutos (la dirección sigue valiendo un rato y una subida lenta podía
+  llegar después de la primera pasada): borra lo subido desde entonces que
+  nunca podrá ser foto (más de 1,5 MB o de otro tipo) y que nada usa. Lee de
+  200 en 200 y, si llena el lote, se vuelve a programar desde el último
+  archivo visto, así que una ráfaga de subidas no deja nada atrás. **Supone que
   «Mi lista» es lo único que guarda archivos en `_storage`:** si otra función
   empieza a usarlo, el barrido tiene que saber de ella o le borrará los
   archivos.
@@ -638,6 +651,24 @@ a uno solo:
   ocasión. Solo vuelve a quien marcó (`occasionLabel` en sus propias filas de
   `forPerson`, y `myGifts`); al dueño y al resto de lectores no les llega nada.
   Sale en la exportación de quien marcó (`paraOcasion`).
+
+### 12. Analítica y lo que queda en el navegador
+
+- **La analítica solo ve origen y ruta.** `beforeSend` (en
+  `src/components/analytics.tsx`) pasa cada evento por `scrubAnalyticsUrl`
+  (`src/lib/privacySignals.ts`): sin query ni fragmento, y cualquier tramo de
+  la ruta que parezca un id de Convex o de Clerk (16 o más letras y cifras
+  seguidas) sale como `[id]`. Así `/personas/<id>` cuenta como una sola
+  página y Vercel no recibe ids de fichas ni de listas. Si se añade una ruta
+  con datos en la URL que no tengan esa forma, hay que tratarla aquí.
+- **Cerrar sesión desde Ajustes limpia el dispositivo.** Antes de `signOut`,
+  `dropThisDevice` borra del servidor la suscripción de avisos de ese
+  navegador (`push.unsubscribe`) y la da de baja en el propio navegador, y
+  `clearSeenMarks` borra las marcas de «lo último que viste» de cada lista
+  (`pickpal:lista-vista:*` en `localStorage`). Ninguno de los dos lanza: si
+  falla la red, se cierra la sesión igual. En un móvil compartido, la
+  siguiente persona no recibe los avisos de la anterior ni ve qué listas
+  miraba. Lo que no cubre está en «Lo que NO está implementado todavía».
 
 ---
 
@@ -730,6 +761,8 @@ Decisiones explícitas de "ahora no":
 - **El email tiene que coincidir con una cuenta existente.** No hay invitación por email a alguien sin cuenta todavía (sin flujo de "cuando se registre, dale acceso"). Quien invita ve "No hay ninguna cuenta de PickPal con ese email" y tiene que pedirle a esa persona que se registre primero. Vale igual para compartir «Mi lista» (§11): invitar a quien aún no tiene cuenta quedó fuera de la primera versión porque obliga a escribir a alguien que no es usuario.
 - **El servidor no comprueba que la foto de un elemento venga sin EXIF.** Lo quita el navegador al volver a codificarla (§11); una mutation no puede leer el archivo, y comprobarlo exigiría una action que lo descargue y lo analice. El riesgo se limita a que un cliente modificado publique la ubicación de su propio dueño en su propia lista. Revisar si las fotos llegan a venir de otro sitio que no sea la cámara o la galería del dueño.
 - **Avisos en el móvil (Web Push)**: `push.subscribe` exige sesión, endpoint https (≤1000) y claves base64url (≤200), con tope de 10 por usuario. No se comprueba que el endpoint sea de un servicio de push conocido: el servidor solo hace POST cifrado a esa URL desde `pushSend` (Node), con un cuerpo que el propio usuario ya puede ver. Revisar si se abre a gente de fuera (lista de hosts permitidos). Las claves VAPID viven solo en Convex, distintas por entorno.
+- **Cerrar sesión desde el menú de la cuenta no limpia el dispositivo.** El `UserButton` de Clerk v7 no deja interceptar su «Cerrar sesión», así que la limpieza de §12 solo corre con el botón de Ajustes. Tampoco al caducar la sesión de 7 días: escuchar `isSignedIn` borraría la suscripción de avisos cada semana a quien no ha cerrado nada. Si el móvil es compartido, la suscripción sigue hasta que el servicio de avisos la dé por caducada (`push.removeGone` con el 410). Revisar si se cambia el menú de la cuenta por uno propio.
+- **Los avisos de novedades no piden que el lector acepte la lista.** Compartir da acceso al momento (igual que con las fichas), y con él llegan los correos de novedades a quien tenga los avisos encendidos. Lo frena el tope de invitaciones (`invite_list`), el plazo de 30 días del correo de invitación y que el lector puede dejar la lista y bloquear a quien la comparte (`leaveAndBlock`). Pedir aceptación es una decisión de producto, no un arreglo: revisar si se abre a gente de fuera.
 - **El tipo de una foto es el que declara la subida.** No se miran los bytes del archivo (mismo motivo). Lo acotan el tope de 1,5 MB y que solo se pinta en `<img>`.
 
 ---

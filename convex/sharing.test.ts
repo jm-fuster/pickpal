@@ -7,13 +7,25 @@
 // puede borrar, cómo se sale, y qué pasa cuando quien creó la ficha se va.
 
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { api, internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import { INVITE_LOOKUP_DAILY_LIMIT } from "./personShares";
 import schema from "./schema";
 
 const modules = import.meta.glob("./**/*.ts");
+
+// `recommendations.upsert` solo lo llama la API route, con el secreto de servidor.
+const SECRET = "secreto-de-prueba";
+let previo: string | undefined;
+beforeEach(() => {
+  previo = process.env.CONVEX_SERVER_SECRET;
+  process.env.CONVEX_SERVER_SECRET = SECRET;
+});
+afterEach(() => {
+  if (previo === undefined) delete process.env.CONVEX_SERVER_SECRET;
+  else process.env.CONVEX_SERVER_SECRET = previo;
+});
 
 const ALICE = { subject: "user_alice", issuer: "https://test.clerk.dev" };
 const BOB = { subject: "user_bob", issuer: "https://test.clerk.dev" };
@@ -43,6 +55,7 @@ async function generar(
   title: string,
 ) {
   await t.withIdentity(who).mutation(api.recommendations.upsert, {
+    secret: SECRET,
     personId,
     occasionLabel: "Cumpleaños",
     giftType: "fisica",
@@ -250,6 +263,7 @@ describe("qué se comparte y qué no", () => {
     await t.withIdentity(ALICE).mutation(api.recommendations.upsert, {
       ...key,
       ideas: [IDEA],
+      secret: SECRET,
     });
 
     // Bob tiene acceso a la persona, pero no a la tanda de Alice: la suya
@@ -260,6 +274,7 @@ describe("qué se comparte y qué no", () => {
     await t.withIdentity(BOB).mutation(api.recommendations.upsert, {
       ...key,
       ideas: [{ ...IDEA, title: "Otra idea" }],
+      secret: SECRET,
     });
     const deAliceTrasBob = await t
       .withIdentity(ALICE)

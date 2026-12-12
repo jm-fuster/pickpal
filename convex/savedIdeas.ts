@@ -33,6 +33,31 @@ async function resolveSaveEvent(
   return match.kind === "match" ? dates.find((d) => d._id === match.id) ?? null : null;
 }
 
+/**
+ * La tienda de marca de una idea, sacada de la tanda que generó quien guarda.
+ * No se acepta la que manda el navegador: el botón enseña la marca y no el
+ * dominio, y quien comparte una ficha podía guardar un «Nike» que llevara a
+ * cualquier web. Una tanda por ocasión y tipo: 100 cubre de sobra.
+ */
+async function brandStoresFromOwnBatch(
+  ctx: MutationCtx,
+  clerkUserId: string,
+  personId: Id<"people">,
+  title: string,
+) {
+  const batches = await ctx.db
+    .query("recommendations")
+    .withIndex("by_user_person_occasion_type", (q) =>
+      q.eq("clerkUserId", clerkUserId).eq("personId", personId),
+    )
+    .take(100);
+  for (const batch of batches) {
+    const idea = batch.ideas.find((i) => i.title === title);
+    if (idea?.matchedBrandStores?.length) return idea.matchedBrandStores;
+  }
+  return undefined;
+}
+
 export const getByPerson = query({
   args: { personId: v.id("people") },
   handler: async (ctx, { personId }) => {
@@ -91,8 +116,8 @@ export const save = mutation({
         photographerUrl: v.optional(v.string()),
       }),
     ),
-    // Tienda oficial de cada marca matcheada; dominio/logo verificados en
-    // validateSavedIdeaInput (mismo shape que recommendations).
+    // Se acepta para no romper a los clientes abiertos, pero se ignora: la
+    // tienda de marca sale de la tanda guardada (`brandStoresFromOwnBatch`).
     matchedBrandStores: v.optional(
       v.array(
         v.object({
@@ -108,7 +133,10 @@ export const save = mutation({
     const clerkUserId = await requireUser(ctx);
     await assertPersonAccess(ctx, args.personId, clerkUserId, "No autorizado");
     validateSavedIdeaInput(args);
-    const { importantDateId, occasionLabel, ...idea } = args;
+    const { importantDateId, occasionLabel, matchedBrandStores: _fromClient, ...rest } = args;
+    void _fromClient;
+    const matchedBrandStores = await brandStoresFromOwnBatch(ctx, clerkUserId, args.personId, args.title);
+    const idea = matchedBrandStores ? { ...rest, matchedBrandStores } : rest;
     const date = await resolveSaveEvent(ctx, args.personId, importantDateId, occasionLabel);
     // Dedupe server-side: la misma persona y el mismo título son la misma
     // idea, sea cual sea la ocasión (docs/encargo-ocasiones.md, decisión 14).

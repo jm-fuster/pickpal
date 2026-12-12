@@ -3,8 +3,33 @@ import {
   ANALYTICS_OPT_OUT_KEY,
   asksNotToTrack,
   readAnalyticsOptOut,
+  scrubAnalyticsUrl,
   writeAnalyticsOptOut,
 } from "./privacySignals";
+
+describe("scrubAnalyticsUrl", () => {
+  const BASE = "https://pickpal.jorgemolinafuster.com";
+
+  it("quita la ocasión y el id de la ficha", () => {
+    expect(
+      scrubAnalyticsUrl(`${BASE}/seres-queridos/k57a2bq9xw3j8m1d4c6e0f7g5h9n2p3r/gifts?occasion=Cumplea%C3%B1os%20de%20Leo`),
+    ).toBe(`${BASE}/seres-queridos/[id]/gifts`);
+  });
+
+  it("quita el fragmento del marcador y la vuelta del inicio de sesión", () => {
+    expect(scrubAnalyticsUrl(`${BASE}/mi-lista/apuntar#t=Bici&u=https%3A%2F%2Ftienda.es`)).toBe(
+      `${BASE}/mi-lista/apuntar`,
+    );
+    expect(scrubAnalyticsUrl(`${BASE}/sign-in?redirect_url=${encodeURIComponent(BASE + "/agenda")}`)).toBe(
+      `${BASE}/sign-in`,
+    );
+  });
+
+  it("deja las rutas sin datos como están", () => {
+    expect(scrubAnalyticsUrl(`${BASE}/mi-lista/llevas`)).toBe(`${BASE}/mi-lista/llevas`);
+    expect(scrubAnalyticsUrl(`${BASE}/`)).toBe(`${BASE}/`);
+  });
+});
 
 function memoryStorage() {
   const data = new Map<string, string>();

@@ -6,6 +6,7 @@ import {
   validateRecommendationKey,
 } from "./validators";
 import { assertPersonAccess, personHasAccess } from "./personShares";
+import { assertServerCaller } from "./recommendationUsage";
 
 const ideaValidator = v.object({
   title: v.string(),
@@ -153,15 +154,23 @@ export const removeIdea = mutation({
   },
 });
 
+/**
+ * Guarda la tanda que acaba de generar `/api/recommendations`. Solo la llama
+ * esa ruta, con el secreto de servidor de `reserve`/`refund`: abierta al
+ * navegador, una cuenta podía crear filas sin tope con ocasiones inventadas
+ * (la cuota de 10 al día solo cuenta las llamadas a Gemini).
+ */
 export const upsert = mutation({
   args: {
     personId: v.id("people"),
     occasionLabel: v.string(),
     giftType: v.string(),
     ideas: v.array(ideaValidator),
+    secret: v.string(),
   },
-  handler: async (ctx, { personId, occasionLabel, giftType, ideas }) => {
+  handler: async (ctx, { personId, occasionLabel, giftType, ideas, secret }) => {
     const clerkUserId = await requireUser(ctx);
+    assertServerCaller(secret);
 
     validateRecommendationKey(occasionLabel, giftType);
     validateRecommendationIdeas(ideas);

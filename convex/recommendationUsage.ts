@@ -50,7 +50,7 @@ function timingSafeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-function assertServerCaller(secret: string) {
+export function assertServerCaller(secret: string) {
   const expected = process.env.CONVEX_SERVER_SECRET;
   if (!expected || !timingSafeEqual(secret, expected)) {
     throw new ConvexError("No autorizado.");

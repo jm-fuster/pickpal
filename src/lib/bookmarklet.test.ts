@@ -241,11 +241,27 @@ describe("bookmarkletHref", () => {
     expect(decodeURIComponent(href)).toContain('"https://pickpal-git-rama.example.com"');
   });
 
-  it("al ejecutarse lleva a /mi-lista/apuntar del origen que se le pasó", () => {
+  it("al ejecutarse lleva a /mi-lista/apuntar del origen que se le pasó, sin Referer", () => {
     const href = bookmarkletHref(ORIGIN);
     const location = fakeLocation(PAGE);
-    const document = fakeDocument([ld(product({ offers: { price: "39.99", priceCurrency: "EUR" } }))]);
+    // El marcador navega pulsando un enlace que crea él: el «clic» de mentira
+    // hace lo que haría el navegador, y apunta con qué `rel` se pulsó.
+    let rel = "";
+    const link = {
+      href: "",
+      rel: "",
+      click() {
+        rel = this.rel;
+        location.href = this.href;
+      },
+    };
+    const document = {
+      ...fakeDocument([ld(product({ offers: { price: "39.99", priceCurrency: "EUR" } }))]),
+      createElement: () => link,
+      documentElement: { appendChild: () => {} },
+    };
     new Function("document", "location", decodeURIComponent(href.slice("javascript:".length)))(document, location);
+    expect(rel).toBe("noreferrer");
     expect(location.href.startsWith(`${ORIGIN}/mi-lista/apuntar#`)).toBe(true);
     expect(readBookmarkletFragment(new URL(location.href).hash)).toMatchObject({
       title: "Zapatillas trail Monte Ejemplo",

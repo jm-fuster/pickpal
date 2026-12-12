@@ -27,6 +27,8 @@ import { Switch } from "@/components/ui/switch";
 import { LoadingFallback } from "@/components/layout/LoadingFallback";
 import { BlockedLists } from "@/components/lista/BlockedLists";
 import { PushToggle } from "@/components/layout/PushToggle";
+import { dropThisDevice } from "@/lib/push";
+import { clearSeenMarks } from "@/lib/listSeen";
 import {
   ALL_STORES,
   STORE_ICONS,
@@ -51,6 +53,7 @@ export default function SettingsPage() {
   const ready = isLoaded && isSignedIn;
   const settings = useQuery(api.settings.getMine, ready ? {} : "skip");
   const setMine = useMutation(api.settings.setMine);
+  const unsubscribePush = useMutation(api.push.unsubscribe);
   const convex = useConvex();
   const { resolvedTheme, setTheme } = useTheme();
 
@@ -224,6 +227,10 @@ export default function SettingsPage() {
 
   const handleSignOut = async () => {
     setSigningOut(true);
+    // Antes de salir, con la sesión aún abierta: los avisos y las marcas de
+    // «visto» de esta cuenta no se quedan en este navegador.
+    await dropThisDevice((endpoint) => unsubscribePush({ endpoint }));
+    clearSeenMarks();
     try {
       await signOut({ redirectUrl: "/" });
     } catch {
