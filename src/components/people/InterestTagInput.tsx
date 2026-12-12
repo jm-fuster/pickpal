@@ -6,6 +6,7 @@ import { Badge, badgeTouchTarget } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { createBackspaceGuard } from "@/lib/tagBackspace";
 import {
   MAX_INTERESTS,
   normalizeInterest,
@@ -37,6 +38,7 @@ export function InterestTagInput({
   const [highlighted, setHighlighted] = useState(-1);
   const [suggestionOffset, setSuggestionOffset] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const backspace = useRef(createBackspaceGuard());
   const listboxId = useId();
 
   const atCap = value.length >= MAX_INTERESTS;
@@ -103,8 +105,10 @@ export function InterestTagInput({
       }
       // Keep the input focused so the user can keep typing tags on mobile.
       inputRef.current?.focus();
-    } else if (e.key === "Backspace" && !draft && value.length > 0) {
-      onChange(value.slice(0, -1));
+    } else if (e.key === "Backspace") {
+      // Mantener pulsado no vacía las etiquetas: solo cuenta una pulsación nueva.
+      const fresh = backspace.current.press(e);
+      if (fresh && !draft && value.length > 0) onChange(value.slice(0, -1));
     }
   };
 
@@ -148,6 +152,7 @@ export function InterestTagInput({
             onFocus={() => setOpen(true)}
             onBlur={closeDropdown}
             onKeyDown={handleKeyDown}
+          onKeyUp={(e) => { if (e.key === "Backspace") backspace.current.release(); }}
             enterKeyHint="done"
             placeholder={atCap ? "Máximo alcanzado" : placeholder}
             disabled={atCap}

@@ -6,6 +6,7 @@ import { Badge, badgeTouchTarget } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { createBackspaceGuard } from "@/lib/tagBackspace";
 import { normalizeInterest } from "@/lib/interests";
 import { MAX_BRANDS } from "@/lib/brands";
 
@@ -33,6 +34,7 @@ export function BrandTagInput({
 }: BrandTagInputProps) {
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const backspace = useRef(createBackspaceGuard());
 
   const atCap = value.length >= MAX_BRANDS;
 
@@ -56,8 +58,10 @@ export function BrandTagInput({
       addTag(draft);
       // Keep the input focused so the user can keep typing tags on mobile.
       inputRef.current?.focus();
-    } else if (e.key === "Backspace" && !draft && value.length > 0) {
-      onChange(value.slice(0, -1));
+    } else if (e.key === "Backspace") {
+      // Mantener pulsado no vacía las etiquetas: solo cuenta una pulsación nueva.
+      const fresh = backspace.current.press(e);
+      if (fresh && !draft && value.length > 0) onChange(value.slice(0, -1));
     }
   };
 
@@ -89,6 +93,7 @@ export function BrandTagInput({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={handleKeyDown}
+          onKeyUp={(e) => { if (e.key === "Backspace") backspace.current.release(); }}
           enterKeyHint="done"
           placeholder={atCap ? "Máximo alcanzado" : placeholder}
           disabled={atCap}
