@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
@@ -198,6 +198,17 @@ function PersonDetailContent({
         save={save}
         onShare={() => setShareOpen(true)}
         onDelete={() => setConfirmDeleteOpen(true)}
+        trailing={
+          // Desde xl la ficha va al lado de la lista: la ✕ la cierra y la
+          // lista vuelve a lo ancho (también con Esc o tocando su tarjeta).
+          <Link
+            href="/seres-queridos"
+            aria-label="Cerrar la ficha"
+            className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "hidden xl:inline-flex")}
+          >
+            <X className="size-4" aria-hidden />
+          </Link>
+        }
         {...blockProps("cabecera")}
       />
 

@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Notebook, Plus, Search } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
@@ -25,9 +24,14 @@ import { cn } from "@/lib/utils";
 /** El botón de ideas sale en la fila mientras la próxima fecha quede a 4 meses o menos. */
 const WINDOW_MONTHS = 4;
 
-// Una columna por debajo de lg y dos en tableta. En la columna de escritorio,
-// siempre una. Es también la rejilla del esqueleto.
-const GRID = "grid gap-3 lg:grid-cols-2";
+// Una columna por debajo de lg y dos en tableta; en escritorio, tres a lo
+// ancho y una en la columna junto a la ficha. Es también la rejilla del
+// esqueleto.
+const GRID = {
+  page: "grid gap-3 lg:grid-cols-2",
+  wide: "grid gap-3 lg:grid-cols-2 xl:grid-cols-3",
+  column: "grid gap-3",
+} as const;
 
 /** «Lucía» encuentra «lucia»: sin tildes ni mayúsculas. */
 const fold = (s: string) =>
@@ -42,26 +46,21 @@ const fold = (s: string) =>
  * quien tenía una fecha en los próximos 4 meses, y a la rejilla de fichas, que
  * salía en el orden en que se crearon.
  *
- * En el móvil y la tableta es la página /seres-queridos. Desde xl vive en la
- * columna izquierda del layout de /seres-queridos (`inAside`), con la ficha de
- * `selectedId` al lado. Sin nadie elegido (`openFirst`), abre la primera, que
- * es la de la fecha más cercana: la parte derecha nunca se queda vacía
- * mientras haya alguien.
+ * En el móvil y la tableta es la página /seres-queridos (`page`). Desde xl
+ * la pinta el layout de /seres-queridos: a lo ancho sin nadie abierto
+ * (`wide`) y en una columna con la ficha de `selectedId` al lado (`column`).
  *
  * Ver docs/design-system.md · «Seres queridos: una sola lista».
  */
 export function PeopleList({
-  inAside = false,
+  variant = "page",
   selectedId,
-  openFirst = false,
 }: {
-  inAside?: boolean;
+  variant?: keyof typeof GRID;
   selectedId?: string;
-  openFirst?: boolean;
 }) {
   const { isLoaded, isSignedIn, userId } = useAuth();
   const ready = isLoaded && isSignedIn;
-  const router = useRouter();
   const people = useQuery(api.people.getAll, ready ? {} : "skip");
   // La misma consulta que la campana: la próxima fecha de cada persona sale de
   // aquí, en el navegador.
@@ -97,13 +96,6 @@ export function PeopleList({
       });
   }, [people, upcoming]);
 
-  const first = rows?.[0]?.person._id;
-  useEffect(() => {
-    // replace y no push: /seres-queridos no queda en el historial, así que
-    // «atrás» desde la primera ficha sale de la sección en vez de volver aquí.
-    if (openFirst && first) router.replace(`/seres-queridos/${first}`);
-  }, [openFirst, first, router]);
-
   const ownPeople = useMemo(
     () => (people ?? []).filter((p) => p.clerkUserId === userId),
     [people, userId],
@@ -111,13 +103,15 @@ export function PeopleList({
 
   const needle = fold(query.trim());
   const visible = rows && needle ? rows.filter((r) => fold(r.person.name).includes(needle)) : rows;
-  const Title = inAside ? "h2" : "h1";
+  // En la columna, la ficha de al lado ya tiene su h1.
+  const inColumn = variant === "column";
+  const Title = inColumn ? "h2" : "h1";
 
   return (
     <div className="flex flex-col gap-8">
       <div className="flex items-center justify-between gap-3">
         {/* En la columna de escritorio, un punto menos: con 4xl no cabe al lado del botón. */}
-        <Title className={cn("min-w-0 font-medium", inAside ? "text-3xl" : "text-4xl")}>Seres queridos</Title>
+        <Title className={cn("min-w-0 font-medium", inColumn ? "text-3xl" : "text-4xl")}>Seres queridos</Title>
         {/* En el móvil, solo el «+»: el título y el botón con texto no caben en una línea. */}
         <Link
           href="/seres-queridos/new"
@@ -135,7 +129,7 @@ export function PeopleList({
       <MyGiftsCard />
 
       {!ready || rows === undefined || visible === undefined ? (
-        <div className={cn(GRID, inAside && "lg:grid-cols-1")} role="status" data-loading>
+        <div className={GRID[variant]} role="status" data-loading>
           <span className="sr-only">Cargando seres queridos…</span>
           {Array.from({ length: 5 }).map((_, i) => (
             <div
@@ -183,8 +177,7 @@ export function PeopleList({
           {visible.length > 0 ? (
             <ul
               className={cn(
-                GRID,
-                inAside && "lg:grid-cols-1",
+                GRID[variant],
                 "motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--dur-swap)",
               )}
             >

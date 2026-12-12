@@ -39,8 +39,9 @@ export type NextDate = {
  * tarjeta con `after:inset-0`, y el botón va por encima (`z-10`) para no anidar
  * un control dentro de otro.
  *
- * Desde xl la lista va en una columna y la ficha se abre a su lado: la fila
- * de la persona abierta lleva `isSelected` (anillo y `aria-current`).
+ * Desde xl la ficha se abre al lado de la lista: la fila de la persona
+ * abierta lleva `isSelected` (anillo y `aria-current`), y tocarla otra vez
+ * cierra la ficha (enlaza a la lista).
  *
  * Ver docs/design-system.md · «Seres queridos: una sola lista».
  */
@@ -59,7 +60,7 @@ export function PersonCard({
   next: NextDate | null;
   /** La próxima fecha entra en la ventana de ideas: sale el botón. */
   showIdeas?: boolean;
-  /** Su ficha es la que está abierta al lado (solo pasa desde xl). */
+  /** Su ficha es la que está abierta al lado (solo pasa desde xl): tocarla la cierra. */
   isSelected?: boolean;
 }) {
   const isShared = currentUserId != null && person.clerkUserId !== currentUserId;
@@ -89,7 +90,7 @@ export function PersonCard({
           {/* Si no caben en una línea, la relación baja antes de que el nombre se corte. */}
           <p className="flex flex-wrap items-baseline gap-x-2">
             <Link
-              href={`/seres-queridos/${person._id}`}
+              href={isSelected ? "/seres-queridos" : `/seres-queridos/${person._id}`}
               aria-current={isSelected ? "page" : undefined}
               className={STRETCHED}
             >

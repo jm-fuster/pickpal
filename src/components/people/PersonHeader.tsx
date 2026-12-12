@@ -32,6 +32,7 @@ export function PersonHeader({
   save,
   onShare,
   onDelete,
+  trailing,
 }: {
   initial: { name: string; relationship: string; avatarUrl?: string };
   isOwner: boolean;
@@ -41,6 +42,8 @@ export function PersonHeader({
   save: (fields: HeaderFields) => void;
   onShare: () => void;
   onDelete: () => void;
+  /** Al lado del «⋯», solo en lectura: la ✕ que cierra la ficha en escritorio. */
+  trailing?: React.ReactNode;
 }) {
   const id = useId();
   const [name, setName] = useState(initial.name);
@@ -186,10 +189,10 @@ export function PersonHeader({
         </button>
       </div>
 
+      <div className="flex shrink-0 items-center gap-1 self-start">
       <ActionMenu
         label={`Más acciones para la ficha de ${savedName}`}
         triggerRef={menuRef}
-        className="self-start"
         groups={[
           {
             actions: [
@@ -206,6 +209,8 @@ export function PersonHeader({
           },
         ]}
       />
+      {trailing}
+      </div>
     </header>
   );
 }
