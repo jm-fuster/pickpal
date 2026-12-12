@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useState, ViewTransition } from "react";
+import { startTransition, useMemo, useState, useSyncExternalStore, ViewTransition } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Notebook, Plus, Search } from "lucide-react";
@@ -29,13 +29,19 @@ const WINDOW_MONTHS = 4;
 // el panel de ideas ocupa el resto. Es también la rejilla del esqueleto.
 const GRID = "grid gap-3 lg:grid-cols-2 xl:grid-cols-1";
 
-// El panel de ideas solo se abre a partir de xl y tras pulsar «Ideas de
-// regalo»; por debajo, el botón enlaza a /gifts. Va en su propio chunk para que
-// la lista pinte antes, y se precarga en cuanto la página está lista en
-// pantallas xl para que abrirlo no espere a la red.
-const loadGiftsPanel = () => import("@/components/gifts/GiftsPanel");
-const GiftsPanel = dynamic(() => loadGiftsPanel().then((m) => m.GiftsPanel));
+// A partir de xl el panel de ideas está siempre abierto al lado de la lista,
+// con la persona de la fecha más cercana hasta que eliges otra; por debajo no
+// existe y el botón de la fila enlaza a /gifts. Solo se monta en xl (así el
+// móvil no carga su chunk ni sus consultas), y en su propio chunk para que la
+// lista pinte antes.
+const GiftsPanel = dynamic(() => import("@/components/gifts/GiftsPanel").then((m) => m.GiftsPanel));
 const XL_QUERY = "(min-width: 80rem)";
+const subscribeXl = (onChange: () => void) => {
+  const mq = window.matchMedia(XL_QUERY);
+  mq.addEventListener("change", onChange);
+  return () => mq.removeEventListener("change", onChange);
+};
+const isXlNow = () => window.matchMedia(XL_QUERY).matches;
 
 type Selected = { personId: Id<"people">; occasion: string };
 
@@ -64,10 +70,7 @@ export default function PeoplePage() {
 
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Selected | null>(null);
-
-  useEffect(() => {
-    if (window.matchMedia(XL_QUERY).matches) void loadGiftsPanel();
-  }, []);
+  const isXl = useSyncExternalStore(subscribeXl, isXlNow, () => false);
 
   // Hasta que no están las dos consultas no hay lista: pintarla solo con las
   // personas y reordenarla al llegar las fechas la haría saltar.
@@ -101,6 +104,15 @@ export default function PeoplePage() {
     () => (people ?? []).filter((p) => p.clerkUserId === userId),
     [people, userId],
   );
+
+  // La elegida, si sigue en la lista; si no, la primera, que es la de la fecha
+  // más cercana. El panel nunca se queda vacío mientras haya alguien.
+  const current: Selected | null =
+    selected && rows?.some((r) => r.person._id === selected.personId)
+      ? selected
+      : rows && rows.length > 0
+        ? { personId: rows[0].person._id, occasion: rows[0].next?.label ?? "" }
+        : null;
 
   const needle = fold(query.trim());
   const visible = rows && needle ? rows.filter((r) => fold(r.person.name).includes(needle)) : rows;
@@ -185,12 +197,10 @@ export default function PeoplePage() {
                       currentUserId={userId}
                       next={next}
                       showIdeas={showIdeas}
-                      onSelect={
-                        next
-                          ? () => startTransition(() => setSelected({ personId: person._id, occasion: next.label }))
-                          : undefined
+                      onSelect={() =>
+                        startTransition(() => setSelected({ personId: person._id, occasion: next?.label ?? "" }))
                       }
-                      isSelected={selected?.personId === person._id}
+                      isSelected={current?.personId === person._id}
                     />
                   </li>
                 ))}
@@ -205,20 +215,15 @@ export default function PeoplePage() {
       {/* Otra persona, otro panel: el viejo se apaga y el nuevo llega desde su
           lado (clases panel-* de globals.css). En una transición para que
           <ViewTransition> lo anime. */}
-      {selected && (
+      {isXl && current && (
         <ViewTransition
-          key={`${selected.personId}-${selected.occasion}`}
+          key={`${current.personId}-${current.occasion}`}
           enter="panel-enter"
           exit="panel-exit"
           default="none"
         >
           <div className="fixed top-8 right-8 bottom-8 left-[48.5rem] hidden flex-col xl:flex sidebar-collapsed:left-[37.75rem]">
-            <GiftsPanel
-              personId={selected.personId}
-              initialOccasion={selected.occasion}
-              embedded
-              onClose={() => startTransition(() => setSelected(null))}
-            />
+            <GiftsPanel personId={current.personId} initialOccasion={current.occasion || undefined} embedded />
           </div>
         </ViewTransition>
       )}

@@ -17,6 +17,11 @@ const initials = (name: string) =>
     .map((p) => p[0]?.toUpperCase() ?? "")
     .join("");
 
+// El nombre se estira sobre toda la tarjeta: así la fila entera es su enlace
+// (o, desde xl, su botón) sin anidar controles.
+const STRETCHED =
+  "max-w-full truncate text-base font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring";
+
 /** La fecha más cercana de la persona, ya calculada por la página. */
 export type NextDate = {
   dateId: Id<"importantDates">;
@@ -33,6 +38,11 @@ export type NextDate = {
  * ideas. Toda la fila abre la ficha: el enlace del nombre se estira sobre la
  * tarjeta con `after:inset-0`, y el botón va por encima (`z-10`) para no anidar
  * un control dentro de otro.
+ *
+ * Desde xl, con `onSelect`, la fila no navega: elige a la persona y el panel
+ * de ideas de al lado, que está siempre abierto, pasa a ser el suyo. El nombre
+ * es entonces un botón estirado igual que el enlace, y el botón de ideas
+ * desaparece porque el panel ya es eso.
  *
  * Ver docs/design-system.md · «Seres queridos: una sola lista».
  */
@@ -52,8 +62,9 @@ export function PersonCard({
   next: NextDate | null;
   /** La próxima fecha entra en la ventana de ideas: sale el botón. */
   showIdeas?: boolean;
-  /** A partir de xl, el botón abre el panel de al lado en vez de navegar. */
+  /** A partir de xl, tocar la fila elige a la persona en vez de navegar. */
   onSelect?: () => void;
+  /** Su panel es el que está abierto (solo se marca desde xl). */
   isSelected?: boolean;
 }) {
   const isShared = currentUserId != null && person.clerkUserId !== currentUserId;
@@ -70,7 +81,8 @@ export function PersonCard({
     <Card
       className={cn(
         "relative h-full py-0 shadow-sm transition-[background-color,box-shadow] hover:bg-muted/40",
-        isSelected ? "ring-2 ring-primary" : urgent && "ring-primary/60",
+        urgent && "ring-primary/60",
+        isSelected && "xl:ring-2 xl:ring-primary",
       )}
     >
       <CardContent className="flex flex-wrap items-center gap-3 p-4 sm:gap-4">
@@ -83,10 +95,20 @@ export function PersonCard({
           <p className="flex flex-wrap items-baseline gap-x-2">
             <Link
               href={`/seres-queridos/${person._id}`}
-              className="max-w-full truncate text-base font-medium outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
+              className={cn(STRETCHED, onSelect && "xl:hidden")}
             >
               {person.name}
             </Link>
+            {onSelect && (
+              <button
+                type="button"
+                onClick={onSelect}
+                aria-pressed={isSelected}
+                className={cn(STRETCHED, "hidden cursor-pointer text-left xl:inline")}
+              >
+                {person.name}
+              </button>
+            )}
             <span className="text-sm text-muted-foreground">{relationshipLabel(person.relationship)}</span>
             {isShared && (
               <Badge variant="outline" className="shrink-0">
@@ -103,30 +125,19 @@ export function PersonCard({
           )}
         </div>
 
-        {/* Móvil y tableta: navega a las ideas. Desde xl, con `onSelect`, abre el
-            panel de al lado. Sin aria-label: el nombre accesible es el texto que
-            se ve en cada ancho, como pide WCAG 2.5.3. */}
+        {/* Móvil y tableta: navega a las ideas. Desde xl, con `onSelect`, no
+            hace falta: el panel de al lado ya es el de esta persona al elegirla.
+            Sin aria-label: el nombre accesible es el texto que se ve en cada
+            ancho, como pide WCAG 2.5.3. */}
         {showIdeas && next && (
-          <>
-            <Link
-              href={`/seres-queridos/${person._id}/gifts?occasion=${encodeURIComponent(next.label)}`}
-              className={cn(buttonVariants({ size: "sm" }), "z-10 shrink-0", onSelect && "xl:hidden")}
-            >
-              <Gift className="size-4" aria-hidden />
-              <span className="sm:hidden">Regalar</span>
-              <span className="hidden sm:inline">Ideas de regalo</span>
-            </Link>
-            {onSelect && (
-              <button
-                type="button"
-                onClick={onSelect}
-                className={cn(buttonVariants({ size: "sm" }), "z-10 hidden shrink-0 hover:bg-primary/80 xl:inline-flex")}
-              >
-                <Gift className="size-4" aria-hidden />
-                Ideas de regalo
-              </button>
-            )}
-          </>
+          <Link
+            href={`/seres-queridos/${person._id}/gifts?occasion=${encodeURIComponent(next.label)}`}
+            className={cn(buttonVariants({ size: "sm" }), "z-10 shrink-0", onSelect && "xl:hidden")}
+          >
+            <Gift className="size-4" aria-hidden />
+            <span className="sm:hidden">Regalar</span>
+            <span className="hidden sm:inline">Ideas de regalo</span>
+          </Link>
         )}
       </CardContent>
     </Card>

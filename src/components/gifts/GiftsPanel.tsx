@@ -779,6 +779,13 @@ export function GiftsPanel({
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            {/* En el panel de Seres queridos la fila ya no navega: la ficha se abre desde aquí. */}
+            <Link
+              href={`/seres-queridos/${personId}`}
+              className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+            >
+              Abrir ficha
+            </Link>
             {(hasCached || ideas) && (
               <Button
                 size="sm"
