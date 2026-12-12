@@ -115,7 +115,7 @@ describe("giftAsks.dismiss", () => {
     ).rejects.toThrow("Año inválido");
     await expect(
       t.withIdentity(EVE).mutation(api.giftAsks.dismiss, { importantDateId: birthday, year }),
-    ).rejects.toThrow("Evento no encontrado");
+    ).rejects.toThrow("Ocasión no encontrada");
   });
 
   test("las filas se van con el evento, con la ficha y con la cuenta", async () => {

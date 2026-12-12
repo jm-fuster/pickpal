@@ -7,7 +7,7 @@ import { HISTORY, OCCASION, TILES } from "@/components/landing/sample";
 import { cn } from "@/lib/utils";
 
 // Capítulo 3, el día del cumpleaños: el ⋯ de la maceta, «Ya se lo he
-// regalado», y la idea pasa al historial. Réplica de NextOccasionCard (vía
+// regalado», y la idea pasa al historial. Réplica de OccasionPanel (vía
 // OccasionCard), del menú de ActionMenu y de GiftHistoryCard.
 // El fotograma final es el de la app: al darla, la idea guardada se borra
 // (handleGiven en seres-queridos/[personId]/page.tsx), así que su casilla se

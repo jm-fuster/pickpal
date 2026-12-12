@@ -152,7 +152,7 @@ describe("versión en texto", () => {
       ],
       null,
     );
-    expect(text).toContain("Tienes varios eventos próximos:");
+    expect(text).toContain("Tienes varias ocasiones próximas:");
     expect(text).toContain("Luis: Santo, 02/01 (hoy)");
     expect(text).toContain("Ana: Boda, 03/01 (mañana)");
     expect(text).toContain("/agenda");

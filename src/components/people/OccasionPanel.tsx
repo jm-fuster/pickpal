@@ -1,0 +1,437 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Gift, History, PencilLine, Plus, Trash2 } from "lucide-react";
+import { useMutation } from "convex/react";
+import { toast } from "sonner";
+import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ListItemLink } from "@/components/lista/ListItemLink";
+import { AddRowButton } from "@/components/layout/AddRowButton";
+import { Count } from "@/components/layout/Count";
+import { ActionMenu } from "@/components/people/ActionMenu";
+import { OwnIdeaForm } from "@/components/people/OwnIdeaForm";
+import { EditImportantDateInline, ImportantDateForm } from "@/components/people/OccasionForms";
+import {
+  IdeaStores,
+  ideaOriginKind,
+  ideaPrice,
+  ideaVisual,
+  isOwnIdea,
+  itemVisual,
+  OriginLabel,
+  useClaimMenu,
+  useIdeaMenu,
+  VisualBox,
+  type GiveTarget,
+  type ImportantDate,
+  type SavedIdea,
+  type SharedItem,
+} from "@/components/people/ideaParts";
+import { formatOccurrence } from "@/lib/dates";
+import { userErrorMessage } from "@/lib/errors";
+import { formatBudget, occasionWhen, URGENT_DAYS } from "@/lib/nextOccasion";
+import { lastGiftFor, type OccasionChip } from "@/lib/occasions";
+import { formatApproxPrice } from "@/lib/price";
+import { byOriginThenNewest, formatEventDate } from "@/lib/savedIdeaGroups";
+import type { StoreId } from "@/lib/stores";
+import { cn } from "@/lib/utils";
+
+type Chip = OccasionChip<ImportantDate>;
+type HistoryEntry = { giftName: string; occasionLabel: string; year?: number; _creationTime: number };
+
+/**
+ * La pestaña «Regalos» va por ocasiones, una cada vez (12-dic-2026,
+ * docs/design-system.md · «Ficha: una ocasión cada vez»). Arriba, un chip por
+ * ocasión y «+ Ocasión», que abre el formulario: las ocasiones se crean y se
+ * editan aquí, donde se usan, y no en «Sobre {nombre}». Debajo, la elegida:
+ * cuándo es, lo que le regalaste la última vez, «Buscar ideas» y todo lo que
+ * tienes pensado para ella, venga de donde venga (lo que marcaste de su lista,
+ * tus ideas y las sugerencias guardadas, en ese orden). Editar y quitar la
+ * ocasión, en su «⋯».
+ *
+ * Sin ninguna ocasión en la ficha no hay chips: «Ideas para {nombre}», con
+ * «Añadir una ocasión» como acción principal (sin evento la IA no sugiere,
+ * decidido el 14-oct-2026) y lo que tengas apuntado sin ocasión.
+ */
+export function OccasionPanel({
+  personId,
+  personName,
+  personAvatarUrl,
+  dates,
+  chips,
+  selected,
+  onSelect,
+  creating,
+  onCreatingChange,
+  savedIdeas,
+  myItems,
+  giftHistory,
+  favoriteStores,
+  favoriteBrands,
+  onGive,
+  onRemoveOccasion,
+}: {
+  personId: Id<"people">;
+  personName: string;
+  personAvatarUrl?: string;
+  dates: ImportantDate[];
+  chips: Chip[];
+  selected: Chip | null;
+  onSelect: (key: Chip["key"]) => void;
+  creating: boolean;
+  onCreatingChange: (open: boolean) => void;
+  savedIdeas: SavedIdea[];
+  /** Lo que has marcado de sus listas y aún no has regalado. */
+  myItems: SharedItem[];
+  giftHistory: HistoryEntry[];
+  favoriteStores: StoreId[];
+  favoriteBrands: string[];
+  onGive: (target: GiveTarget) => void;
+  onRemoveOccasion: (date: ImportantDate) => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const knownDate = (id?: Id<"importantDates"> | null) => id != null && dates.some((d) => d._id === id);
+
+  // Sin ninguna ocasión que enseñar (ni por delante ni pasada con algo
+  // apuntado), no hay chips: «Ideas para {nombre}» con «Añadir una ocasión» y
+  // lo que tengas sin ocasión.
+  const noOccasions = chips.every((c) => c.kind === "none");
+  const inSelected = (occasionId?: Id<"importantDates"> | null) =>
+    noOccasions || selected?.kind === "none" ? !knownDate(occasionId) : occasionId === selected?.key;
+
+  const items = myItems.filter((i) => inSelected(i.occasionId));
+  const ideas = savedIdeas.filter((s) => inSelected(s.importantDateId)).sort(byOriginThenNewest);
+  const count = items.length + ideas.length;
+
+  const event = selected && selected.kind !== "none" ? selected.event : null;
+  const upcoming = selected?.kind === "event" ? selected : null;
+  const urgent = upcoming !== null && upcoming.days <= URGENT_DAYS;
+  const canAdd = noOccasions || selected?.kind !== "past";
+  const budget = event ? formatBudget(event.budgetMin, event.budgetMax) : null;
+  const lastGift = event ? lastGiftFor(event.label, giftHistory) : null;
+
+  const title = noOccasions ? `Ideas para ${personName}` : event ? event.label : "Sin ocasión";
+  const select = (key: Chip["key"]) => {
+    setAdding(false);
+    setEditing(false);
+    onSelect(key);
+  };
+
+  return (
+    <div className="@container space-y-4">
+      {!noOccasions && (
+        <div role="group" aria-label="Ocasiones" className="flex flex-wrap gap-2">
+          {chips.map((chip) => {
+            const on = chip.key === selected?.key;
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => select(chip.key)}
+                className={cn(
+                  "relative inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1",
+                  on
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-input bg-card hover:bg-muted",
+                )}
+              >
+                <span className="font-medium">{chip.kind === "none" ? "Sin ocasión" : chip.event.label}</span>
+                {chip.kind !== "none" && (
+                  <span className={on ? "text-primary-foreground/80" : "text-muted-foreground"}>
+                    {chip.kind === "past" ? "Ya pasó" : formatEventDate(chip.event)}
+                  </span>
+                )}
+                {chip.count > 0 && (
+                  <Count inverted={on} className="ml-0">
+                    {chip.count}
+                  </Count>
+                )}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            aria-expanded={creating}
+            onClick={() => onCreatingChange(!creating)}
+            className={cn(
+              "relative inline-flex h-9 items-center gap-1 rounded-full border px-3.5 text-sm font-medium transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1",
+              creating ? "border-primary bg-primary text-primary-foreground" : "border-dashed border-input hover:bg-muted",
+            )}
+          >
+            <Plus className="size-4" aria-hidden />
+            Ocasión
+          </button>
+        </div>
+      )}
+
+      {creating && (
+        <ImportantDateForm
+          personId={personId}
+          open
+          onOpenChange={onCreatingChange}
+          onCreated={(id) => select(id)}
+        />
+      )}
+
+      <section
+        aria-labelledby="ocasion-titulo"
+        className={cn(
+          "space-y-5 rounded-2xl border p-5 shadow-sm sm:p-6",
+          urgent ? "border-primary/60 bg-primary/5" : "border-border/60 bg-card",
+        )}
+      >
+        {editing && event ? (
+          <EditImportantDateInline date={event} onClose={() => setEditing(false)} />
+        ) : (
+          <div className="space-y-4">
+            <div className="min-w-0 space-y-1">
+              <div className="flex items-start justify-between gap-2">
+                <h2
+                  id="ocasion-titulo"
+                  className={cn("min-w-0 leading-tight font-semibold", urgent ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl")}
+                >
+                  {title}
+                </h2>
+                {event && (
+                  <ActionMenu
+                    label={`Más acciones para ${event.label}`}
+                    className="-mr-2 shrink-0"
+                    groups={[
+                      {
+                        actions: [
+                          { label: "Editar ocasión", icon: PencilLine, onSelect: () => setEditing(true) },
+                          { label: "Quitar ocasión", icon: Trash2, destructive: true, onSelect: () => onRemoveOccasion(event) },
+                        ],
+                      },
+                    ]}
+                  />
+                )}
+              </div>
+              {upcoming && (
+                <p className="text-sm text-muted-foreground sm:text-base">
+                  {/* «Mañana, 10 de septiembre · 40 – 80 €»: el cuándo y el día son una frase; el punto solo separa el dinero. */}
+                  <span className={cn(urgent && "font-medium text-foreground")}>{occasionWhen(upcoming.days)}</span>
+                  {", "}
+                  {formatOccurrence(upcoming.event.month, upcoming.event.day, upcoming.days)}
+                  {budget && ` · ${budget}`}
+                </p>
+              )}
+              {selected?.kind === "past" && (
+                <p className="text-sm text-muted-foreground">
+                  Ya pasó, {formatEventDate(selected.event)}
+                  {budget && ` · ${budget}`}
+                </p>
+              )}
+              {lastGift && (
+                <p className="flex items-center gap-1.5 pt-0.5 text-sm text-muted-foreground">
+                  <History className="size-3.5 shrink-0" aria-hidden />
+                  <span className="min-w-0">
+                    {event!.label}
+                    {lastGift.year ? ` ${lastGift.year}` : ""}: {lastGift.giftName}
+                  </span>
+                </p>
+              )}
+            </div>
+            {upcoming && (
+              <Link
+                href={`/seres-queridos/${personId}/gifts?from=person&occasion=${encodeURIComponent(upcoming.event.label)}`}
+                className={cn(buttonVariants(), "w-full sm:w-auto")}
+              >
+                <Gift className="size-4" aria-hidden />
+                Buscar ideas
+              </Link>
+            )}
+            {noOccasions && !creating && (
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => onCreatingChange(true)}>
+                  <Plus className="size-4" aria-hidden />
+                  Añadir una ocasión
+                </Button>
+                {!adding && (
+                  <Button variant="outline" onClick={() => setAdding(true)}>
+                    <Plus className="size-4" aria-hidden />
+                    Apuntar una idea
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {adding && (
+          <OwnIdeaForm
+            personId={personId}
+            dates={dates}
+            defaultDateId={selected?.kind === "event" ? selected.event._id : undefined}
+            onDone={() => setAdding(false)}
+          />
+        )}
+
+        {/* Sin nada pensado, solo la fila para apuntar: un título encima de un
+            botón no dice nada que el botón no diga. */}
+        {count === 0 && canAdd && !noOccasions && !adding && (
+          <AddRowButton onClick={() => setAdding(true)}>Apuntar una idea</AddRowButton>
+        )}
+
+        {count > 0 && (
+          <div className="space-y-3">
+            {/* Con «Sin ocasión» o sin ocasiones, el título ya lo dice. */}
+            {event && <p className="text-sm font-medium">Lo que tienes pensado</p>}
+            {/* Rejilla también en el móvil: con una sola ocasión a la vista sobra
+                sitio en vertical, y un carrusel bajo los chips eran dos cosas
+                que se deslizaban de lado. */}
+            <ul className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4">
+              {items.map((item) => (
+                <li key={item._id}>
+                  <ItemTile item={item} personName={personName} personAvatarUrl={personAvatarUrl} dates={dates} onGive={onGive} />
+                </li>
+              ))}
+              {ideas.map((idea) => (
+                <li key={idea._id}>
+                  <IdeaTile
+                    idea={idea}
+                    dates={dates}
+                    favoriteStores={favoriteStores}
+                    favoriteBrands={favoriteBrands}
+                    onGive={onGive}
+                  />
+                </li>
+              ))}
+              {canAdd && !adding && !noOccasions && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setAdding(true)}
+                    className="flex h-full min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input/50 p-4 text-center text-muted-foreground transition-colors hover:border-input hover:bg-muted/40 hover:text-foreground @2xl:min-h-48"
+                  >
+                    <Plus className="size-5" aria-hidden />
+                    <span className="text-sm font-medium text-foreground">Apuntar una idea</span>
+                  </button>
+                </li>
+              )}
+            </ul>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const TILE = "flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card";
+
+function TileHead({ origin, menu }: { origin: React.ReactNode; menu: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between gap-2">
+      {origin}
+      {menu}
+    </div>
+  );
+}
+
+function ItemTile({
+  item,
+  personName,
+  personAvatarUrl,
+  dates,
+  onGive,
+}: {
+  item: SharedItem;
+  personName: string;
+  personAvatarUrl?: string;
+  dates: ImportantDate[];
+  onGive: (target: GiveTarget) => void;
+}) {
+  const acknowledgeEdit = useMutation(api.lists.acknowledgeEdit);
+  const groups = useClaimMenu(
+    { title: item.title, claimId: item.claimId!, occasionId: item.occasionId, occasionLabel: item.occasionLabel },
+    dates,
+    onGive,
+  );
+  return (
+    <article className={TILE} aria-label={item.title}>
+      {/* Su cara sobre la foto: lo que pidió se distingue sin leer. La etiqueta
+          lo dice en texto, así que el avatar es decorativo. */}
+      <div className="relative">
+        <VisualBox visual={itemVisual(item)} className="h-24 w-full @2xl:h-28" />
+        <Avatar aria-hidden className="absolute bottom-2 left-2 size-7 ring-2 ring-card">
+          {personAvatarUrl ? <AvatarImage src={personAvatarUrl} alt="" /> : null}
+          <AvatarFallback className="text-[10px] font-medium">{personName.slice(0, 2).toUpperCase()}</AvatarFallback>
+        </Avatar>
+      </div>
+      <div className="flex flex-1 flex-col gap-1 p-3 pt-2">
+        <TileHead origin={<OriginLabel origin="list" />} menu={<ActionMenu label={`Más acciones para ${item.title}`} groups={groups} />} />
+        <h3 className="line-clamp-2 font-sans text-base leading-snug font-medium">{item.title}</h3>
+        {item.priceCents !== null && (
+          <p className="text-sm text-muted-foreground">{formatApproxPrice(item.priceCents)}</p>
+        )}
+        {item.url && <ListItemLink url={item.url} className="touch-target" />}
+        {/* Sin «Lo regalas tú»: aquí todo lo regalas tú. */}
+        {item.editedSinceMark && item.claimId && (
+          // En táctil, más aire: la zona de 44 del enlace de arriba no pisa la del «Entendido».
+          <div className="mt-auto pt-2 pointer-coarse:pt-5">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-brand-secondary">
+              {personName} lo ha cambiado.
+              {/* El mismo «Entendido» que en la fila de su lista: un botón, no un enlace. */}
+              <Button
+                size="xs"
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    await acknowledgeEdit({ claimId: item.claimId! });
+                  } catch (err) {
+                    toast.error(userErrorMessage(err, "No se pudo guardar"));
+                  }
+                }}
+              >
+                Entendido
+              </Button>
+            </p>
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function IdeaTile({
+  idea,
+  dates,
+  favoriteStores,
+  favoriteBrands,
+  onGive,
+}: {
+  idea: SavedIdea;
+  dates: ImportantDate[];
+  favoriteStores: StoreId[];
+  favoriteBrands: string[];
+  onGive: (target: GiveTarget) => void;
+}) {
+  const groups = useIdeaMenu(idea, dates, onGive);
+  const price = ideaPrice(idea);
+  return (
+    <article className={TILE} aria-label={idea.title}>
+      <VisualBox visual={ideaVisual(idea)} className="h-24 w-full @2xl:h-28" />
+      <div className="flex flex-1 flex-col gap-1 p-3 pt-2">
+        <TileHead origin={<OriginLabel origin={ideaOriginKind(idea)} />} menu={<ActionMenu label={`Más acciones para ${idea.title}`} groups={groups} />} />
+        <h3 className="line-clamp-2 font-sans text-base leading-snug font-medium">{idea.title}</h3>
+        {price && <p className="text-sm text-muted-foreground">{price}</p>}
+        {isOwnIdea(idea) ? (
+          <>
+            {idea.url && <ListItemLink url={idea.url} className="touch-target" />}
+            {idea.description && <p className="line-clamp-2 text-xs text-muted-foreground">{idea.description}</p>}
+          </>
+        ) : (
+          <div className="mt-auto pt-2">
+            <IdeaStores idea={idea} favoriteStores={favoriteStores} favoriteBrands={favoriteBrands} />
+          </div>
+        )}
+      </div>
+    </article>
+  );
+}

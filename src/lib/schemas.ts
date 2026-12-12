@@ -54,7 +54,7 @@ export const importantDateSchema = z
   })
   .refine(
     (v) => v.recurring !== false || v.year !== undefined,
-    { message: "Indica el año del evento", path: ["year"] },
+    { message: "Indica el año de la ocasión", path: ["year"] },
   )
   .refine(
     (v) => {

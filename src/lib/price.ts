@@ -6,7 +6,6 @@
  * se ordena ni se filtra por él.
  */
 
-import { computeDaysUntil } from "./dates";
 
 /** Espejo de `validateListItemPrice` en convex/validators.ts: hasta 10.000 €. */
 export const MAX_PRICE_CENTS = 1_000_000;
@@ -138,36 +137,20 @@ export function formatApproxPrice(cents: number): string {
 
 type Budget = { budgetMin?: number; budgetMax?: number };
 
-type DatedBudget = Budget & {
-  label: string;
-  month: number;
-  day: number;
-  year?: number;
-  recurring?: boolean;
-};
-
 const hasBudget = (b: Budget) => b.budgetMin !== undefined || b.budgetMax !== undefined;
 
 /**
  * Con qué presupuesto compara la ficha la lista de quien te la compartió: el
- * de la próxima fecha que tenga presupuesto («para Cumpleaños»). `null` si
- * ninguna lo tiene. Se calcula en el
- * navegador: el presupuesto es de quien regala y nunca viaja a la dueña.
+ * de la ocasión que tienes abierta («para Cumpleaños»), desde el 12-dic-2026;
+ * antes era el de la próxima fecha con presupuesto. `null` si no tiene. Se
+ * calcula en el navegador: el presupuesto es de quien regala y nunca viaja a
+ * la dueña.
  */
-export function budgetTarget(
-  dates: ReadonlyArray<DatedBudget>,
-  from: Date = new Date(),
+export function occasionBudget(
+  occasion: (Budget & { label: string }) | null,
 ): { label: string; budget: Budget } | null {
-  let best: { label: string; budget: Budget; days: number } | null = null;
-  for (const d of dates) {
-    if (!hasBudget(d)) continue;
-    const days = computeDaysUntil(d, from);
-    if (days === null) continue;
-    if (!best || days < best.days) {
-      best = { label: d.label, budget: { budgetMin: d.budgetMin, budgetMax: d.budgetMax }, days };
-    }
-  }
-  return best ? { label: best.label, budget: best.budget } : null;
+  if (!occasion || !hasBudget(occasion)) return null;
+  return { label: occasion.label, budget: { budgetMin: occasion.budgetMin, budgetMax: occasion.budgetMax } };
 }
 
 /**

@@ -69,7 +69,7 @@ describe("answer", () => {
     await t.run((ctx) => ctx.db.insert("personShares", { personId, clerkUserId: BOB.subject, role: "invitee" }));
     await expect(
       t.withIdentity(BOB).mutation(api.birthOffers.answer, { importantDateId: birth, answer: "dismissed" }),
-    ).rejects.toThrow(/Evento no encontrado/);
+    ).rejects.toThrow(/Ocasión no encontrada/);
   });
 
   test("no vale en un evento que no es un nacimiento", async () => {
@@ -126,6 +126,6 @@ describe("createProfile", () => {
     await t.run((ctx) => ctx.db.insert("personShares", { personId, clerkUserId: BOB.subject, role: "invitee" }));
     await expect(
       t.withIdentity(BOB).mutation(api.birthOffers.createProfile, { importantDateId: birth, ...leo }),
-    ).rejects.toThrow(/Evento no encontrado/);
+    ).rejects.toThrow(/Ocasión no encontrada/);
   });
 });

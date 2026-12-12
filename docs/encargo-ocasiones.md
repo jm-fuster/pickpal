@@ -74,6 +74,9 @@ y pasar a Navidad la que encaja mejor allí.
 7. **Solo aparecen las ocasiones que tienen ideas.** Los eventos sin ideas
    siguen donde están, en la sección «Eventos». La ficha no lista los mismos
    eventos dos veces.
+   **Superada el 12-dic-2026:** la sección «Eventos» ya no existe y cada
+   ocasión es un chip en «Regalos», también las vacías que están por llegar
+   (docs/design-system.md · «Ficha: una ocasión cada vez»).
 8. **Orden de los grupos:**
    - Primero los eventos que aún van a llegar, del más cercano al más lejano,
      según `computeDaysUntil` de `src/lib/dates.ts`. Si dos caen el mismo día,
@@ -130,6 +133,11 @@ y pasar a Navidad la que encaja mejor allí.
     «Eventos».** Es como ya habla la portada: «sus eventos, cada ocasión con su
     presupuesto». El evento es la fecha y la ocasión es lo que esa fecha
     significa a la hora de regalar.
+    **Superada el 12-dic-2026: una sola palabra, «ocasión»**, en toda la
+    interfaz y en los correos. Dos palabras para lo mismo obligaban a saber
+    que la ocasión se creaba en otra pestaña con otro nombre. En el
+    formulario, «Nombre», «Se repite» y «Solo una vez». En el código y en el
+    esquema sigue siendo `importantDates`.
 
 ### Textos de interfaz
 

@@ -146,7 +146,7 @@ function tileVisual(spec: TileSpec) {
 
 /**
  * Lo que tienes pensado, en pequeño. Desvío asumido del `TILE` de
- * NextOccasionCard: más bajo, sin insignia ni tiendas, para que quepan tres
+ * OccasionPanel: más bajo, sin insignia ni tiendas, para que quepan tres
  * en una fila del móvil. El título llega a tres líneas: en el móvil y a 1024
  * la tesela mide unos 70–80 px por dentro y en dos se cortaban todos.
  */
@@ -178,7 +178,7 @@ export function CompactTile({
 }
 
 /**
- * NextOccasionCard en su estado urgente. El tinte va en una capa aparte
+ * OccasionPanel en su estado urgente. El tinte va en una capa aparte
  * encima de la neutra para poder fundirlo (`urgentBeat`); sin compás, la capa
  * urgente es el fotograma final. `countBeat` anima la línea entera de «Lo
  * que tienes pensado». Nunca un h2: dentro de una réplica no hay títulos.

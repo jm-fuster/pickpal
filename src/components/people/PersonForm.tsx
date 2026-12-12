@@ -109,7 +109,7 @@ function AddEventForm({
 
       {/* Etiqueta */}
       <div className="space-y-2">
-        <Label htmlFor="ae-label" className="text-xs">Etiqueta</Label>
+        <Label htmlFor="ae-label" className="text-xs">Nombre</Label>
         <Input
           id="ae-label"
           placeholder="Cumpleaños, Aniversario…"
@@ -219,15 +219,15 @@ function AddEventForm({
         ) : null}
       </div>
 
-      {/* Recurrencia */}
+      {/* Se repite */}
       <div className="space-y-2 max-w-[14rem]">
-        <Label className="text-xs">Recurrencia</Label>
+        <Label className="text-xs">Se repite</Label>
         <Select
           value={watchedRecurring === false ? "false" : "true"}
           onValueChange={(v) => { if (v) setValue("recurring", v === "true"); }}
         >
-          <SelectTrigger aria-label="Recurrencia" className="w-full">
-            <span>{watchedRecurring === false ? "Fecha única" : "Todos los años"}</span>
+          <SelectTrigger aria-label="Se repite" className="w-full">
+            <span>{watchedRecurring === false ? "Solo una vez" : "Todos los años"}</span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="true">
@@ -240,7 +240,7 @@ function AddEventForm({
             </SelectItem>
             <SelectItem value="false">
               <span className="flex flex-col items-start gap-1 whitespace-normal py-1">
-                <span className="font-medium leading-tight">Fecha única</span>
+                <span className="font-medium leading-tight">Solo una vez</span>
                 <span className="text-xs text-muted-foreground leading-tight">
                   Solo en esta fecha concreta (boda, viaje…)
                 </span>
@@ -250,7 +250,7 @@ function AddEventForm({
         </Select>
         {watchedRecurring === false && !watchedYear ? (
           <p className="text-xs text-muted-foreground">
-            Indica el año (obligatorio para fechas únicas).
+            Indica el año (obligatorio si es solo una vez).
           </p>
         ) : null}
       </div>
@@ -266,7 +266,7 @@ function AddEventForm({
       />
 
       <div className="flex gap-2">
-        <Button type="button" onClick={handleSubmit(onAdd)}>Añadir evento</Button>
+        <Button type="button" onClick={handleSubmit(onAdd)}>Añadir ocasión</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancelar
         </Button>
@@ -294,7 +294,7 @@ function EventsSection({
     <Card className="border-border/60 shadow-sm">
       <CardContent className="space-y-4 p-5">
         <h2 className="text-base font-semibold">
-          Eventos
+          Ocasiones
         </h2>
 
         {/* List of added events */}
@@ -342,7 +342,7 @@ function EventsSection({
                 size="icon-sm"
                 variant="ghost"
                 onClick={() => remove(idx)}
-                aria-label="Quitar evento"
+                aria-label="Quitar ocasión"
                 className="shrink-0"
               >
                 <Trash2 className="size-3.5" />
@@ -364,7 +364,7 @@ function EventsSection({
             className="flex w-full items-center gap-2 rounded-lg border border-dashed border-input p-3 text-sm text-foreground transition-colors hover:bg-muted/40"
           >
             <Plus className="size-4" aria-hidden />
-            Añadir evento
+            Añadir una ocasión
           </button>
         )}
       </CardContent>

@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 // La lista de Marta por sus dos lados, en una sola lista (8-dic-2026): las
 // favoritas primero y, debajo del título, solo el precio. ListOwnerMock copia
 // OwnerListView (con AboutNote y QuickAddItem en reposo); ListReaderMock,
-// PersonListSection dentro de MoreIdeasCard. Las piezas copian las clases de
+// PersonListSection dentro de TheirListsCard. Las piezas copian las clases de
 // ItemRow y FavoriteToggle (src/components/lista/ListParts.tsx), sin fotos ni
 // enlaces. Si cambian los originales, se cambia aquí (lista de sincronía en
 // docs/design-system.md).

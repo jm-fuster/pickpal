@@ -436,7 +436,7 @@ export default function SettingsPage() {
         <div className="space-y-1">
           <Label className="text-destructive">Eliminar cuenta</Label>
           <p className="text-xs text-muted-foreground">
-            Borra tu cuenta y tus datos en PickPal: seres queridos, eventos,
+            Borra tu cuenta y tus datos en PickPal: seres queridos, ocasiones,
             historial de regalos y ajustes. Cada ficha que compartiste pasa a
             la primera persona que invitaste, y lo que añadiste a fichas de
             otros se queda en ellas. Esta acción no se puede deshacer.

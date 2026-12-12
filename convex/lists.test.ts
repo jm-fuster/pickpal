@@ -2177,6 +2177,38 @@ describe("lo regalo yo · para…", () => {
     }
   });
 
+  test("marcar desde una ocasión de la ficha la deja ya apuntada en ella", async () => {
+    const t = convexTest(schema, modules);
+    const { alex, vela, fichaDeAlex, cumple, claimId } = await conFecha(t);
+    await alex.mutation(api.lists.unclaim, { claimId });
+
+    const nueva = await alex.mutation(api.lists.claim, { itemId: vela, importantDateId: cumple });
+
+    const [lista] = await alex.query(api.lists.forPerson, { personId: fichaDeAlex });
+    expect(lista.items.find((i) => i._id === vela)).toMatchObject({ state: "mine", claimId: nueva, occasionLabel: "Cumpleaños" });
+  });
+
+  test("marcar con una fecha de otra ficha no marca nada ni gasta cupo", async () => {
+    const t = convexTest(schema, modules);
+    const { alex, vela, claimId } = await conFecha(t);
+    await alex.mutation(api.lists.unclaim, { claimId });
+    const otraFicha = await alex.mutation(api.people.create, { name: "Papá", relationship: "family", interests: [] });
+    const deOtraFicha = await alex.mutation(api.importantDates.create, {
+      personId: otraFicha,
+      label: "Santo",
+      month: 6,
+      day: 29,
+      recurring: true,
+    });
+    const cupoAntes = await t.run(async (ctx) => (await ctx.db.query("rateLimitBuckets").collect()).filter((b) => b.bucket === "claim_list_item").reduce((n, b) => n + b.count, 0));
+
+    await expect(
+      alex.mutation(api.lists.claim, { itemId: vela, importantDateId: deOtraFicha }),
+    ).rejects.toMatchObject({ data: "Esa fecha no es de su ficha." });
+    expect(await t.run(async (ctx) => (await ctx.db.query("listClaims").collect()).length)).toBe(0);
+    expect(await t.run(async (ctx) => (await ctx.db.query("rateLimitBuckets").collect()).filter((b) => b.bucket === "claim_list_item").reduce((n, b) => n + b.count, 0))).toBe(cupoAntes);
+  });
+
   test("solo en tus marcas y antes de darlo por regalado", async () => {
     const t = convexTest(schema, modules);
     const { alex, cumple, claimId } = await conFecha(t);

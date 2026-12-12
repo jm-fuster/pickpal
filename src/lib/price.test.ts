@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { budgetTarget, fitsBudget, formatApproxPrice, formatPrice, spendSummary, parsePriceInput, priceInputValue, splitTrailingPrice } from "./price";
+import { fitsBudget, occasionBudget, formatApproxPrice, formatPrice, spendSummary, parsePriceInput, priceInputValue, splitTrailingPrice } from "./price";
 
 describe("splitTrailingPrice", () => {
   it("separa el importe con moneda del final", () => {
@@ -96,25 +96,21 @@ describe("formatApproxPrice / priceInputValue", () => {
   });
 });
 
-describe("budgetTarget", () => {
-  const from = new Date(2026, 9, 12); // 12-oct-2026
-  const date = (label: string, month: number, day: number, extra: object = {}) => ({ label, month, day, ...extra });
-
-  it("elige la próxima fecha con presupuesto", () => {
-    const dates = [
-      date("Navidad", 12, 25, { budgetMax: 5000 }),
-      date("Cumpleaños", 11, 3, { budgetMin: 2000, budgetMax: 4000 }),
-      date("Santo", 10, 20),
-    ];
-    expect(budgetTarget(dates, from)).toEqual({
+describe("occasionBudget", () => {
+  it("usa el presupuesto de la ocasión abierta", () => {
+    expect(occasionBudget({ label: "Cumpleaños", budgetMin: 2000, budgetMax: 4000 })).toEqual({
       label: "Cumpleaños",
       budget: { budgetMin: 2000, budgetMax: 4000 },
     });
+    expect(occasionBudget({ label: "Navidad", budgetMax: 5000 })).toEqual({
+      label: "Navidad",
+      budget: { budgetMin: undefined, budgetMax: 5000 },
+    });
   });
 
-  it("salta las fechas únicas ya pasadas y sin ninguna devuelve null", () => {
-    const dates = [date("Boda", 5, 1, { recurring: false, year: 2026, budgetMax: 9000 })];
-    expect(budgetTarget(dates, from)).toBeNull();
+  it("sin presupuesto o sin ocasión, null", () => {
+    expect(occasionBudget({ label: "Santo" })).toBeNull();
+    expect(occasionBudget(null)).toBeNull();
   });
 });
 

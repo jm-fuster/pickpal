@@ -61,7 +61,7 @@ vida. Compartir amplía casi todos los permisos, pero no estos dos: ver
 **La ficha del bebé, también solo del dueño (21-nov-2026).** `birthOffers.pending`
 solo recorre las fichas propias (índice `by_user`), y `birthOffers.answer` y
 `birthOffers.createProfile` pasan por `assertIsOwner` con la ficha del
-nacimiento, con el mismo «Evento no encontrado.» si no existe que si es de otro
+nacimiento, con el mismo «Ocasión no encontrada.» si no existe que si es de otro
 o solo la tienes compartida. Motivo: la respuesta se guarda en el propio evento
 (`importantDates.birthOffer`), que es de todos los que ven la ficha, y el
 «Ahora no» de un invitado se la quitaría al dueño. `birthOffer` solo lo escriben
@@ -658,7 +658,11 @@ a uno solo:
   empiece más adelante. Las que ya le había compartido y no ha dejado siguen
   como están (se dejan una a una), y `unblock` destapa todas las ocultas de
   ese dueño.
-- **«Lo regalo yo · para…» es un dato de quien marca.** `setClaimOccasion`
+- **«Lo regalo yo · para…» es un dato de quien marca.** Se fija al marcar
+  (`claim` con `importantDateId` opcional, desde la ocasión que se mira en la
+  ficha, 12-dic-2026) o después con `setClaimOccasion`. Los dos comprueban la
+  fecha con el mismo `assertClaimDate`, y `claim` lo hace antes de gastar
+  cupo. `setClaimOccasion`
   exige que la marca sea suya (`assertOwnClaim`) y siga sin dar por regalada,
   y que la fecha sea de la ficha a la que asoció esa lista y que todavía ve
   (`validPersonId` sobre su permiso visible): tener acceso a otra ficha no

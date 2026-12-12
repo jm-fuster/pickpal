@@ -28,11 +28,14 @@ export function ImportantDateForm({
   personId,
   open,
   onOpenChange,
+  onCreated,
 }: {
   personId: Id<"people">;
-  /** Para abrirlo desde fuera: «Añadir una fecha» en la cabecera de la ficha. */
+  /** Para abrirlo desde fuera: el chip «+ Ocasión» de la ficha. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** La ficha elige la ocasión recién creada. */
+  onCreated?: (id: Id<"importantDates">) => void;
 }) {
   const create = useMutation(api.importantDates.create);
   const [showFormState, setShowFormState] = useState(false);
@@ -75,17 +78,18 @@ export function ImportantDateForm({
   const onSubmit = async (values: ImportantDateFormValues) => {
     try {
       const { budgetMinEuros, budgetMaxEuros, ...rest } = values;
-      await create({
+      const id = await create({
         personId,
         ...rest,
         budgetMin: budgetMinEuros !== undefined ? Math.round(budgetMinEuros * 100) : undefined,
         budgetMax: budgetMaxEuros !== undefined ? Math.round(budgetMaxEuros * 100) : undefined,
       });
-      toast.success("Evento añadido");
+      toast.success("Ocasión añadida");
       reset(defaultValues);
       setShowForm(false);
+      onCreated?.(id);
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo añadir el evento"));
+      toast.error(userErrorMessage(err, "No se pudo añadir la ocasión"));
     }
   };
 
@@ -96,7 +100,7 @@ export function ImportantDateForm({
 
   if (!showForm) {
     return (
-      <AddRowButton onClick={() => setShowForm(true)}>Añadir evento</AddRowButton>
+      <AddRowButton onClick={() => setShowForm(true)}>Añadir una ocasión</AddRowButton>
     );
   }
 
@@ -120,13 +124,11 @@ export function ImportantDateForm({
         onSubmit={handleSubmit(onSubmit)}
         className="space-y-3 rounded-xl border border-dashed border-border/70 bg-background/40 p-4 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
       >
-        <p className="text-sm font-medium">
-          Añadir evento
-</p>
+        <p className="text-sm font-medium">Nueva ocasión</p>
 
-        {/* Etiqueta — full width on both breakpoints */}
+        {/* Nombre — full width on both breakpoints */}
         <div className="space-y-2">
-          <Label htmlFor="date-label">Etiqueta</Label>
+          <Label htmlFor="date-label">Nombre</Label>
           <Input
             id="date-label"
             placeholder="Cumpleaños, Aniversario…"
@@ -235,24 +237,24 @@ export function ImportantDateForm({
           ) : null}
         </div>
 
-        {/* Recurrencia */}
+        {/* Se repite */}
         <div className="space-y-2 max-w-[14rem]">
-          <Label>Recurrencia</Label>
+          <Label>Se repite</Label>
           <Select
             value={watchedRecurring === false ? "false" : "true"}
             onValueChange={(v) => { if (v) setValue("recurring", v === "true"); }}
           >
             <SelectTrigger className="w-full">
-              <span>{watchedRecurring === false ? "Fecha única" : "Todos los años"}</span>
+              <span>{watchedRecurring === false ? "Solo una vez" : "Todos los años"}</span>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="true">Todos los años</SelectItem>
-              <SelectItem value="false">Fecha única</SelectItem>
+              <SelectItem value="false">Solo una vez</SelectItem>
             </SelectContent>
           </Select>
           {watchedRecurring === false && !watchedYear ? (
             <p className="text-xs text-muted-foreground">
-              Indica el año en el campo Año (obligatorio para fechas únicas).
+              Indica el año en el campo Año (obligatorio si es solo una vez).
             </p>
           ) : null}
         </div>
@@ -283,7 +285,7 @@ export function ImportantDateForm({
 
         <div className="flex gap-2">
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Guardando…" : "Añadir evento"}
+            {isSubmitting ? "Guardando…" : "Añadir ocasión"}
           </Button>
           <Button type="button" variant="ghost" onClick={handleCancel}>
             Cancelar
@@ -354,10 +356,10 @@ export function EditImportantDateInline({
         budgetMin: budgetMinEuros !== undefined ? Math.round(budgetMinEuros * 100) : null,
         budgetMax: budgetMaxEuros !== undefined ? Math.round(budgetMaxEuros * 100) : null,
       });
-      toast.success("Evento actualizado");
+      toast.success("Ocasión guardada");
       onClose();
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo actualizar el evento"));
+      toast.error(userErrorMessage(err, "No se pudo guardar la ocasión"));
     }
   };
 
@@ -380,9 +382,9 @@ export function EditImportantDateInline({
         onSubmit={handleSubmit(onSubmit)}
         className="space-y-3 rounded-lg border border-primary/40 bg-background/80 p-3 text-sm motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
       >
-      {/* Etiqueta */}
+      {/* Nombre */}
       <div className="space-y-2">
-        <Label htmlFor="edit-label">Etiqueta</Label>
+        <Label htmlFor="edit-label">Nombre</Label>
         <Input
           id="edit-label"
           aria-invalid={errors.label ? true : undefined}
@@ -458,15 +460,15 @@ export function EditImportantDateInline({
         )}
       </div>
 
-      {/* Recurrencia */}
+      {/* Se repite */}
       <div className="space-y-2 max-w-[14rem]">
-        <Label>Recurrencia</Label>
+        <Label>Se repite</Label>
         <Select
           value={watchedRecurring === false ? "false" : "true"}
           onValueChange={(v) => { if (v) setValue("recurring", v === "true"); }}
         >
-          <SelectTrigger aria-label="Recurrencia" className="w-full">
-            <span>{watchedRecurring === false ? "Fecha única" : "Todos los años"}</span>
+          <SelectTrigger aria-label="Se repite" className="w-full">
+            <span>{watchedRecurring === false ? "Solo una vez" : "Todos los años"}</span>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="true">
@@ -479,7 +481,7 @@ export function EditImportantDateInline({
             </SelectItem>
             <SelectItem value="false">
               <span className="flex flex-col items-start gap-1 whitespace-normal py-1">
-                <span className="font-medium leading-tight">Fecha única</span>
+                <span className="font-medium leading-tight">Solo una vez</span>
                 <span className="text-xs text-muted-foreground leading-tight">
                   Solo en esta fecha concreta (boda, viaje…)
                 </span>
@@ -489,7 +491,7 @@ export function EditImportantDateInline({
         </Select>
         {watchedRecurring === false && !watchedYear && (
           <p className="text-xs text-muted-foreground">
-            Indica el año (obligatorio para fechas únicas).
+            Indica el año (obligatorio si es solo una vez).
           </p>
         )}
       </div>

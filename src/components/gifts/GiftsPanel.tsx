@@ -573,7 +573,7 @@ export function GiftsPanel({
                   aria-invalid={occasionInvalid || undefined}
                   className="w-full sm:w-56"
                 >
-                  <SelectValue placeholder="Elige un evento" />
+                  <SelectValue placeholder="Elige una ocasión" />
                 </SelectTrigger>
                 <SelectContent>
                   {events && events.length > 0 ? (
@@ -585,7 +585,7 @@ export function GiftsPanel({
                     ))
                   ) : (
                     <SelectItem value="__none__" disabled>
-                      Sin eventos guardados
+                      Sin ocasiones guardadas
                     </SelectItem>
                   )}
                 </SelectContent>
@@ -741,14 +741,14 @@ export function GiftsPanel({
       ) : events && events.length === 0 ? (
         <EmptyState
           icon={Gift}
-          title="Sin eventos todavía"
+          title="Sin ocasiones todavía"
           description="Las ideas se piensan para una ocasión. Apunta su cumpleaños, un aniversario o cualquier otra fecha."
           cta={
             <Link
               href={`/seres-queridos/${personId}`}
               className={cn(buttonVariants({ variant: "outline" }))}
             >
-              Añadir evento a {person.name}
+              Añadir una ocasión a {person.name}
             </Link>
           }
         />

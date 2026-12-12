@@ -1701,7 +1701,7 @@ Server component y estática (`○ /` en `next build`): no lee cabeceras, cookie
 - Los iconos lucide de dentro son UI copiada de la app, no ilustración.
 
 **Sincronización de réplicas.** Un cambio en cualquiera de estos archivos tiene que actualizar su réplica de la landing:
-- `NextOccasionCard.tsx` e `ideaParts.tsx` → `OccasionCard` y `CompactTile` (`mocks/parts.tsx`), `OccasionMock`, `GivenMock`
+- `OccasionPanel.tsx` (antes `NextOccasionCard.tsx`) e `ideaParts.tsx` → `OccasionCard` y `CompactTile` (`mocks/parts.tsx`), `OccasionMock`, `GivenMock`
 - `PersonHeader.tsx` → cabeceras de `OccasionMock` y `ProfileMock`
 - `AvatarPicker.tsx` (estilo o versión de DiceBear) y `ui/avatar.tsx` → `public/landing/marta.svg` y `PersonAvatar`
 - `AboutPersonCard.tsx` → `ProfileMock`
@@ -1710,7 +1710,7 @@ Server component y estática (`○ /` en `next build`): no lee cabeceras, cookie
 - `GiftsPanel.tsx` (tipos de regalo) y `GiftRecommendationCard.tsx` → `IdeasSwitcher`, `IdeaExampleCard` (que pinta también la idea de `NextYearMock`)
 - `src/app/api/recommendations/route.ts` (lo que el prompt pide en `description` y cómo pasa el historial) → `NEXT_YEAR_IDEA` en `sample.ts`
 - `OwnerListView.tsx`, `AboutNote.tsx`, `QuickAddItem.tsx` (en reposo) y `ListParts.tsx` → `ListOwnerMock`
-- `PersonListSection.tsx` (`SharedListSection`), `ListParts.tsx` y `MoreIdeasCard.tsx` → `ListReaderMock`
+- `PersonListSection.tsx` (`SharedListSection`), `ListParts.tsx` y `TheirListsCard.tsx` (antes `MoreIdeasCard.tsx`) → `ListReaderMock`
 - `giftCatalog.ts`, `giftImages.ts`, `listItemImage.ts`, `stores.ts` → `sample.ts` y todas las que pintan ideas o cosas de una lista (`CompactTile`, `ListMock`)
 - `src/lib/nextOccasion.ts` (`occasionWhen`, `formatBudget`, `URGENT_DAYS`) y `src/lib/price.ts` (`formatApproxPrice`, `fitsBudget`) → `sample.ts` (`OCCASION.budget`, precios de teselas y de la lista, `LIST.fitCount`)
 - `src/lib/missingSentence.ts` y la ficha (`seres-queridos/[personId]/page.tsx`, la píldora «Guardado») → `ProfileMock`
@@ -1917,7 +1917,7 @@ Cuando pasa un nacimiento apuntado en la ficha de alguien («Nacimiento de Leo»
 
 - **Qué es un nacimiento** (`convex/birth.ts`, la misma regla en el servidor y en el cliente): un evento de **fecha única con año** cuya etiqueta dice «nacimiento», «bebé», «parto» o «llegada de», sin tildes ni mayúsculas. «Baby shower» no cuenta: su fecha es antes del parto. Si la etiqueta no lo dice, no pasa nada: la ficha se crea a mano como siempre.
 - **A · Aviso en la agenda** (`BirthOffersCard`, bajo «Te han compartido»): su propio `h2`, «Ya ha nacido», y una tarjeta con el mismo tinte terracota y el mismo círculo que la de lista recibida, porque también es un aviso y no una fecha más. El icono es `Baby`. «¿Le haces una ficha a Leo?» (o «al bebé» si la etiqueta no da el nombre), debajo «Nacimiento de Leo · en la ficha de Julián · 2 de septiembre» en `text-xs`, y «Con su propia ficha te acordarás de su cumpleaños, y las ideas serán para Leo, no para Julián». Botones `sm`: «Hacerle su ficha» (primario) y «Ahora no» (`ghost`). Sale desde el día siguiente al nacimiento y durante 60 días (`BIRTH_AGENDA_DAYS`).
-- **B · En la ficha** (`BirthProfileOffer`, dentro de `PersonEventsCard`): bajo la fila del nacimiento, una caja con el mismo tinte, «Leo ya ha nacido. ¿Le haces su propia ficha?» y los mismos dos botones. Es el sitio fijo: no caduca.
+- **B · En la ficha** (`BirthProfileOffer`, en `OccasionForms.tsx`): desde el 12-dic-2026, arriba del todo de la pestaña «Regalos», porque «Eventos» ya no existe (antes iba bajo la fila del nacimiento en esa tarjeta). Una caja con el mismo tinte, «Leo ya ha nacido. ¿Le haces su propia ficha?» y los mismos dos botones. Es el sitio fijo: no caduca.
 - **«Ahora no» no es lo mismo en los dos sitios.** En la agenda (`birthOffer: "hidden"`) lo quita de la agenda, y la oferta sigue en la ficha. En la ficha (`"dismissed"`) no vuelve a salir en ningún sitio. Crear la ficha la cierra en los dos (`"created"`).
 - **Solo la ve el dueño de la ficha del nacimiento.** La respuesta se guarda en el evento, y si la vieran también quienes tienen la ficha compartida, el «Ahora no» de uno se la quitaría a los demás.
 - **C · La hoja de crear** (`BirthProfileSheet`, hoja inferior como la de un elemento de «Mi lista», que en escritorio queda centrada a `max-w-lg`): título «La ficha de Leo» en `text-xl`; «Nombre» con el nombre sacado de la etiqueta («Nacimiento de Leo» o «Llegada de Leo»; «Parto de Ana» o «Bebé de Marta» nombran a la madre, así que no se usan); «Relación» con la de su madre o su padre; y «¿Cuándo nació?» con la fecha del evento, que suele ser la prevista y por eso se puede cambiar, como botón de fecha (44 en táctil) que abre el selector de rueda. Debajo, en `text-xs`: «Es la fecha que apuntaste para el nacimiento; cámbiala si nació otro día. Su cumpleaños queda apuntado para cada año». «Crear su ficha» y «Cancelar» en `default`, como manda la regla de las acciones de formulario. Crea la ficha con «Cumpleaños» anual con año, y avisa con un toast que lleva «Verla».
@@ -2163,6 +2163,8 @@ Patrón para "volver a la sección anterior", visible en la parte superior de p�
 
 ### Ficha de un ser querido: tres niveles (rediseño del 14-oct-2026)
 
+> **Desde el 12-dic-2026, los niveles 1 y 2 y la tarjeta «Eventos» los sustituye «Ficha: una ocasión cada vez»**, justo después de esta sección. Lo de aquí sobre las teselas, el origen de cada idea, el tinte urgente, el historial y la cabecera sigue valiendo.
+
 Se probó en el Playground del Figma (sección `Playground · Person profile · Simpler`, con «Ahora» al lado para comparar) porque la ficha estaba cargada y sin foco: ocho rótulos con icono, cuatro textos de ayuda, todo en modo formulario y lo que sirve para regalar debajo de las tallas. La ficha pasa a tener **tres niveles** y una columna de consulta:
 
 1. **La próxima ocasión, a todo el ancho** (`NextOccasionCard`). Título en serif, «Hoy / Mañana / En 12 días / Faltan 9 meses · 10 de septiembre · 40 – 80 €» y «Buscar ideas» (sustituye al botón de la cabecera; lleva la ocasión en la URL). Debajo, **«Lo que tienes pensado» con su `Count`** en tarjetas con imagen: lo que marcaste de su lista **para esa fecha** (sube solo cuando eliges la ocasión en el «⋯» de la marca), las sugerencias guardadas en esa ocasión y las ideas que apuntaste tú, **en ese orden**. Encima del título, el origen (`OriginLabel`, ver «De dónde viene cada idea» más abajo); sin pastillas. La imagen es la foto de la dueña o la de Pexels; sin foto, el icono de la categoría, el libro de «Mi lista» o una libreta sobre terracota para las tuyas. Una tarjeta punteada «Apuntar una idea» (sin texto de ayuda debajo) abre `OwnIdeaForm` en el sitio. **Sin nada pensado, ni título ni rejilla: solo la fila punteada** a todo el ancho; un título encima de un botón no añadía nada (12-dic-2026). Sin fecha por delante, el título de la card («Ideas para {nombre}») ya lo dice y «Lo que tienes pensado» no sale. Con sitio (container query `@2xl`), rejilla de 3 o 4; en el móvil, carrusel horizontal y «Apuntar una idea» como fila punteada debajo (`AddRowButton`). El «Entendido» del aviso de cambio en la tarjeta es un `Button outline xs`, como en la fila de su lista.
@@ -2178,10 +2180,10 @@ Se probó en el Playground del Figma (sección `Playground · Person profile · 
    - La tesela compacta de la landing (`CompactTile`) copia lo mismo en `text-2xs`.
 3. **El historial, plegado** (`GiftHistoryCard`): una línea con «Ver los 2»; sin entradas, abierto con la fila para añadir.
 
-**Columna de consulta** (desde `md`, `18rem`; desde `xl`, `22rem`): «Eventos» (`PersonEventsCard`), «Gustos» (`TastesCard`) y «Tallas y cuidado» (`CareCard`), los dos en `AboutPersonCard.tsx`. En el móvil son la pestaña «Sobre {nombre}»; la otra es «Regalos». Las pestañas son de la página (no hay `Tabs` en `components/ui`): una fila con `role="tablist"` que desaparece desde `md`, donde se ven las dos columnas a la vez.
+**Columna de consulta** (desde `md`, `18rem`; desde `xl`, `22rem`): «Gustos» (`TastesCard`) y «Tallas y cuidado» (`CareCard`), los dos en `AboutPersonCard.tsx`. En el móvil son la pestaña «Sobre {nombre}»; la otra es «Regalos». Las pestañas son de la página (no hay `Tabs` en `components/ui`): una fila con `role="tablist"` que desaparece desde `md`, donde se ven las dos columnas a la vez.
 
 **Reglas que cambian con este rediseño:**
-- **Un vacío no se anuncia si la fila de añadir ya está debajo** (12-dic-2026): «Eventos» sin eventos enseña solo «Añadir evento», sin «Aún no hay eventos».
+- **Un vacío no se anuncia si la fila de añadir ya está debajo** (12-dic-2026): una ocasión sin nada pensado enseña solo «Apuntar una idea», sin «Aún no hay ideas».
 - **Rótulos sin icono y sin textos de ayuda.** Solo queda «{nombre} no ve lo que marcas» bajo «La lista de {nombre}», porque sin eso la marca parecería un fallo, y el aviso de la IA pegado a las notas (`AiNotesNotice`), que es información legal.
 - **«⋯» en vez de lápiz y aspa** en eventos, historial, ideas y marcas (`ActionMenu`): sirve igual en táctil y quita dos iconos por fila. Lo destructivo, al final y en rojo.
 - **«Anual» desaparece**: es lo normal. Solo se marca «Única».
@@ -2189,6 +2191,19 @@ Se probó en el Playground del Figma (sección `Playground · Person profile · 
 - **Los datos de la persona se leen como texto**: filas etiqueta–valor sin bordes ni botones por campo; los vacíos no ocupan fila. Cómo se editan, en «Una forma por acción», justo debajo. (Hasta el 14-oct-2026 cada dato vacío era su propio botón «Añadir talla de zapato» y los chips llevaban un «Editar» cada uno: tres formas distintas de editar en la misma card.)
 - **«Su cumpleaños: …» en la lista** solo sale si la ficha aún no tiene esa fecha.
 - **Cabecera** (`PersonHeader`): avatar 64 px en móvil y 96 desde `sm`, el nombre como `h1` en serif y la relación como texto debajo, y un «⋯» con «Compartir la ficha», «Editar nombre y foto» y «Eliminar a {nombre}» (solo quien la creó). Ya no hay campo sin borde en el nombre ni `Select` sin borde en la relación: se edita como los demás bloques.
+
+### Ficha: una ocasión cada vez (12-dic-2026)
+
+La pestaña «Regalos» mezclaba dos criterios: arriba, la próxima ocasión con lo que tenías pensado; debajo, «Otras ideas» agrupadas por ocasión, y las ocasiones se creaban y editaban en «Eventos», en la otra pestaña. Para pensar un regalo de Navidad había que leer en tres sitios. Probado en maquetas HTML (v2 y v3) y aprobado por Jorge.
+
+**Orden en el móvil:** cabecera, pestañas justo debajo («Regalos» · «Sobre {nombre}») y, en «Regalos», la oferta de la ficha del bebé si toca, los chips de ocasión, la ocasión elegida, su lista y el historial. «Sobre {nombre}» queda en «Gustos» y «Tallas y cuidado». Desde `md`, chips y regalos a la izquierda y «Sobre» a la derecha, como antes.
+
+- **Chips** (`OccasionPanel`, `role="group"` «Ocasiones», `aria-pressed`): todas las ocasiones por delante, aunque estén vacías, por cercanía; luego las únicas ya pasadas que aún tienen algo, con «Ya pasó»; luego «Sin ocasión» si tiene algo. Cada chip lleva su fecha corta y un `Count` si tiene algo. `h-9 rounded-full`, el elegido en `bg-primary`; en táctil la zona crece a 44 px sin pisar la fila de abajo (`pointer-coarse:after:-inset-y-1` con `gap-2`). Bajan de línea, sin carrusel. El último es **«+ Ocasión»**, punteado, que abre el formulario debajo de los chips: **las ocasiones se crean donde se usan**. Al crear una, queda elegida. Lógica en `src/lib/occasions.ts` (`occasionChips`, `selectedChip`, con tests); si la elegida desaparece, vuelve a la más cercana.
+- **La ocasión elegida**: título, y en su «⋯» «Editar ocasión» (el formulario en el sitio) y «Quitar ocasión» (con aviso si tiene ideas, que pasan a «Sin ocasión»). Debajo, «En 12 días, 24 de junio · 30 – 60 €», y **lo último que le regalaste en esa ocasión** con el icono `History` («Navidad 2025: pañuelo de seda», `lastGiftFor`: busca en el historial por nombre, sin mayúsculas, y gana el año más reciente). Después, «Buscar ideas» si está por llegar.
+- **Lo que tienes pensado**, todo junto: lo que marcaste de su lista para esa ocasión, tus ideas y las sugerencias guardadas, en ese orden. **Rejilla de 2 columnas también en el móvil** (3 desde `@2xl`, 4 desde `@4xl`): con una sola ocasión a la vista sobra sitio en vertical, y un carrusel bajo los chips eran dos cosas que se deslizaban de lado. Sin `Count` en el rótulo: ya lo lleva el chip. El tinte urgente (7 días o menos) se queda.
+- **Su lista, debajo** (`TheirListsCard`): ya sin «Otras ideas», porque cada idea vive en su chip. Lo que has marcado no se repite en la lista: está arriba, en su ocasión. **Marcar «Lo regalo yo» con una ocasión por delante abierta la apunta para ella** («Apuntado para Navidad»; `lists.claim` acepta `importantDateId`, comprobado como en `setClaimOccasion`, ver docs/security.md §11). **«En tu presupuesto» usa el presupuesto de la ocasión abierta** (`occasionBudget`), no el de la próxima con presupuesto.
+- **Sin ninguna ocasión que enseñar**: sin chips, «Ideas para {nombre}» con **«Añadir una ocasión»** (primario) y «Apuntar una idea» (`outline`), y lo que tengas sin ocasión. Sin «Buscar ideas»: sin ocasión la IA no sugiere.
+- **Una sola palabra: «ocasión».** Fuera «evento» y «Añadir una fecha» de toda la interfaz y de los correos («Tienes una ocasión próxima», «Ver próximas ocasiones»). En el formulario, «Nombre» (antes «Etiqueta»), «Se repite» (antes «Recurrencia») y «Solo una vez» (antes «Fecha única»). Las páginas legales no se tocaron. «Cumpleaños y fechas» en Ajustes se queda.
 
 ### Una forma por acción (coherencia de la ficha, 14-oct-2026)
 

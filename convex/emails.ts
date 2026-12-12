@@ -144,7 +144,7 @@ function buildSubject(events: EventToNotify[]): string {
           : `en ${e.daysUntil} días`;
     return `PickPal · ${e.label} de ${e.personName} ${when}`;
   }
-  return `PickPal · ${events.length} eventos próximos`;
+  return `PickPal · ${events.length} ocasiones próximas`;
 }
 
 export function ctaHtml(href: string, label: string, withGiftIcon: boolean): string {
@@ -171,7 +171,7 @@ function buildCta(events: EventToNotify[]): string {
   const label =
     events.length === 1
       ? `Ideas para ${escapeHtml(events[0].personName)}`
-      : "Ver próximos eventos";
+      : "Ver próximas ocasiones";
   return ctaHtml(href, label, true);
 }
 
@@ -341,7 +341,7 @@ export function buildReminderText(
   unsubscribe: string | null,
   listUpdates: ListUpdateLine[] = [],
 ): string {
-  const lines = [events.length === 1 ? "Tienes un evento próximo:" : "Tienes varios eventos próximos:", ""];
+  const lines = [events.length === 1 ? "Tienes una ocasión próxima:" : "Tienes varias ocasiones próximas:", ""];
   for (const e of events) {
     const dd = String(e.day).padStart(2, "0");
     const mm = String(e.month).padStart(2, "0");
@@ -357,7 +357,7 @@ export function buildReminderText(
   }
   lines.push(
     "",
-    events.length === 1 ? `Ideas para ${events[0].personName}: ${ctaHref(events)}` : `Ver próximos eventos: ${ctaHref(events)}`,
+    events.length === 1 ? `Ideas para ${events[0].personName}: ${ctaHref(events)}` : `Ver próximas ocasiones: ${ctaHref(events)}`,
     ...(listUpdates.length > 0 ? ["", "Y en las listas que te comparten:", ...listUpdatesTextLines(listUpdates)] : []),
     "",
     "--",
@@ -375,10 +375,10 @@ function buildHtml(
   const cards = events.map(formatEventCard).join("");
   const intro =
     events.length === 1
-      ? "Tienes un evento próximo:"
-      : "Tienes varios eventos próximos:";
+      ? "Tienes una ocasión próxima:"
+      : "Tienes varias ocasiones próximas:";
   return emailShell({
-    subtitle: "Recordatorio de evento",
+    subtitle: "Recordatorio de ocasión",
     body: `<p style="margin:0 0 16px;font-size:15px;color:#a8c0a0;">${intro}</p>
               ${cards}
               ${buildCta(events)}${

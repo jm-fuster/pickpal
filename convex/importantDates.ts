@@ -49,7 +49,7 @@ async function assertLabelUnique(
     )
   ) {
     throw new ConvexError(
-      "Ya existe un evento con esa etiqueta para esta persona.",
+      "Ya existe una ocasión con ese nombre para esta persona.",
     );
   }
 }

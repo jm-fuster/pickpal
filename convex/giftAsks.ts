@@ -93,8 +93,8 @@ export const dismiss = mutation({
   handler: async (ctx, { importantDateId, year }) => {
     const clerkUserId = await requireUser(ctx);
     const date = await ctx.db.get(importantDateId);
-    if (!date) throw new ConvexError("Evento no encontrado.");
-    await assertPersonAccess(ctx, date.personId, clerkUserId, "Evento no encontrado.");
+    if (!date) throw new ConvexError("Ocasión no encontrada.");
+    await assertPersonAccess(ctx, date.personId, clerkUserId, "Ocasión no encontrada.");
     const thisYear = new Date().getUTCFullYear();
     if (!Number.isInteger(year) || year < thisYear - 1 || year > thisYear) {
       throw new ConvexError("Año inválido.");

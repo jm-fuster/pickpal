@@ -1768,9 +1768,42 @@ export const unblock = mutation({
  * lista, si es una lista a cargo. En su lista propia el dueño sigue sin poder
  * marcar.
  */
+/**
+ * La fecha de una marca tiene que ser de la ficha a la que quien marca asoció
+ * esa lista y que todavía ve (la suya, si la lleva él). Tener acceso a otra
+ * ficha no basta, y el error es el mismo si la fecha no existe que si es de
+ * otra ficha. Lo comparten `claim` (marcar ya para una ocasión) y
+ * `setClaimOccasion`.
+ */
+async function assertClaimDate(
+  ctx: MutationCtx,
+  list: { ownerClerkUserId: string; managedListId?: Id<"managedLists"> },
+  clerkUserId: string,
+  importantDateId: Id<"importantDates">,
+) {
+  let personId: Id<"people"> | null = null;
+  if (list.ownerClerkUserId === clerkUserId) {
+    const managed = list.managedListId ? await ctx.db.get(list.managedListId) : null;
+    if (managed && managed.managerClerkUserId === clerkUserId) {
+      personId = await validManagedPersonId(ctx, managed);
+    }
+  } else {
+    const share = await visibleShare(ctx, list.ownerClerkUserId, list.managedListId, clerkUserId);
+    personId = share ? await validPersonId(ctx, share) : null;
+  }
+  const date = await ctx.db.get(importantDateId);
+  if (!personId || !date || date.personId !== personId) {
+    throw new ConvexError("Esa fecha no es de su ficha.");
+  }
+}
+
 export const claim = mutation({
-  args: { itemId: v.id("listItems") },
-  handler: async (ctx, { itemId }) => {
+  args: {
+    itemId: v.id("listItems"),
+    /** La ocasión que estás mirando en la ficha: la marca nace ya con ella. */
+    importantDateId: v.optional(v.id("importantDates")),
+  },
+  handler: async (ctx, { itemId, importantDateId }) => {
     const clerkUserId = await requireUser(ctx);
     const item = await ctx.db.get(itemId);
     if (!item) throw new ConvexError("Elemento no encontrado.");
@@ -1783,6 +1816,10 @@ export const claim = mutation({
       !(await visibleShare(ctx, item.ownerClerkUserId, item.managedListId, clerkUserId))
     ) {
       throw new ConvexError("Elemento no encontrado.");
+    }
+
+    if (importantDateId !== undefined) {
+      await assertClaimDate(ctx, item, clerkUserId, importantDateId);
     }
 
     const existing = await claimOf(ctx, itemId);
@@ -1800,6 +1837,7 @@ export const claim = mutation({
       itemId,
       status: "marked",
       ackAt: Date.now(),
+      ...(importantDateId !== undefined ? { importantDateId } : {}),
     });
   },
 });
@@ -1849,20 +1887,7 @@ export const setClaimOccasion = mutation({
       }
       return;
     }
-    let personId: Id<"people"> | null = null;
-    if (claim.ownerClerkUserId === clerkUserId) {
-      const managed = claim.managedListId ? await ctx.db.get(claim.managedListId) : null;
-      if (managed && managed.managerClerkUserId === clerkUserId) {
-        personId = await validManagedPersonId(ctx, managed);
-      }
-    } else {
-      const share = await visibleShare(ctx, claim.ownerClerkUserId, claim.managedListId, clerkUserId);
-      personId = share ? await validPersonId(ctx, share) : null;
-    }
-    const date = await ctx.db.get(importantDateId);
-    if (!personId || !date || date.personId !== personId) {
-      throw new ConvexError("Esa fecha no es de su ficha.");
-    }
+    await assertClaimDate(ctx, claim, clerkUserId, importantDateId);
     await ctx.db.patch(claimId, { importantDateId });
   },
 });

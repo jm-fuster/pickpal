@@ -179,7 +179,7 @@ describe("el correo del día", () => {
     await t.action(internal.emails.runDailyEmailNotifications, {});
 
     expect(calls).toEqual([
-      { to: BOB.email, subject: "PickPal · 2 eventos próximos" },
+      { to: BOB.email, subject: "PickPal · 2 ocasiones próximas" },
     ]);
     const deBob = await t.run((ctx) =>
       ctx.db

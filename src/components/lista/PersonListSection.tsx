@@ -36,7 +36,7 @@ import {
 } from "@/components/people/ideaParts";
 import { formatDayMonth, freeEventLabel } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
-import { budgetTarget, fitsBudget, formatPrice } from "@/lib/price";
+import { fitsBudget, formatPrice, occasionBudget } from "@/lib/price";
 import { MAX_NEW_BADGES } from "@/lib/listSeen";
 import {
   generateCompareUrl,
@@ -60,8 +60,9 @@ import { useNewSince } from "@/components/lista/useNewSince";
  * con su baldosa y un solo círculo de regalo. El enlace, «Otras tiendas», la
  * nota y lo que haces con lo marcado viven en la hoja que se abre al tocar
  * una cosa. Lo que ya regala otra persona se pliega al final. Lo que has
- * marcado para la próxima fecha sube a «Lo que tienes pensado»
- * (`hiddenItemIds`). «Mover a otra ficha» y «Dejar esta lista» viven en el
+ * marcado sube a su ocasión, arriba (`hiddenItemIds`); marcar algo
+ * mientras miras una ocasión lo apunta para ella, y el filtro de presupuesto
+ * usa el de esa ocasión (12-dic-2026). «Mover a otra ficha» y «Dejar esta lista» viven en el
  * «⋯» de la sección.
  *
  * Lleva `id="lista"` porque el email de recordatorio enlaza aquí.
@@ -72,6 +73,7 @@ export function SharedListSection({
   personId,
   people,
   dates,
+  occasion,
   favoriteStores,
   hiddenItemIds,
   onGive,
@@ -81,9 +83,12 @@ export function SharedListSection({
   personId: Id<"people">;
   people: Array<{ _id: Id<"people">; name: string }>;
   dates: ImportantDate[];
+  /** La ocasión que tienes abierta arriba, si está por llegar: lo que marques
+   *  se apunta para ella y el filtro usa su presupuesto. */
+  occasion: ImportantDate | null;
   /** Las tiendas de quien lee, para «Otras tiendas». */
   favoriteStores: StoreId[];
-  /** Lo que ya enseña «Lo que tienes pensado»: no se repite aquí. */
+  /** Lo que ya enseña su ocasión, arriba: no se repite aquí. */
   hiddenItemIds: ReadonlySet<string>;
   onGive: (target: GiveTarget) => void;
 }) {
@@ -137,7 +142,7 @@ export function SharedListSection({
   };
 
   // Su cumpleaños, si lo ha puesto, solo cuando la ficha aún no tiene esa
-  // fecha: si ya la tiene, está en «Eventos» y repetirlo es ruido.
+  // fecha: si ya la tiene, es uno de sus chips y repetirlo es ruido.
   const birthday = list.birthday;
   const birthdayInFicha =
     birthday !== null && dates.some((d) => d.month === birthday.month && d.day === birthday.day);
@@ -162,9 +167,9 @@ export function SharedListSection({
   const badgeNew = fresh.size > 0 && fresh.size <= MAX_NEW_BADGES;
 
   // El filtro de presupuesto sustituye a la frase que contaba cuántas cosas
-  // caben en lo que pensabas gastar. Se calcula aquí; tu presupuesto no sale
-  // de tu navegador ni llega a la dueña.
-  const target = budgetTarget(dates);
+  // caben en lo que pensabas gastar para la ocasión que tienes abierta. Se
+  // calcula aquí; tu presupuesto no sale de tu navegador ni llega a la dueña.
+  const target = occasionBudget(occasion);
   const fits = (i: SharedItem) => target !== null && i.priceCents !== null && fitsBudget(i.priceCents, target.budget);
   const shown = list.items.filter((i) => !hiddenItemIds.has(i._id));
   const fitting = shown.filter(fits).length;
@@ -188,7 +193,12 @@ export function SharedListSection({
   const removedItem = removedSheet ? list.removed.find((r) => r.claimId === removedSheet.claimId) : undefined;
   const closeRemoved = () => setRemovedSheet((s) => (s ? { ...s, open: false } : s));
 
-  const doClaim = (item: SharedItem) => run(() => claim({ itemId: item._id }), "No se pudo marcar");
+  const doClaim = (item: SharedItem) =>
+    run(async () => {
+      await claim({ itemId: item._id, ...(occasion ? { importantDateId: occasion._id } : {}) });
+      // Sale de la lista y aparece arriba: el aviso dice adónde ha ido.
+      toast.success(occasion ? `Apuntado para ${occasion.label}` : "Apuntado");
+    }, "No se pudo marcar");
 
   const others = people.filter((p) => p._id !== personId);
   const listMenu: MenuGroup[] = [
@@ -305,7 +315,7 @@ export function SharedListSection({
         <p className="text-sm text-muted-foreground">Todavía no ha apuntado nada.</p>
       ) : ordered.length + removed.length === 0 ? (
         shown.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Lo que has marcado está arriba, en lo que tienes pensado.</p>
+          <p className="text-sm text-muted-foreground">Lo que has marcado está arriba, en sus ocasiones.</p>
         ) : null
       ) : (
         <ul aria-label={`Lo que ha apuntado ${name}`}>

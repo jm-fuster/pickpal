@@ -25,17 +25,18 @@ import { LoadingFallback } from "@/components/layout/LoadingFallback";
 import { ShareDialog } from "@/components/people/ShareDialog";
 import { AddToHistoryDialog, type HistoryValues } from "@/components/people/AddToHistoryDialog";
 import { PersonHeader } from "@/components/people/PersonHeader";
-import { NextOccasionCard } from "@/components/people/NextOccasionCard";
-import { MoreIdeasCard } from "@/components/people/MoreIdeasCard";
+import { OccasionPanel } from "@/components/people/OccasionPanel";
+import { TheirListsCard } from "@/components/people/TheirListsCard";
 import { CareCard, TastesCard, type AboutFields, type BlockEditing } from "@/components/people/AboutPersonCard";
-import { PersonEventsCard, loadImportantDateForm } from "@/components/people/PersonEventsCard";
+import { BirthProfileOffer, loadImportantDateForm } from "@/components/people/OccasionForms";
 import { GiftHistoryCard, loadGiftHistoryForm } from "@/components/people/GiftHistoryCard";
 import type { GiveTarget, SharedList } from "@/components/people/ideaParts";
 import { cn } from "@/lib/utils";
 import { closestOccasionLabel } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
-import { nextOccasion } from "@/lib/nextOccasion";
+import { occasionChips, selectedChip, type OccasionKey } from "@/lib/occasions";
 import { ALL_STORES, sanitizeFavoriteStores, type StoreId } from "@/lib/stores";
+import { showsInProfile } from "../../../../../convex/birth";
 
 // ─── Inner component — person is guaranteed loaded ────────────────────────────
 
@@ -50,12 +51,12 @@ type Tab = "regalos" | "sobre";
 type Block = "cabecera" | "gustos" | "cuidado";
 
 /**
- * La ficha de un ser querido (rediseño del 14-oct-2026, docs/design-system.md
- * · «Ficha de un ser querido»). Tres niveles: la próxima ocasión con lo que
- * tienes pensado, a todo el ancho; debajo lo que aún no has decidido (su lista
- * y el resto de ideas) y el historial plegado; al lado, en una columna de
- * consulta, sus fechas y lo que sabes de ella. En el móvil esa columna es la
- * pestaña «Sobre {nombre}».
+ * La ficha de un ser querido (docs/design-system.md · «Ficha de un ser
+ * querido» y «Ficha: una ocasión cada vez», 12-dic-2026). «Regalos» va por
+ * ocasiones: un chip por ocasión, la elegida con todo lo que tienes pensado
+ * para ella, debajo su lista y el historial. Al lado, en una columna de
+ * consulta, lo que sabes de ella; en el móvil, la pestaña «Sobre {nombre}»,
+ * justo bajo la cabecera.
  */
 function PersonDetailContent({
   person,
@@ -104,7 +105,8 @@ function PersonDetailContent({
   const [removingDate, setRemovingDate] = useState<{ date: Dates[number]; ideas: number } | null>(null);
   const [giving, setGiving] = useState<GiveTarget | null>(null);
   const [tab, setTab] = useState<Tab>("regalos");
-  const [dateFormOpen, setDateFormOpen] = useState(false);
+  const [wantedOccasion, setWantedOccasion] = useState<OccasionKey<Id<"importantDates">> | null>(null);
+  const [creatingOccasion, setCreatingOccasion] = useState(false);
 
   // ── Shared save (silent on success, toast on error) ──
   type SaveFields = AboutFields & { name?: string; relationship?: string; avatarUrl?: string };
@@ -120,8 +122,8 @@ function PersonDetailContent({
   };
 
   const handleRemoveDate = async (dateId: Id<"importantDates">) => {
-    try { await removeDate({ id: dateId }); toast.success("Evento eliminado"); }
-    catch { toast.error("No se pudo eliminar el evento"); }
+    try { await removeDate({ id: dateId }); toast.success("Ocasión quitada"); }
+    catch { toast.error("No se pudo quitar la ocasión"); }
   };
 
   const requestRemoveDate = (d: Dates[number]) => {
@@ -150,17 +152,6 @@ function PersonDetailContent({
     else await markGiven({ claimId: giving.claimId });
   };
 
-  // «Añadir una fecha» en la cabecera: abre el formulario de Eventos, que en el
-  // móvil vive en la otra pestaña.
-  const handleAddDate = () => {
-    setTab("sobre");
-    setDateFormOpen(true);
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    requestAnimationFrame(() =>
-      document.getElementById("eventos")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }),
-    );
-  };
-
   const handleDelete = async () => {
     setDeleting(true);
     try {
@@ -173,17 +164,17 @@ function PersonDetailContent({
     }
   };
 
-  // Lo que ya enseña «Lo que tienes pensado» no se repite debajo.
-  const next = nextOccasion(dates);
-  const knownDate = (dateId?: Id<"importantDates">) => dateId !== undefined && dates.some((d) => d._id === dateId);
-  const inHero = (s: SavedIdeas[number]) =>
-    next ? s.importantDateId === next.event._id : !knownDate(s.importantDateId);
-  const otherIdeas = savedIdeas.filter((s) => !inHero(s));
-  const hiddenItemIds = new Set<string>(
-    next
-      ? lists.flatMap((l) => l.items.filter((i) => i.state === "mine" && i.occasionId === next.event._id).map((i) => i._id))
-      : [],
-  );
+  // Una ocasión cada vez: cada idea guardada y cada cosa que has marcado de su
+  // lista cuenta en el chip de su ocasión, o en «Sin ocasión».
+  const myItems = lists.flatMap((l) => l.items.filter((i) => i.state === "mine"));
+  const chips = occasionChips(dates, [
+    ...savedIdeas.map((s) => ({ occasionId: s.importantDateId })),
+    ...myItems.map((i) => ({ occasionId: i.occasionId })),
+  ]);
+  const selected = selectedChip(chips, wantedOccasion);
+  // Lo que marques de su lista va a la ocasión abierta, si está por llegar.
+  const claimOccasion = selected?.kind === "event" ? selected.event : null;
+  const birthOffers = isOwner ? dates.filter((d) => showsInProfile(d)) : [];
   const favoriteBrands = person.favoriteBrands ?? [];
   const firstName = person.name.trim().split(/\s+/)[0] || person.name;
 
@@ -220,7 +211,7 @@ function PersonDetailContent({
           <DialogHeader>
             <DialogTitle>¿Eliminar a {person.name}?</DialogTitle>
             <DialogDescription>
-              Se borrarán también todos sus eventos. Esta acción no se puede deshacer.
+              Se borrarán también todas sus ocasiones. Esta acción no se puede deshacer.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -232,7 +223,7 @@ function PersonDetailContent({
         </DialogContent>
       </Dialog>
 
-      {/* Quitar un evento con ideas guardadas: avisa de que pasan a «Sin
+      {/* Quitar una ocasión con ideas guardadas: avisa de que pasan a «Sin
           ocasión» (decisión 12 de docs/encargo-ocasiones.md). */}
       <Dialog open={removingDate !== null} onOpenChange={(open) => { if (!open) setRemovingDate(null); }}>
         <DialogContent>
@@ -253,27 +244,14 @@ function PersonDetailContent({
                 setRemovingDate(null);
               }}
             >
-              Quitar evento
+              Quitar ocasión
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* ── Nivel 1: la próxima ocasión y lo que tienes pensado ── */}
-      <NextOccasionCard
-        personId={id}
-        personName={firstName}
-        personAvatarUrl={person.avatarUrl}
-        dates={dates}
-        savedIdeas={savedIdeas}
-        lists={lists}
-        favoriteStores={favoriteStores}
-        favoriteBrands={favoriteBrands}
-        onGive={setGiving}
-        onAddDate={handleAddDate}
-      />
-
-      {/* En el móvil, dos pestañas; desde md, las dos columnas a la vez. */}
+      {/* En el móvil, dos pestañas justo bajo la cabecera; desde md, las dos
+          columnas a la vez. */}
       <div role="tablist" aria-label="Secciones de la ficha" className="-mb-2 flex border-b border-border md:hidden">
         {tabs.map((t) => (
           <button
@@ -295,43 +273,56 @@ function PersonDetailContent({
       </div>
 
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
-        {/* ── Niveles 2 y 3: lo que aún no has decidido y el historial ── */}
+        {/* ── Regalos: la ocasión abierta, su lista y el historial ── */}
         <div
           id="panel-regalos"
           role="tabpanel"
           aria-labelledby="tab-regalos"
           className={cn("min-w-0 space-y-6", tab !== "regalos" && "hidden md:block")}
         >
-          <MoreIdeasCard
+          {/* Ya ha nacido: arriba del todo, porque es una pregunta que espera
+              respuesta (docs/design-system.md · «Ficha del bebé»). */}
+          {birthOffers.map((d) => (
+            <BirthProfileOffer key={d._id} date={d} person={{ name: person.name, relationship: person.relationship }} />
+          ))}
+          <OccasionPanel
+            personId={id}
+            personName={firstName}
+            personAvatarUrl={person.avatarUrl}
+            dates={dates}
+            chips={chips}
+            selected={selected}
+            onSelect={setWantedOccasion}
+            creating={creatingOccasion}
+            onCreatingChange={setCreatingOccasion}
+            savedIdeas={savedIdeas}
+            myItems={myItems}
+            giftHistory={giftHistory}
+            favoriteStores={favoriteStores}
+            favoriteBrands={favoriteBrands}
+            onGive={setGiving}
+            onRemoveOccasion={requestRemoveDate}
+          />
+          <TheirListsCard
             personId={id}
             personName={firstName}
             lists={lists}
             people={people}
             dates={dates}
-            ideas={otherIdeas}
-            hiddenItemIds={hiddenItemIds}
+            occasion={claimOccasion}
             favoriteStores={favoriteStores}
-            favoriteBrands={favoriteBrands}
             onGive={setGiving}
           />
           <GiftHistoryCard personId={id} entries={giftHistory} />
         </div>
 
-        {/* ── Columna de consulta: sus fechas y lo que sabes de ella ── */}
+        {/* ── Columna de consulta: lo que sabes de ella ── */}
         <div
           id="panel-sobre"
           role="tabpanel"
           aria-labelledby="tab-sobre"
           className={cn("min-w-0 space-y-6", tab !== "sobre" && "hidden md:block")}
         >
-          <PersonEventsCard
-            personId={id}
-            person={isOwner ? { name: person.name, relationship: person.relationship } : null}
-            dates={dates}
-            formOpen={dateFormOpen}
-            onFormOpenChange={setDateFormOpen}
-            onRemove={requestRemoveDate}
-          />
           <TastesCard
             initial={{ interests: person.interests, favoriteBrands: person.favoriteBrands, notes: person.notes }}
             save={save}

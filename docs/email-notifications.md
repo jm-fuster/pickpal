@@ -162,10 +162,10 @@ La plantilla es **oscura por diseño** (verde profundo + coral), en los dos modo
 │  Página #141e17                         │
 │  Header #2D4033                         │
 │  [logo 36px] PickPal (#FBF7EE)          │
-│              "Recordatorio de evento"   │
+│              "Recordatorio de ocasión"  │
 ├─────────────────────────────────────────┤
 │  Body #1E2D24                           │
-│  "Tienes un evento próximo:" (#a8c0a0)  │
+│  "Tienes una ocasión próxima:" (#a8c0a0)│
 │  ┌─ card por evento (#2D4033) ───────┐  │
 │  │  [avatar 44px]  Nombre (#FBF7EE)  │  │
 │  │                 Etiqueta · dd/mm  │  │
@@ -236,7 +236,7 @@ La defensa aplicada, de más a menos peso:
 ### Botón CTA
 
 - **1 evento** → `🎁 Ideas para {personName}` → `…/seres-queridos/{personId}/gifts?occasion={label}`
-- **N eventos** → `🎁 Ver próximos eventos` → `…/agenda`
+- **N eventos** → `🎁 Ver próximas ocasiones` → `…/agenda`
 
 `white-space:nowrap` garantiza que el botón nunca parte en dos líneas en móvil.
 

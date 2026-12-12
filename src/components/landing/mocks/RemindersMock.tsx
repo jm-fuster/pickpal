@@ -148,11 +148,11 @@ export function RemindersMock({ className }: { className?: string }) {
               <LogoMark className="size-7" />
               <div>
                 <p className="text-base font-semibold">PickPal</p>
-                <p className="text-xs">Recordatorio de evento</p>
+                <p className="text-xs">Recordatorio de ocasión</p>
               </div>
             </div>
             <div className="space-y-4 p-5">
-              <p className="text-sm text-muted-foreground">Tienes un evento próximo:</p>
+              <p className="text-sm text-muted-foreground">Tienes una ocasión próxima:</p>
               <div className="flex items-center gap-3 rounded-lg border border-border/60 bg-background px-4 py-3">
                 {/* El correo real pinta el avatar como fondo de un círculo de 44 px
                     (avatarHtml en convex/emails.ts). */}

@@ -67,9 +67,9 @@ export const answer = mutation({
   handler: async (ctx, { importantDateId, answer }) => {
     const clerkUserId = await requireUser(ctx);
     const date = await ctx.db.get(importantDateId);
-    if (!date) throw new ConvexError("Evento no encontrado.");
-    assertIsOwner(await ctx.db.get(date.personId), clerkUserId, "Evento no encontrado.");
-    if (!isBirthEvent(date)) throw new ConvexError("Ese evento no es un nacimiento.");
+    if (!date) throw new ConvexError("Ocasión no encontrada.");
+    assertIsOwner(await ctx.db.get(date.personId), clerkUserId, "Ocasión no encontrada.");
+    if (!isBirthEvent(date)) throw new ConvexError("Esa ocasión no es un nacimiento.");
     // Una ficha ya creada no vuelve a estar pendiente, y «dismissed» no baja a «hidden».
     if (date.birthOffer === "created" || date.birthOffer === "dismissed") return;
     await ctx.db.patch(importantDateId, { birthOffer: answer });
@@ -93,9 +93,9 @@ export const createProfile = mutation({
   handler: async (ctx, { importantDateId, name, relationship, month, day, year }) => {
     const clerkUserId = await requireUser(ctx);
     const date = await ctx.db.get(importantDateId);
-    if (!date) throw new ConvexError("Evento no encontrado.");
-    assertIsOwner(await ctx.db.get(date.personId), clerkUserId, "Evento no encontrado.");
-    if (!isBirthEvent(date)) throw new ConvexError("Ese evento no es un nacimiento.");
+    if (!date) throw new ConvexError("Ocasión no encontrada.");
+    assertIsOwner(await ctx.db.get(date.personId), clerkUserId, "Ocasión no encontrada.");
+    if (!isBirthEvent(date)) throw new ConvexError("Esa ocasión no es un nacimiento.");
     if (date.birthOffer === "created") throw new ConvexError("Ya le hiciste su ficha.");
 
     const trimmed = name.trim();
