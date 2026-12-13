@@ -24,8 +24,15 @@ const next: NextDate = {
   day: 4,
 };
 
+// Sin los <!-- --> con que React separa textos contiguos.
 const render = (props: Partial<ComponentProps<typeof PersonCard>> = {}) =>
-  renderToStaticMarkup(<PersonCard person={person} currentUserId="user_1" next={next} {...props} />);
+  renderToStaticMarkup(<PersonCard person={person} currentUserId="user_1" next={next} {...props} />).replace(
+    /<!-- -->/g,
+    "",
+  );
+
+// «3 ideas»: en el móvil se ve solo la cifra; la palabra queda para el lector.
+const IDEAS = (n: number, word: string) => `${n}<span class="max-sm:sr-only"> ${word}</span>`;
 
 describe("PersonCard · lo de la derecha", () => {
   it("«Decidido» gana a las ideas guardadas y al botón", () => {
@@ -37,14 +44,14 @@ describe("PersonCard · lo de la derecha", () => {
 
   it("con ideas guardadas abre la ficha en esa ocasión", () => {
     const html = render({ ideas: 3, showIdeas: true });
-    expect(html).toContain("3 ideas<span");
+    expect(html).toContain(IDEAS(3, "ideas"));
     expect(html).toContain('href="/seres-queridos/p1?ocasion=d1"');
     expect(html).toContain('<span class="sr-only"> para Marta</span>');
     expect(html).not.toContain("Ideas de regalo");
   });
 
   it("una sola idea va en singular", () => {
-    expect(render({ ideas: 1 })).toContain("1 idea<span");
+    expect(render({ ideas: 1 })).toContain(IDEAS(1, "idea"));
   });
 
   it("sin ideas y con la fecha cerca, el botón de ideas", () => {
@@ -70,7 +77,7 @@ describe("PersonCard · lo de la derecha", () => {
     const html = render({ next: null, ideas: 3, showIdeas: true });
     expect(html).toContain("Añadir ocasión");
     expect(html).toContain('href="/seres-queridos/p1?ocasion=nueva"');
-    expect(html).not.toContain("ideas<span");
+    expect(html).not.toContain("max-sm:sr-only");
     expect(html).not.toContain("Ideas de regalo");
   });
 

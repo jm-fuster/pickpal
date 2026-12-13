@@ -6,6 +6,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { cn } from "@/lib/utils";
+import { Notice } from "@/components/people/NoticeStack";
 
 const IncomingListCard = dynamic(() =>
   import("./IncomingListCard").then((m) => m.IncomingListCard),
@@ -44,24 +45,25 @@ export function IncomingListsCard({ className }: { className?: string }) {
     });
 
   return (
-    <section aria-labelledby="listas-recibidas" className={cn("space-y-3", className)}>
+    <section aria-labelledby="listas-recibidas" data-notice-group="" className={cn("flex flex-col gap-3", className)}>
       {/* El mismo encabezado que las fechas: es su propia sección, no la primera fecha. */}
       <h2 id="listas-recibidas" className="text-base font-semibold">
         Te han compartido
       </h2>
       {visible.map((share) => (
-        <IncomingListCard
-          key={share.shareId}
-          share={share}
-          people={people}
-          askingBack={share.personId !== null}
-          onAssociated={() => {
-            if (!share.sharedBack) {
-              setAskingBack((prev) => new Set(prev).add(share.shareId));
-            }
-          }}
-          onDoneAskingBack={() => stopAsking(share.shareId)}
-        />
+        <Notice key={share.shareId}>
+          <IncomingListCard
+            share={share}
+            people={people}
+            askingBack={share.personId !== null}
+            onAssociated={() => {
+              if (!share.sharedBack) {
+                setAskingBack((prev) => new Set(prev).add(share.shareId));
+              }
+            }}
+            onDoneAskingBack={() => stopAsking(share.shareId)}
+          />
+        </Notice>
       ))}
     </section>
   );

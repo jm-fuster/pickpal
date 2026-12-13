@@ -151,7 +151,10 @@ export function PersonCard({
             className={cn(buttonVariants({ variant: "outline", size: "sm" }), "z-10 shrink-0")}
           >
             <Bookmark className="size-4" aria-hidden />
-            {ideas} {ideas === 1 ? "idea" : "ideas"}
+            {/* En el móvil, solo la cifra: así no corta nombres largos. El
+                nombre accesible sigue siendo «3 ideas para Marta». */}
+            {ideas}
+            <span className="max-sm:sr-only"> {ideas === 1 ? "idea" : "ideas"}</span>
             <span className="sr-only"> para {person.name}</span>
           </Link>
         ) : showIdeas && (

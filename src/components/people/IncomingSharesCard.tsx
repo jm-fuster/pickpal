@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/u
 import { RELATIONSHIPS, relationshipLabel } from "@/lib/options";
 import { userErrorMessage } from "@/lib/errors";
 import { cn } from "@/lib/utils";
+import { Notice } from "@/components/people/NoticeStack";
 
 type Incoming = {
   personId: Id<"people">;
@@ -48,9 +49,11 @@ export function IncomingSharesCard({ className }: { className?: string }) {
   }
 
   return (
-    <div className={cn("space-y-3", className)}>
+    <div data-notice-group="" className={cn("flex flex-col gap-3", className)}>
       {[...groups.entries()].map(([ownerName, items]) => (
-        <IncomingGroup key={ownerName} ownerName={ownerName} items={items} />
+        <Notice key={ownerName}>
+          <IncomingGroup ownerName={ownerName} items={items} />
+        </Notice>
       ))}
     </div>
   );

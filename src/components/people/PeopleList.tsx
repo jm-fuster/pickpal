@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Notebook, Plus, Search } from "lucide-react";
+import { Notebook, Plus, Search, Share2 } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
@@ -15,6 +15,7 @@ import { MyGiftsCard, useMyGifts } from "@/components/lista/MyGiftsCard";
 import { BirthOffersCard } from "@/components/people/BirthOffersCard";
 import { BulkShareDialog } from "@/components/people/BulkShareDialog";
 import { IncomingSharesCard } from "@/components/people/IncomingSharesCard";
+import { NoticeStack } from "@/components/people/NoticeStack";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,9 @@ import { cn } from "@/lib/utils";
 
 /** El botón de ideas sale en la fila mientras la próxima fecha quede a 4 meses o menos. */
 const WINDOW_MONTHS = 4;
+
+/** Con menos personas que esto, la lista entera cabe a la vista y el buscador sobra. */
+const SEARCH_MIN_PEOPLE = 8;
 
 // Una columna por debajo de lg y dos en tableta; en escritorio, tres a lo
 // ancho y una en la columna junto a la ficha. Es también la rejilla del
@@ -124,7 +128,10 @@ export function PeopleList({
     [people, userId],
   );
 
-  const needle = fold(query.trim());
+  const showSearch = (rows?.length ?? 0) >= SEARCH_MIN_PEOPLE;
+  // Sin buscador no filtra: si se borran personas con algo escrito, no se
+  // queda un filtro invisible.
+  const needle = showSearch ? fold(query.trim()) : "";
   const visible = rows && needle ? rows.filter((r) => fold(r.person.name).includes(needle)) : rows;
   // En la columna, la ficha de al lado ya tiene su h1.
   const inColumn = variant === "column";
@@ -135,20 +142,37 @@ export function PeopleList({
       <div className="flex items-center justify-between gap-3">
         {/* En la columna de escritorio, un punto menos: con 4xl no cabe al lado del botón. */}
         <Title className={cn("min-w-0 font-medium", inColumn ? "text-3xl" : "text-4xl")}>Seres queridos</Title>
-        {/* En el móvil, solo el «+»: el título y el botón con texto no caben en una línea. */}
-        <Link
-          href="/seres-queridos/new"
-          className={cn(buttonVariants({ size: "lg" }), "max-sm:size-11 max-sm:px-0")}
-        >
-          <Plus className="size-4 max-sm:size-5" aria-hidden />
-          <span className="max-sm:sr-only">Nueva persona</span>
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          {/* «Compartir» va aquí, como icono, haya buscador o no (13-dic-2026).
+              Solo con fichas tuyas: las que te comparten no las puedes compartir. */}
+          {ownPeople.length > 0 && (
+            <BulkShareDialog
+              people={ownPeople}
+              trigger={
+                <Button variant="outline" size="icon-lg" aria-label="Compartir fichas" className="max-sm:size-11">
+                  <Share2 className="size-4 max-sm:size-5" aria-hidden />
+                </Button>
+              }
+            />
+          )}
+          {/* En el móvil, solo el «+»: el título y el botón con texto no caben en una línea. */}
+          <Link
+            href="/seres-queridos/new"
+            className={cn(buttonVariants({ size: "lg" }), "max-sm:size-11 max-sm:px-0")}
+          >
+            <Plus className="size-4 max-sm:size-5" aria-hidden />
+            <span className="max-sm:sr-only">Nueva persona</span>
+          </Link>
+        </div>
       </div>
 
-      <IncomingSharesCard />
-      <IncomingListsCard />
-      <BirthOffersCard />
-      <GiftAskCard />
+      {/* Con dos o más avisos, el primero entero y el resto tras «N avisos más». */}
+      <NoticeStack>
+        <IncomingSharesCard />
+        <IncomingListsCard />
+        <BirthOffersCard />
+        <GiftAskCard />
+      </NoticeStack>
       <MyGiftsCard gifts={gifts} />
 
       {!ready || rows === undefined || visible === undefined ? (
@@ -175,8 +199,8 @@ export function PeopleList({
         />
       ) : (
         <div className="space-y-4">
-          <div className="flex gap-2">
-            <div className="relative min-w-0 flex-1">
+          {showSearch && (
+            <div className="relative">
               <Search
                 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle-foreground"
                 aria-hidden
@@ -191,11 +215,7 @@ export function PeopleList({
                 className="bg-card pl-9"
               />
             </div>
-            {/* Solo con fichas tuyas: las que te comparten no las puedes compartir. */}
-            {ownPeople.length > 0 && (
-              <BulkShareDialog people={ownPeople} trigger={<Button variant="outline">Compartir</Button>} />
-            )}
-          </div>
+          )}
 
           {visible.length > 0 ? (
             <ul

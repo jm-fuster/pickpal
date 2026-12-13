@@ -482,3 +482,9 @@ html[data-lazo="on"] .launch-mark {
     --mobile-offset-bottom: calc(5rem + env(safe-area-inset-bottom)) !important;
   }
 }
+
+/* Avisos plegados de «Seres queridos» (NoticeStack): una sección cuyos avisos
+   están todos plegados se esconde entera, con su título. */
+[data-notice-group]:not(:has([data-notice]:not([hidden]))) {
+  display: none;
+}

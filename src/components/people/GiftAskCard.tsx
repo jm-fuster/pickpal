@@ -19,6 +19,7 @@ import { formatDayMonth } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
 import { parsePriceInput } from "@/lib/price";
 import { cn } from "@/lib/utils";
+import { Notice } from "@/components/people/NoticeStack";
 
 type Candidate = FunctionReturnType<typeof api.giftAsks.pending>[number];
 type Ask = Candidate & { askYear: number };
@@ -52,45 +53,46 @@ export function GiftAskCard({ className }: { className?: string }) {
   if (asks.length === 0) return sheet || null;
 
   return (
-    <section aria-label="¿Qué le regalaste?" className={cn("space-y-3", className)}>
+    <section aria-label="¿Qué le regalaste?" data-notice-group="" className={cn("flex flex-col gap-3", className)}>
       {asks.map((a) => (
-        <Card
-          key={`${a.importantDateId}-${a.askYear}`}
-          className="bg-[color-mix(in_oklab,var(--secondary)_8%,var(--card))] shadow-sm ring-secondary/40"
-        >
-          <CardContent className="flex gap-4 p-5">
-            <div
-              aria-hidden
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary/15 text-brand-secondary"
-            >
-              <Gift className="size-5" />
-            </div>
-            <div className="min-w-0 flex-1 space-y-3">
-              <div className="space-y-1">
-                <p className="text-base font-semibold">¿Qué le regalaste a {firstName(a.personName)}?</p>
-                <p className="text-xs text-muted-foreground">
-                  {a.label} · {formatDayMonth(a.month, a.day)}
-                </p>
+        <Notice key={`${a.importantDateId}-${a.askYear}`}>
+          <Card
+            className="bg-[color-mix(in_oklab,var(--secondary)_8%,var(--card))] shadow-sm ring-secondary/40"
+          >
+            <CardContent className="flex gap-4 p-5">
+              <div
+                aria-hidden
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary/15 text-brand-secondary"
+              >
+                <Gift className="size-5" />
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" className="hover:bg-primary/80" onClick={() => setAnswering(a)}>
-                  Apuntarlo
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() =>
-                    dismiss({ importantDateId: a.importantDateId, year: a.askYear }).catch((err) =>
-                      toast.error(userErrorMessage(err)),
-                    )
-                  }
-                >
-                  Ahora no
-                </Button>
+              <div className="min-w-0 flex-1 space-y-3">
+                <div className="space-y-1">
+                  <p className="text-base font-semibold">¿Qué le regalaste a {firstName(a.personName)}?</p>
+                  <p className="text-xs text-muted-foreground">
+                    {a.label} · {formatDayMonth(a.month, a.day)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" className="hover:bg-primary/80" onClick={() => setAnswering(a)}>
+                    Apuntarlo
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      dismiss({ importantDateId: a.importantDateId, year: a.askYear }).catch((err) =>
+                        toast.error(userErrorMessage(err)),
+                      )
+                    }
+                  >
+                    Ahora no
+                  </Button>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
+            </CardContent>
+          </Card>
+        </Notice>
       ))}
       {sheet}
     </section>
