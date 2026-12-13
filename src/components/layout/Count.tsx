@@ -12,7 +12,9 @@ export function Count({ children, inverted, className }: { children: ReactNode; 
     <span
       className={cn(
         "ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 align-middle text-xs font-medium tabular-nums",
-        inverted ? "bg-primary-foreground/20" : "bg-muted text-muted-foreground",
+        // En oscuro el velo claro subía el fondo y la cifra se quedaba en 3,19:1;
+        // con el velo oscuro da 6,4:1.
+        inverted ? "bg-primary-foreground/20 dark:bg-black/20" : "bg-muted text-muted-foreground",
         className,
       )}
     >

@@ -81,13 +81,14 @@ export function ProfileMock({ className }: { className?: string }) {
         </div>
       </div>
 
-      {/* En la app es `fixed` y con shadow-md; aquí va dentro del marco, en el
-          hueco que deja pb-12, y con la sombra de las superficies de la landing. */}
+      {/* En la app es `fixed`, verde lleno y con shadow-md; aquí va dentro del
+          marco, en el hueco que deja pb-12, y en papel con su borde: el único
+          verde lleno de la página es «Empezar gratis». */}
       <p
-        className="absolute right-0 bottom-0 flex items-center gap-2 rounded-full bg-primary px-3 py-2 text-xs font-medium text-primary-foreground shadow-sm"
+        className="absolute right-0 bottom-0 flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs font-medium shadow-sm"
         {...beat("swap-in", 1100, 300)}
       >
-        <Check className="size-3" />
+        <Check className="size-3 text-brand" />
         Guardado
       </p>
     </MockFrame>

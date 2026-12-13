@@ -17,6 +17,13 @@ export const HERO_TITLE = "¿Quién cumple años el mes que viene?";
 // también el cierre.
 export const CTA = "h-11 w-full px-5 text-base min-[400px]:w-auto";
 
+// Lo que va debajo de «Empezar gratis» a mitad de página y en el cierre. Hasta
+// el 13-dic-2026 decía «Solo necesitas un email.», y quien pulsaba caía en una
+// lista de espera que solo anunciaba una pregunta plegada. El acceso lo decide
+// Clerk (modo lista de espera, en su panel), no este repo: si se abre el
+// registro, esta línea deja de ser cierta, igual que «¿Puedo entrar ya?».
+export const WAITLIST_NOTE = "Hay lista de espera: te avisamos por correo.";
+
 /**
  * Las palabras no se mueven: el h1 es el LCP y pinta en el primer fotograma.
  * Solo anima la columna de la réplica, con CSS al cargar (`data-scene="load"`,

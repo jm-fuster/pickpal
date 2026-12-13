@@ -1,10 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { ALL_STORES } from "@/lib/stores";
+import { IdeasSwitcher } from "./IdeasSwitcher";
 import { GivenMock } from "./mocks/GivenMock";
 import { ListOwnerMock, ListReaderMock } from "./mocks/ListMock";
 import { NextYearMock } from "./mocks/NextYearMock";
@@ -43,13 +44,22 @@ describe("réplicas de la landing", () => {
   });
 
   it.each(MOCKS)("%s solo carga imágenes propias, decorativas", (_, mock) => {
-    // El avatar de Marta es una copia local del de DiceBear: la landing no pide
-    // nada a terceros, y dentro del MockFrame la imagen no se anuncia.
+    // El avatar de Marta es una copia local del de DiceBear y las fotos son las
+    // de ejemplo de la app (public/list-photos): la landing no pide nada a
+    // terceros, y dentro del MockFrame la imagen no se anuncia.
     const html = renderToStaticMarkup(mock);
     for (const [img] of html.matchAll(/<img[^>]*>/g)) {
-      expect(img).toMatch(/src="\/landing\//);
+      expect(img).toMatch(/src="\/(landing|list-photos)\//);
       expect(img).toContain('alt=""');
     }
+  });
+
+  it("las fotos de ejemplo existen en public/list-photos", () => {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../public");
+    const html = MOCKS.map(([, mock]) => renderToStaticMarkup(mock)).join("") + renderToStaticMarkup(<IdeasSwitcher />);
+    const photos = new Set([...html.matchAll(/src="(\/list-photos\/[^"]+)"/g)].map((m) => m[1]));
+    expect(photos.size).toBeGreaterThan(8);
+    for (const src of photos) expect(existsSync(path.join(root, src)), src).toBe(true);
   });
 });
 

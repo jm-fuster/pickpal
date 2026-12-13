@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { CalendarLeaf, ChapterChip } from "@/components/landing/CalendarLeaf";
-import { CTA } from "@/components/landing/Hero";
+import { CTA, WAITLIST_NOTE } from "@/components/landing/Hero";
 import { IdeasSwitcher } from "@/components/landing/IdeasSwitcher";
 import { reveal } from "@/components/landing/motion";
 import { GivenMock } from "@/components/landing/mocks/GivenMock";
@@ -47,7 +47,7 @@ function Chapter({
 /** `when` es lo que dice la hoja, para quien no la ve: va delante del título. */
 function Title({ when, className, children }: { when?: string; className?: string; children: ReactNode }) {
   return (
-    <h3 className={cn("text-2xl leading-tight font-medium text-pretty", className)}>
+    <h3 className={cn("text-2xl leading-tight font-medium text-pretty lg:text-3xl", className)}>
       {when && <span className="sr-only">{when} </span>}
       {children}
     </h3>
@@ -81,23 +81,17 @@ export function Story() {
         <ol className="mt-6">
           <Chapter chip="Faltan 21 días" leaf={{ value: "21", showCount: true }}>
             <Title when="Faltan 21 días.">Apuntas lo que sabes de ella</Title>
-            <Para>Lo vas apuntando en su ficha cuando te enteras, y cada fecha puede llevar lo que piensas gastar.</Para>
+            <Para>Gustos, tallas, lo que no le gusta. Lo apuntas en su ficha cuando te enteras.</Para>
             <ProfileMock />
           </Chapter>
 
           <Chapter chip="Faltan 14 días" leaf={{ value: "14", showCount: true }}>
             <Title when="Faltan 14 días.">Sube a lo alto de tu lista</Title>
-            <Para>
-              La lista va por fechas: quien cumple antes sale arriba. Si activas los avisos, te llegan al móvil o al
-              correo con la antelación que elijas.
-            </Para>
+            <Para>Quien cumple antes sale arriba. Si quieres, te avisa al móvil o por correo.</Para>
             <RemindersMock />
 
             <Title className="mt-16">Pides ideas para ella</Title>
-            <Para>
-              Eliges la ocasión y PickPal te propone hasta nueve ideas: cosas que comprar, experiencias y planes, cada
-              una con su precio aproximado y por qué le pega.
-            </Para>
+            <Para>Hasta nueve por ocasión: cosas que comprar, experiencias y planes, con su precio aproximado.</Para>
             {/* Lleva dentro su pie («Ideas de ejemplo para Marta»). Lo de las
                 tiendas y Google lo cuenta la pregunta «¿En qué tiendas busca?». */}
             <IdeasSwitcher />
@@ -105,18 +99,15 @@ export function Story() {
 
           <Chapter chip="Hoy es su cumpleaños" leaf={{ value: "Hoy", sparkle: true }}>
             <Title when="Hoy es su cumpleaños.">Se lo das y apuntas cómo fue</Title>
-            <Para>Eliges «Ya se lo he regalado» y el regalo pasa a su historial con lo que le pareció.</Para>
+            <Para>Marcas «Ya se lo he regalado» y pasa a su historial, con lo que le pareció.</Para>
             <GivenMock />
           </Chapter>
 
           <Chapter chip="Al año siguiente: faltan 21 días" leaf={{ value: "21", showCount: true, note: "al año siguiente" }}>
             <Title when="Al año siguiente, faltan 21 días.">Con su historial delante</Title>
-            {/* «Lo que le regala cada uno cuenta»: el historial es de la ficha,
-                sea quien sea quien lo apuntó (route.ts lee los diez últimos). */}
-            <Para>
-              Las ideas nuevas tienen en cuenta sus diez últimos regalos y cómo le sentaron. Si tu hermano usa PickPal
-              y le compartes su ficha, también cuenta lo que le regala él.
-            </Para>
+            {/* Los diez últimos regalos (route.ts) y lo de compartir la ficha
+                los cuentan las preguntas. */}
+            <Para>Las ideas nuevas tienen en cuenta lo que ya le regalaste y cómo le sentó.</Para>
             <NextYearMock />
           </Chapter>
         </ol>
@@ -129,7 +120,7 @@ export function Story() {
             <Link href="/sign-up" className={cn(buttonVariants({ size: "lg" }), CTA)}>
               Empezar gratis
             </Link>
-            <p className="text-center text-sm text-muted-foreground min-[400px]:text-left">Solo necesitas un email.</p>
+            <p className="text-center text-sm text-muted-foreground min-[400px]:text-left">{WAITLIST_NOTE}</p>
           </div>
         </div>
       </div>

@@ -1,28 +1,28 @@
-import type { ReactNode } from "react";
-import { Check, Gift, Mail, Smartphone } from "lucide-react";
+import { Gift } from "lucide-react";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { MockFrame } from "@/components/landing/MockFrame";
 import { beat, reveal } from "@/components/landing/motion";
-import { EMAIL, OCCASION, PERSON } from "@/components/landing/sample";
-import { PersonAvatar, StackCell } from "@/components/landing/mocks/parts";
+import { EMAIL, OCCASION, PERSON, PUSH } from "@/components/landing/sample";
+import { FakeButton, PersonAvatar } from "@/components/landing/mocks/parts";
 import { cn } from "@/lib/utils";
 
-// Capítulo 2a: la fila de Marta en «Seres queridos», Ajustes → Avisos (settings/page.tsx) y el correo que manda
-// convex/emails.ts. La escena es la que hace quien lo activa: se enciende
-// «Cumpleaños y fechas», aparecen las antelaciones con «2 semanas antes» ya
-// marcada (el valor por defecto, [14]), marca «2 días antes», llegan las dos
-// vías encendidas y llega el correo. El correo copia estructura y textos; los
-// colores van en tokens, porque los hex del real no pasan AA (blanco sobre
-// #F1704B, 2,93:1).
+// Capítulo 2a: la fila de Marta en «Seres queridos» y los dos avisos del día
+// 14, el del móvil (buildPushMessage, convex/pushMessage.ts) y el correo que
+// manda convex/emails.ts. Hasta el 13-dic-2026 iba aquí también el panel de
+// Avisos de Ajustes, con su interruptor y sus píldoras: eran cuatro pantallas
+// de móvil para decir que hay avisos, y los avisos ya lo dicen. El correo
+// copia estructura y textos; los colores van en tokens, porque los hex del
+// real no pasan AA (blanco sobre #F1704B, 2,93:1).
 
 const LABEL =
-  "Ejemplo de avisos: Marta sale la primera en la lista de seres queridos, con su cumpleaños en 14 días y el botón «Ideas de regalo»; en Ajustes los avisos de cumpleaños están activados para dos semanas y dos días antes, por el móvil y por correo, y el correo que llega 14 días antes trae el botón «Ideas para Marta».";
+  "Ejemplo de avisos: Marta sale la primera en la lista de seres queridos, con su cumpleaños en 14 días y el botón «Ideas de regalo»; ese día llega un aviso al móvil, «Cumpleaños de Marta, en 14 días», y un correo con el botón «Ideas para Marta».";
 
 /**
  * Marta en lo alto de «Seres queridos» (PersonCard): la lista va por la fecha
- * que llega antes, y a 14 días sale el botón de ideas. Sustituye a la campana
- * de la cabecera, que se quitó el 13-dic-2026. Solo Marta, para no inventar a
- * nadie.
+ * que llega antes, y mientras falten menos de cuatro meses la fila lleva el
+ * botón de ideas («Regalar» en el móvil). Desvío asumido: en la app es el
+ * primario; aquí va en outline, como el «Buscar ideas» del hero. Solo Marta,
+ * para no inventar a nadie.
  */
 function ListRowScene() {
   return (
@@ -37,99 +37,42 @@ function ListRowScene() {
           {OCCASION.label}, <span className="whitespace-nowrap">en 14 días</span>
         </p>
       </div>
-      <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-xs font-medium text-primary-foreground">
-        <Gift className="size-3.5" aria-hidden />
-        Ideas de regalo
-      </span>
+      <FakeButton variant="outline" size="sm" className="shrink-0">
+        <Gift />
+        <span className="sm:hidden">Regalar</span>
+        <span className="max-sm:hidden">Ideas de regalo</span>
+      </FakeButton>
     </div>
   );
 }
 
-/** Las cuatro antelaciones de Ajustes (EMAIL_LEAD_OPTIONS), en su orden. */
-const LEADS: { label: string; state: "off" | "on" | "turning-on" }[] = [
-  { label: "El mismo día", state: "off" },
-  { label: "2 días antes", state: "turning-on" },
-  { label: "1 semana antes", state: "off" },
-  { label: "2 semanas antes", state: "on" },
-];
-
-const PILL = "inline-flex h-8 items-center rounded-full border px-3 text-sm";
-const PILL_ON = "border-foreground bg-foreground text-background";
-
-// Las píldoras `aria-pressed` de «¿De qué?» dibujadas en spans; la que se
-// enciende funde el relleno oscuro encima de la apagada.
-function LeadPill({ label, state }: (typeof LEADS)[number]) {
-  if (state === "turning-on") {
-    return (
-      <StackCell className="shrink-0">
-        <span className={cn(PILL, "border-border")}>{label}</span>
-        <span className={cn(PILL, PILL_ON)} {...beat("fade", 1100)}>
-          {label}
-        </span>
-      </StackCell>
-    );
-  }
-  return <span className={cn(PILL, state === "on" ? PILL_ON : "border-border")}>{label}</span>;
-}
-
-// Una tarjeta de «¿Por dónde?» (ChannelTile), encendida.
-function ChannelTileMock({ icon, label, detail }: { icon: ReactNode; label: string; detail?: string }) {
+/** El aviso tal como llega al móvil: el nombre de la app, el título y la línea de debajo. */
+function PushScene() {
   return (
-    <div className="relative flex min-h-19 flex-col items-start gap-1.5 rounded-xl border-[1.5px] border-primary bg-muted p-3 text-sm font-medium">
-      <span className="absolute top-2.5 right-2.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
-        <Check className="size-3" strokeWidth={3} />
-      </span>
-      <span className="[&_svg]:size-5">{icon}</span>
-      {label}
-      {detail && <span className="text-xs font-normal text-muted-foreground">{detail}</span>}
+    <div className="rounded-xl border bg-card p-3 shadow-sm" {...beat("rise", 700)}>
+      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <LogoMark className="size-4" />
+        PickPal
+      </p>
+      <p className="mt-1.5 text-sm font-medium">{PUSH.title}</p>
+      <p className="text-xs text-muted-foreground">{PUSH.body}</p>
     </div>
   );
 }
-
-const [footerBefore, footerAfter] = EMAIL.footer.split("ajustes");
 
 export function RemindersMock({ className }: { className?: string }) {
   return (
     <MockFrame label={LABEL} className={cn("mt-8", className)} {...reveal()}>
-      <div className="grid gap-4 md:grid-cols-2 md:items-start">
+      <div className="grid gap-4 md:grid-cols-2 md:items-center">
         <div className="space-y-4">
           <ListRowScene />
-          {/* Ajustes · Avisos, como en settings/page.tsx desde el 12-dic-2026.
-              Sin «Listas compartidas», que no es de este capítulo. */}
-          <div className="space-y-3 rounded-xl border bg-background p-5">
-            <p className="text-sm font-medium">Avisos</p>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">¿De qué?</p>
-              <div className="flex min-h-11 items-center justify-between gap-4">
-                <p className="text-sm leading-none font-medium">Cumpleaños y fechas</p>
-                {/* El Switch encendido. Apagado debajo (bg-input, disco a la
-                    izquierda); el verde se funde y el disco se desliza. */}
-                <span className="relative inline-flex h-5 w-8 shrink-0 items-center rounded-full border border-transparent bg-input">
-                  <span className="absolute -inset-px rounded-full bg-primary" {...beat("fade", 400)} />
-                  <span
-                    className="relative block size-4 translate-x-[calc(100%-2px)] rounded-full bg-primary-foreground"
-                    {...beat("slide", 400)}
-                  />
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2" {...beat("rise", 600)}>
-                {LEADS.map((lead) => (
-                  <LeadPill key={lead.label} {...lead} />
-                ))}
-              </div>
-            </div>
-            <div className="space-y-2 border-t pt-3" {...beat("rise", 800)}>
-              <p className="text-xs font-medium text-muted-foreground">¿Por dónde?</p>
-              <div className="grid grid-cols-2 gap-2">
-                <ChannelTileMock icon={<Smartphone />} label="Este móvil" />
-                <ChannelTileMock icon={<Mail />} label="Correo" />
-              </div>
-            </div>
-          </div>
+          <PushScene />
         </div>
 
-        {/* El correo del día 14. Sin la fecha («· 12/11») junto a la cuenta atrás. */}
-        <div {...beat("rise", 1300)}>
+        {/* El correo del día 14. Sin la fecha («· 12/11») junto a la cuenta atrás.
+            Desde md: en el móvil basta el aviso del propio móvil, y el correo
+            eran 450 px más en el capítulo más largo. */}
+        <div className="max-md:hidden" {...beat("rise", 1250)}>
           <p className="mb-2 text-xs text-muted-foreground">Asunto: {EMAIL.subject}</p>
           <div className="overflow-hidden rounded-xl bg-card shadow-sm ring-1 ring-foreground/10">
             <div className="flex items-center gap-3 bg-primary px-5 py-4 text-primary-foreground">
@@ -158,10 +101,17 @@ export function RemindersMock({ className }: { className?: string }) {
                 </span>
               </div>
             </div>
+            {/* Los trozos impares del pie son sus dos enlaces. */}
             <p className="border-t border-border/60 px-5 py-3 text-xs leading-relaxed text-muted-foreground">
-              {footerBefore}
-              <span className="underline">ajustes</span>
-              {footerAfter}
+              {EMAIL.footer.map((part, i) =>
+                i % 2 === 1 ? (
+                  <span key={part} className="underline">
+                    {part}
+                  </span>
+                ) : (
+                  part
+                ),
+              )}
             </p>
           </div>
         </div>

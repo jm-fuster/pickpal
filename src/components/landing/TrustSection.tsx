@@ -36,7 +36,7 @@ const CLAIMS: Claim[] = [
  */
 export function TrustSection() {
   return (
-    <section aria-labelledby="no-hace-titulo" className="border-t border-border/60">
+    <section aria-labelledby="no-hace-titulo">
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:grid lg:grid-cols-12 lg:gap-8 lg:px-8 lg:py-32">
         <div className="lg:col-span-3">
           <div className="w-fit" {...reveal("settle")}>

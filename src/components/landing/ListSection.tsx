@@ -7,11 +7,16 @@ import { reveal } from "@/components/landing/motion";
  * su lado en la etiqueta). Al final, la tuya. Sin pictograma: el titular es lo
  * más fuerte de la sección y las dos réplicas ya la ilustran; por eso es el h2
  * más grande de la página después del cierre.
+ *
+ * Va sobre una banda (13-dic-2026): es la frase que más dice de PickPal y
+ * pesaba lo mismo que un capítulo. En claro, la arena de `muted`; en oscuro
+ * `muted` es más clara que las tarjetas y las hundiría, así que la banda baja
+ * el fondo un paso.
  */
 export function ListSection() {
   return (
-    <section aria-labelledby="lista-titulo">
-      <div className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 lg:px-8 lg:pt-12 lg:pb-24">
+    <section aria-labelledby="lista-titulo" className="bg-muted/60 dark:bg-black/25">
+      <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="max-w-3xl">
           <h2
             id="lista-titulo"

@@ -1,21 +1,20 @@
 import type { HTMLAttributes, ReactNode } from "react";
-import { Check, ChevronRight, ClipboardPaste, Ellipsis, Heart, Plus } from "lucide-react";
+import { Check, ChevronRight, ClipboardPaste, Ellipsis, Heart, Plus, StickyNote } from "lucide-react";
 import { Count } from "@/components/layout/Count";
 import { Card, CardContent } from "@/components/ui/card";
 import { MockFrame } from "@/components/landing/MockFrame";
 import { beat } from "@/components/landing/motion";
-import { SectionTitle, FakeButton, FakeIconButton, StackCell } from "@/components/landing/mocks/parts";
+import { SectionTitle, FakeButton, FakeIconButton, ItemVisual, StackCell } from "@/components/landing/mocks/parts";
 import { LIST, PERSON } from "@/components/landing/sample";
-import { giftImageFor } from "@/lib/giftImages";
-import { listItemImageKey } from "@/lib/listItemImage";
 import { cn } from "@/lib/utils";
 
 // La lista de Marta por sus dos lados, en una sola lista (8-dic-2026): las
 // favoritas primero y, debajo del título, solo el precio. ListOwnerMock copia
-// OwnerListView (con AboutNote y QuickAddItem en reposo); ListReaderMock,
-// PersonListSection dentro de TheirListsCard. Las piezas copian las clases de
-// ItemRow y FavoriteToggle (src/components/lista/ListParts.tsx), sin fotos ni
-// enlaces. Si cambian los originales, se cambia aquí (lista de sincronía en
+// OwnerListView (con el enlace «Nota» y QuickAddItem en reposo);
+// ListReaderMock, PersonListSection dentro de TheirListsCard. Las piezas
+// copian las clases de ItemRow y FavoriteToggle
+// (src/components/lista/ListParts.tsx), con la foto de ejemplo que saca la app
+// del título (ItemVisual) y sin enlaces. Si cambian los originales, se cambia aquí (lista de sincronía en
 // docs/design-system.md).
 
 type MockProps = Omit<HTMLAttributes<HTMLDivElement>, "children">;
@@ -32,16 +31,6 @@ const OWNER_LIST: { item: ListEntry; favorite: boolean }[] = [
   ...LIST.top.map((item) => ({ item, favorite: true })),
   ...LIST.rest.map((item) => ({ item, favorite: false })),
 ];
-
-/** La baldosa de `itemVisual`: el icono y el tinte de la categoría del título. */
-function ItemVisual({ title, className, iconSize }: { title: string; className: string; iconSize: string }) {
-  const v = giftImageFor(listItemImageKey(title));
-  return (
-    <span className={cn("flex items-center justify-center", v.container, className)}>
-      <v.icon className={cn(iconSize, v.iconClass)} strokeWidth={1.5} />
-    </span>
-  );
-}
 
 /** ItemRow: baldosa, título, precio y una sola acción. Con `favorite`, el corazón en la esquina de la baldosa. */
 function Row({ item, favorite, action }: { item: ListEntry; favorite?: boolean; action: ReactNode }) {
@@ -80,15 +69,17 @@ export function ListOwnerMock(props: MockProps) {
   return (
     <MockFrame
       tag="Así la ve Marta"
-      label={`Así ve Marta su propia lista: su nota y cuatro cosas, con el corazón puesto en sus favoritas (${LIST.top.map((i) => i.title.toLowerCase()).join(", ")}), sin saber quién regala qué.`}
+      label={`Así ve Marta su propia lista: cuatro cosas, con el corazón puesto en sus favoritas (${LIST.top.map((i) => i.title.toLowerCase()).join(", ")}), sin saber quién regala qué.`}
       {...props}
     >
       <Card className="@container shadow-sm">
         <CardContent className="space-y-5 p-5">
-          <div className="flex items-start gap-2">
-            <p className="min-w-0 flex-1 font-heading text-lg leading-snug">«{LIST.about}»</p>
-            <FakeIconButton icon={Ellipsis} />
-          </div>
+          {/* Su nota, en su lado, es un enlace que la abre: el texto lo lee
+              quien recibe la lista (a la derecha). */}
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <StickyNote className="size-3.5" />
+            Nota
+          </p>
 
           <div className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-dashed border-input/50 py-1 pr-1 pl-3 text-sm text-muted-foreground">
             <Plus className="size-4" />
@@ -112,8 +103,11 @@ export function ListOwnerMock(props: MockProps) {
 
 /**
  * Marcar la regadera: «Lo regalo yo» se hunde y se va, y en su sitio queda
- * «Lo regalas tú», el botón lleno de la app. Los dos ocupan la misma celda,
- * así que la fila no salta.
+ * «Lo regalas tú». Los dos ocupan la misma celda, así que la fila no salta.
+ * Es el instante de marcar: en la app la fila sale después de la lista y pasa
+ * a la ocasión, con la marca terracota que lleva la regadera en el hero.
+ * Desvío asumido: allí el botón es el verde lleno; aquí va en ese terracota
+ * suave, para que el único verde lleno de la página sea «Empezar gratis».
  */
 function ClaimScene() {
   return (
@@ -121,8 +115,13 @@ function ClaimScene() {
       <FakeButton variant="outline" size="sm" className="opacity-0" {...beat("press-out", 500, 900)}>
         Lo regalo yo
       </FakeButton>
-      <FakeButton size="sm" {...beat("swap-in", 1400)}>
-        <Check />
+      <FakeButton
+        variant="outline"
+        size="sm"
+        className="border-brand-secondary/50 bg-secondary/15 dark:bg-secondary/15"
+        {...beat("swap-in", 1400)}
+      >
+        <Check className="text-brand-secondary" />
         Lo regalas tú
       </FakeButton>
     </StackCell>

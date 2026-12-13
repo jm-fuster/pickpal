@@ -1,13 +1,13 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import type { VariantProps } from "class-variance-authority";
-import { Ellipsis, Gift, Lightbulb, NotebookPen, type LucideIcon } from "lucide-react";
+import { Check, Ellipsis, Gift, Lightbulb, NotebookPen, Plus, type LucideIcon } from "lucide-react";
 import { Count } from "@/components/layout/Count";
 import { badgeVariants } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { BeatProps } from "@/components/landing/motion";
 import { PERSON, type TileSpec } from "@/components/landing/sample";
-import { giftImageFor, resolveGiftImage } from "@/lib/giftImages";
-import { listItemImageKey } from "@/lib/listItemImage";
+import { giftImageFor } from "@/lib/giftImages";
+import { listItemImageKey, listItemPhoto } from "@/lib/listItemImage";
 import { cn } from "@/lib/utils";
 
 // Piezas de las réplicas de la landing. Copian las clases de los componentes
@@ -120,6 +120,46 @@ export function StackCell({ className, children, ...rest }: HTMLAttributes<HTMLS
   );
 }
 
+/**
+ * Una foto de ejemplo en su hueco: el `FadeImg` de la app sin el fundido, que
+ * es de cliente. `className` va en el hueco (medidas, radio) y la imagen lo
+ * llena. Decorativa siempre: quien la lleva ya dice en texto qué es. `eager`
+ * solo en el hero; las demás esperan a acercarse a la pantalla.
+ */
+export function Photo({ src, className, eager = false }: { src: string; className?: string; eager?: boolean }) {
+  return (
+    <span className={cn("block overflow-hidden bg-muted/40", className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" className="size-full object-cover" />
+    </span>
+  );
+}
+
+/**
+ * La foto o el icono de algo de una lista, como `itemVisual`: la foto de
+ * ejemplo si el título nombra el objeto y, si no, el icono de su categoría.
+ */
+export function ItemVisual({
+  title,
+  className,
+  iconSize = "size-6",
+  eager,
+}: {
+  title: string;
+  className?: string;
+  iconSize?: string;
+  eager?: boolean;
+}) {
+  const stock = listItemPhoto(title);
+  if (stock) return <Photo src={stock} className={className} eager={eager} />;
+  const v = giftImageFor(listItemImageKey(title));
+  return (
+    <span className={cn("flex items-center justify-center", v.container, className)}>
+      <v.icon className={cn(iconSize, v.iconClass)} strokeWidth={1.5} />
+    </span>
+  );
+}
+
 // Como `OriginLabel` de ideaParts.tsx, en el tamaño de la tesela compacta.
 function TileOrigin({ kind }: { kind: TileSpec["kind"] }) {
   if (kind === "list") return <span className="truncate text-2xs font-medium text-brand">Lo pidió</span>;
@@ -133,71 +173,142 @@ function TileOrigin({ kind }: { kind: TileSpec["kind"] }) {
   );
 }
 
-// Como `itemVisual` e `ideaVisual` de ideaParts.tsx, sin fotos: lo de su lista
-// lleva el icono de la categoría de su título; lo tuyo, la libreta.
-const TERRACOTTA = { container: "bg-secondary/15", iconClass: "text-brand-secondary" };
-const OWN_VISUAL = { icon: NotebookPen, ...TERRACOTTA } as const;
-
-function tileVisual(spec: TileSpec) {
-  if (spec.kind === "suggested") return resolveGiftImage(spec.imageKey, "fisica");
-  if (spec.kind === "own") return OWN_VISUAL;
-  return giftImageFor(listItemImageKey(spec.title));
+// Como `itemVisual` e `ideaVisual` de ideaParts.tsx: lo de su lista y lo
+// sugerido llevan foto; lo tuyo, sin foto, la libreta en terracota.
+function TileVisual({ spec, className, eager }: { spec: TileSpec; className: string; eager?: boolean }) {
+  if (spec.kind === "suggested") return <Photo src={spec.photo} className={className} eager={eager} />;
+  if (spec.kind === "list") return <ItemVisual title={spec.title} className={className} eager={eager} />;
+  return (
+    <span className={cn("flex items-center justify-center bg-secondary/15", className)}>
+      <NotebookPen className="size-6 text-brand-secondary" strokeWidth={1.5} />
+    </span>
+  );
 }
 
 /**
- * Lo que tienes pensado, en pequeño. Desvío asumido del `TILE` de
- * OccasionPanel: más bajo, sin insignia ni tiendas, para que quepan tres
- * en una fila del móvil. El título llega a tres líneas: en el móvil y a 1024
- * la tesela mide unos 70–80 px por dentro y en dos se cortaban todos.
+ * El sello de «Ya se lo he regalado» (`GivenSeal` de OccasionPanel): cae
+ * sobre la foto. Va dentro de la tesela, así que se apaga con ella.
+ */
+function Seal({ stamp }: { stamp: BeatProps }) {
+  return (
+    <span className="absolute inset-0 grid place-items-center">
+      <span
+        className="-rotate-8 rounded-md border-2 border-current bg-card/85 px-2 py-1 text-xs font-semibold tracking-widest text-brand-secondary uppercase"
+        {...stamp}
+      >
+        Regalado
+      </span>
+    </span>
+  );
+}
+
+/**
+ * Lo que tienes pensado. Desvío asumido del `TILE` de OccasionPanel: la foto
+ * mide 80 px y no 96 hasta que la tarjeta pasa de 42rem, y el texto va un paso
+ * más pequeño, para que en el hero quepan dos filas sin que la réplica se coma
+ * la pantalla. Lo de su lista lleva, como en la app, la marca «Lo regalas tú»
+ * (`GiverPill`), su avatar y el borde en terracota. `stamp` es el compás del
+ * sello «Regalado».
  */
 export function CompactTile({
   spec,
+  stamp,
+  eager,
   className,
   ...rest
-}: { spec: TileSpec; className?: string } & HTMLAttributes<HTMLDivElement>) {
-  const visual = tileVisual(spec);
+}: { spec: TileSpec; stamp?: BeatProps; eager?: boolean; className?: string } & HTMLAttributes<HTMLDivElement>) {
+  const mine = spec.kind === "list";
   return (
     <div
-      className={cn("flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card", className)}
+      className={cn(
+        "flex h-full flex-col overflow-hidden rounded-xl border bg-card",
+        mine ? "border-brand-secondary/50" : "border-border/60",
+        className,
+      )}
       {...rest}
     >
-      <div className={cn("relative flex h-16 w-full items-center justify-center", visual.container)}>
-        <visual.icon className={cn("size-6", visual.iconClass)} strokeWidth={1.5} />
-        {spec.kind === "list" && <PersonAvatar src={PERSON.avatar} className="absolute bottom-1.5 left-1.5 size-5 ring-2 ring-card" />}
+      <div className="relative">
+        <TileVisual spec={spec} className="h-20 w-full @2xl:h-24" eager={eager} />
+        {mine && (
+          <>
+            <span className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 rounded-full bg-brand-secondary px-1.5 py-0.5 text-2xs font-medium text-primary-foreground dark:text-secondary-foreground">
+              <Check className="size-2.5 shrink-0" />
+              Lo regalas tú
+            </span>
+            <PersonAvatar src={PERSON.avatar} className="absolute bottom-1.5 left-1.5 size-6 ring-2 ring-card" />
+          </>
+        )}
+        {stamp && <Seal stamp={stamp} />}
       </div>
       <div className="flex flex-1 flex-col gap-0.5 p-2.5 pt-2">
         <div className="flex items-center justify-between gap-1">
           <TileOrigin kind={spec.kind} />
           <Ellipsis className="size-3.5 shrink-0 text-muted-foreground" />
         </div>
-        <p className="line-clamp-3 font-sans text-[13px] leading-snug font-medium">{spec.title}</p>
+        <p className="line-clamp-2 font-sans text-sm leading-snug font-medium">{spec.title}</p>
         <p className="text-xs text-muted-foreground">{spec.price}</p>
       </div>
     </div>
   );
 }
 
+/** La casilla punteada del final de la rejilla, «Apuntar una idea». */
+export function AddTile({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn(
+        "flex h-full min-h-28 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-input/50 p-3 text-center text-muted-foreground",
+        className,
+      )}
+      {...rest}
+    >
+      <Plus className="size-4" />
+      <span className="text-xs font-medium text-foreground">Apuntar una idea</span>
+    </div>
+  );
+}
+
 /**
- * OccasionPanel en su estado urgente. El tinte va en una capa aparte
- * encima de la neutra para poder fundirlo (`urgentBeat`); sin compás, la capa
- * urgente es el fotograma final. `countBeat` anima la línea entera de «Lo
- * que tienes pensado». Nunca un h2: dentro de una réplica no hay títulos.
+ * Los chips de ocasión de encima de la tarjeta: el de la ocasión abierta, con
+ * cuántas cosas tienes pensadas, y «+ Ocasión». Sin la fecha («24 sep») que
+ * lleva el chip real, como el resto de la landing.
+ */
+export function OccasionChips({ label, count }: { label: string; count: ReactNode }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-primary bg-primary px-3.5 text-sm text-primary-foreground">
+        <span className="font-medium">{label}</span>
+        <Count inverted className="ml-0">
+          {count}
+        </Count>
+      </span>
+      <span className="inline-flex h-9 items-center gap-1 rounded-full border border-dashed border-input px-3.5 text-sm font-medium">
+        <Plus className="size-4" />
+        Ocasión
+      </span>
+    </div>
+  );
+}
+
+/**
+ * OccasionPanel en su estado urgente, con la tarjeta como la deja la app desde
+ * el 12-dic-2026: título con su «⋯», la línea de cuándo, «Buscar ideas» debajo
+ * y la rejilla de dos columnas (tres desde 42rem) que acaba en «Apuntar una
+ * idea». El tinte va en una capa aparte encima de la neutra para poder
+ * fundirlo (`urgentBeat`); sin compás, la capa urgente es el fotograma final.
+ * Nunca un h2: dentro de una réplica no hay títulos.
  */
 export function OccasionCard({
   title,
   meta,
-  count,
   urgentBeat,
   titleBeat,
-  countBeat,
   children,
 }: {
   title: string;
   meta: ReactNode;
-  count: ReactNode;
   urgentBeat?: BeatProps;
   titleBeat?: BeatProps;
-  countBeat?: BeatProps;
   children: ReactNode;
 }) {
   return (
@@ -207,33 +318,27 @@ export function OccasionCard({
         className="absolute inset-0 rounded-2xl border border-primary/60 bg-[color-mix(in_oklab,var(--primary)_5%,var(--background))]"
         {...urgentBeat}
       />
-      <div className="relative space-y-5">
-        <div className="flex flex-col gap-4 @md:flex-row @md:items-center @md:justify-between">
-          <div className="min-w-0 space-y-1">
+      <div className="relative space-y-4">
+        <div className="min-w-0 space-y-1">
+          <div className="flex items-start justify-between gap-2">
             <p className="origin-bottom-left font-heading text-2xl leading-tight font-semibold" {...titleBeat}>
               {title}
             </p>
-            <p className="text-sm text-muted-foreground">{meta}</p>
+            <FakeIconButton icon={Ellipsis} />
           </div>
-          {/* Desvío asumido: en la app es el botón primario. Aquí va en
-              outline para que el único verde lleno de la página sea el
-              «Empezar gratis» de verdad: en el móvil quedaban dos barras
-              verdes iguales, una debajo de otra, y solo una funcionaba. */}
-          <FakeButton variant="outline" className="w-full @md:w-auto">
-            <Gift className="size-4" />
-            Buscar ideas
-          </FakeButton>
+          <p className="text-sm text-muted-foreground">{meta}</p>
         </div>
+        {/* Desvío asumido: en la app es el botón primario. Aquí va en
+            outline para que el único verde lleno de la página sea el
+            «Empezar gratis» de verdad: en el móvil quedaban dos barras
+            verdes iguales, una debajo de otra, y solo una funcionaba. */}
+        <FakeButton variant="outline" className="w-full sm:w-auto">
+          <Gift className="size-4" />
+          Buscar ideas
+        </FakeButton>
         <div className="space-y-3">
-          <p className="text-sm font-medium" {...countBeat}>
-            Lo que tienes pensado<Count>{count}</Count>
-          </p>
-          {/* Por debajo de @sm (tarjeta de 384 px; en el móvil mide ~318), como
-              el carrusel de la app: teselas de 144 px en fila y la tercera
-              asomando. Con tres columnas a 390 px de pantalla cada una medía
-              ~78 y los títulos iban a tres líneas. En escritorio (430) siguen
-              las tres columnas. */}
-          <div className="flex gap-2 overflow-hidden *:w-36 *:shrink-0 @sm:grid @sm:grid-cols-3 @sm:*:w-auto">{children}</div>
+          <p className="text-sm font-medium">Lo que tienes pensado</p>
+          <div className="grid grid-cols-2 gap-2.5 @2xl:grid-cols-3">{children}</div>
         </div>
       </div>
     </div>

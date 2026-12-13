@@ -14,9 +14,10 @@ import { cn } from "@/lib/utils";
 // Las ocultas van con display:none, fuera del árbol accesible, y al volver a
 // mostrarse sus tarjetas repiten la entrada.
 //
-// Desvíos asumidos de GiftsPanel: sin recuentos (aquí cada filtro enseña tres
-// ejemplos, y «Todas · 3» junto a «Para comprar · 3» no cuadraría) y con una
-// leyenda visible, porque es lo único de la página que responde.
+// Desvíos asumidos de GiftsPanel: sin recuentos (aquí «Todas» enseña seis
+// ejemplos y cada tipo tres, y las cifras no cuadrarían con una tanda de
+// nueve) y con una leyenda visible, porque es lo único de la página que
+// responde. La rejilla es la del panel: dos columnas, tres desde md.
 
 const FILTERS = [{ value: MIXED_GIFT_TYPE, label: "Todas" }, ...IDEA_KINDS];
 
@@ -66,14 +67,15 @@ export function IdeasSwitcher() {
               key={f.value}
               data-set={f.value}
               aria-label={`Ideas de ejemplo: ${f.label}`}
-              className="grid gap-4 sm:grid-cols-2 md:grid-cols-3"
+              className="grid grid-cols-2 gap-3 md:grid-cols-3"
             >
-              {IDEAS[f.value].map((idea, i) => (
+              {IDEAS[f.value].map((idea, i, all) => (
                 <li
                   key={idea.title}
                   style={{ "--landing-i": i } as CSSProperties}
-                  // La tercera solo cabe en la fila de tres: en dos columnas quedaría huérfana.
-                  className={i === 2 ? "max-md:hidden" : undefined}
+                  // En el móvil, dos filas como mucho y sin huérfanas: cuatro de
+                  // las seis de «Todas» y dos de las tres de cada tipo.
+                  className={i >= Math.min(4, all.length - (all.length % 2)) ? "max-md:hidden" : undefined}
                 >
                   <IdeaExampleCard idea={idea} />
                 </li>
