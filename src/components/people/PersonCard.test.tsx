@@ -1,0 +1,80 @@
+import type { ComponentProps } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Doc, Id } from "../../../convex/_generated/dataModel";
+import { PersonCard, type NextDate } from "./PersonCard";
+
+// Lo de la derecha de la fila (13-dic-2026): «Decidido», «N ideas», el botón de
+// ideas o nada. Un solo hueco, y manda en ese orden.
+
+const person = {
+  _id: "p1" as Id<"people">,
+  _creationTime: 0,
+  clerkUserId: "user_1",
+  name: "Marta",
+  relationship: "friend",
+  interests: [],
+} as unknown as Doc<"people">;
+
+const next: NextDate = {
+  dateId: "d1" as Id<"importantDates">,
+  label: "Cumpleaños",
+  days: 12,
+  month: 3,
+  day: 4,
+};
+
+const render = (props: Partial<ComponentProps<typeof PersonCard>> = {}) =>
+  renderToStaticMarkup(<PersonCard person={person} currentUserId="user_1" next={next} {...props} />);
+
+describe("PersonCard · lo de la derecha", () => {
+  it("«Decidido» gana a las ideas guardadas y al botón", () => {
+    const html = render({ decided: true, ideas: 3, showIdeas: true });
+    expect(html).toContain("Decidido");
+    expect(html).not.toContain("ocasion=");
+    expect(html).not.toContain("Ideas de regalo");
+  });
+
+  it("con ideas guardadas abre la ficha en esa ocasión", () => {
+    const html = render({ ideas: 3, showIdeas: true });
+    expect(html).toContain("3 ideas<span");
+    expect(html).toContain('href="/seres-queridos/p1?ocasion=d1"');
+    expect(html).toContain('<span class="sr-only"> para Marta</span>');
+    expect(html).not.toContain("Ideas de regalo");
+  });
+
+  it("una sola idea va en singular", () => {
+    expect(render({ ideas: 1 })).toContain("1 idea<span");
+  });
+
+  it("sin ideas y con la fecha cerca, el botón de ideas", () => {
+    const html = render({ showIdeas: true });
+    expect(html).toContain("Ideas de regalo");
+    expect(html).toContain('href="/seres-queridos/p1/gifts?occasion=Cumplea%C3%B1os"');
+  });
+
+  it("sin ideas y con la fecha lejos, nada", () => {
+    const html = render();
+    expect(html).not.toContain("Ideas de regalo");
+    expect(html).not.toContain("Decidido");
+  });
+
+  it("no pinta nada mientras llegan las cifras", () => {
+    const html = render({ actionsReady: false, decided: true, ideas: 3, showIdeas: true });
+    expect(html).not.toContain("Decidido");
+    expect(html).not.toContain("ideas");
+    expect(html).not.toContain("Ideas de regalo");
+  });
+
+  it("sin fechas por delante, «Añadir ocasión» en vez de la fecha", () => {
+    const html = render({ next: null, ideas: 3, showIdeas: true });
+    expect(html).toContain("Añadir ocasión");
+    expect(html).toContain('href="/seres-queridos/p1?ocasion=nueva"');
+    expect(html).not.toContain("ideas<span");
+    expect(html).not.toContain("Ideas de regalo");
+  });
+
+  it("también en una ficha compartida, que admite ocasiones", () => {
+    expect(render({ next: null, currentUserId: "user_2" })).toContain("Añadir ocasión");
+  });
+});

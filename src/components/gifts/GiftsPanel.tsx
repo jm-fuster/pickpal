@@ -22,6 +22,8 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { GiftRecommendationCard } from "@/components/gifts/GiftRecommendationCard";
 import { GenerationProgress } from "@/components/gifts/GenerationProgress";
+import { BudgetChips } from "@/components/gifts/BudgetChips";
+import { budgetChipFor } from "@/lib/budgetChips";
 import { BackLink } from "@/components/layout/BackLink";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { LoadingFallback } from "@/components/layout/LoadingFallback";
@@ -512,60 +514,66 @@ export function GiftsPanel({
 
       <div ref={controlsRef} className="rounded-2xl border border-dashed border-border/70 bg-card/40 p-5 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-          {events && events.length === 1 ? (
-            // Con una sola ocasión no hay nada que elegir: un desplegable con
-            // una opción solo hacía abrirse para enseñar lo mismo.
-            <div className="space-y-2">
-              <p className="text-sm leading-none font-medium">Ocasión</p>
-              <p className="flex min-h-9 items-center gap-2 text-sm">
-                <span aria-hidden className="size-2 shrink-0 rounded-full bg-secondary" />
-                <span>
-                  {events[0].label}
-                  <span className="text-muted-foreground">{formatBudget(events[0].budgetMin, events[0].budgetMax)}</span>
-                </span>
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <Label>¿Para qué ocasión?</Label>
-              <Select
-                value={occasion}
-                onValueChange={(v) => {
-                  if (!v) return;
-                  setOccasionChoice(v);
-                  setOccasionInvalid(false);
-                  setIdeas(null);
-                  setKindFilter("todas");
-                  // savedTitles no se vacía: una idea guardada en esta sesión
-                  // sigue guardada al cambiar de ocasión, porque misma persona y
-                  // mismo título son la misma idea en cualquier ocasión.
-                }}
-              >
-                <SelectTrigger
-                  id="gift-occasion-trigger"
-                  aria-label="Ocasión"
-                  aria-invalid={occasionInvalid || undefined}
-                  className="w-full sm:w-56"
+          <div className="min-w-0 space-y-4">
+            {events && events.length === 1 ? (
+              // Con una sola ocasión no hay nada que elegir: un desplegable con
+              // una opción solo hacía abrirse para enseñar lo mismo.
+              <div className="space-y-2">
+                <p className="text-sm leading-none font-medium">Ocasión</p>
+                <p className="flex min-h-9 items-center gap-2 text-sm">
+                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-secondary" />
+                  <span>
+                    {events[0].label}
+                    {/* Con chips, el presupuesto ya se ve en ellos. */}
+                    {budgetChipFor(events[0].budgetMin, events[0].budgetMax) === undefined && (
+                      <span className="text-muted-foreground">{formatBudget(events[0].budgetMin, events[0].budgetMax)}</span>
+                    )}
+                  </span>
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label>¿Para qué ocasión?</Label>
+                <Select
+                  value={occasion}
+                  onValueChange={(v) => {
+                    if (!v) return;
+                    setOccasionChoice(v);
+                    setOccasionInvalid(false);
+                    setIdeas(null);
+                    setKindFilter("todas");
+                    // savedTitles no se vacía: una idea guardada en esta sesión
+                    // sigue guardada al cambiar de ocasión, porque misma persona y
+                    // mismo título son la misma idea en cualquier ocasión.
+                  }}
                 >
-                  <SelectValue placeholder="Elige una ocasión" />
-                </SelectTrigger>
-                <SelectContent>
-                  {events && events.length > 0 ? (
-                    events.map((ev) => (
-                      <SelectItem key={ev._id} value={ev.label}>
-                        {ev.label}
-                        {formatBudget(ev.budgetMin, ev.budgetMax)}
+                  <SelectTrigger
+                    id="gift-occasion-trigger"
+                    aria-label="Ocasión"
+                    aria-invalid={occasionInvalid || undefined}
+                    className="w-full sm:w-56"
+                  >
+                    <SelectValue placeholder="Elige una ocasión" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {events && events.length > 0 ? (
+                      events.map((ev) => (
+                        <SelectItem key={ev._id} value={ev.label}>
+                          {ev.label}
+                          {formatBudget(ev.budgetMin, ev.budgetMax)}
+                        </SelectItem>
+                      ))
+                    ) : (
+                      <SelectItem value="__none__" disabled>
+                        Sin ocasiones guardadas
                       </SelectItem>
-                    ))
-                  ) : (
-                    <SelectItem value="__none__" disabled>
-                      Sin ocasiones guardadas
-                    </SelectItem>
-                  )}
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            {selectedEvent && <BudgetChips event={selectedEvent} />}
+          </div>
           {/* Desktop: botón inline junto al selector de ocasión */}
           <Button
             size="lg"

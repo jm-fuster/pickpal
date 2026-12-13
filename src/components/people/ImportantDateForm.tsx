@@ -129,8 +129,11 @@ export function ImportantDateForm({
         {/* Nombre — full width on both breakpoints */}
         <div className="space-y-2">
           <Label htmlFor="date-label">Nombre</Label>
+          {/* Abierto desde fuera (el chip «+ Ocasión» o «Añadir ocasión» de la
+              lista), el cursor ya está en el nombre. */}
           <Input
             id="date-label"
+            autoFocus={open !== undefined}
             placeholder="Cumpleaños, Aniversario…"
             aria-invalid={errors.label ? true : undefined}
             aria-describedby={errors.label ? "date-label-error" : undefined}

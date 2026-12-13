@@ -36,3 +36,9 @@ export const JUST_CREATED_PARAM = "alta";
  * elegida. Lo usa «3 ideas» en la fila de «Seres queridos» (PersonCard).
  */
 export const OCCASION_PARAM = "ocasion";
+
+/**
+ * `?ocasion=nueva`: la ficha se abre con el formulario de ocasión desplegado.
+ * Lo usa «Añadir ocasión» en la fila de quien no tiene fechas (PersonCard).
+ */
+export const NEW_OCCASION = "nueva";

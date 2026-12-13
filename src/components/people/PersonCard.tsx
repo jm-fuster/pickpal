@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { Bookmark, Check, Gift } from "lucide-react";
+import { Bookmark, Check, Gift, Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent } from "@/components/ui/card";
 import { nextDatePhrase } from "@/lib/dates";
 import { URGENT_DAYS } from "@/lib/nextOccasion";
-import { OCCASION_PARAM, relationshipLabel } from "@/lib/options";
+import { NEW_OCCASION, OCCASION_PARAM, relationshipLabel } from "@/lib/options";
 import { cn } from "@/lib/utils";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 
@@ -37,7 +37,8 @@ export type NextDate = {
  * próxima fecha debajo y, a la derecha, en qué punto estás con su regalo (13-dic-2026):
  * «Decidido» si ya lo tienes, «3 ideas» si guardaste alguna para esa
  * ocasión (abre la ficha en ella) o, si la fecha está cerca (`showIdeas`), el
- * botón de ideas. Toda la fila abre la ficha: el enlace del nombre se estira sobre la
+ * botón de ideas. Sin fechas, «Añadir ocasión» va en la línea
+ * de la fecha y no a la derecha: así no le quita sitio a un nombre largo. Toda la fila abre la ficha: el enlace del nombre se estira sobre la
  * tarjeta con `after:inset-0`, y el botón va por encima (`z-10`) para no anidar
  * un control dentro de otro.
  *
@@ -125,7 +126,14 @@ export function PersonCard({
               {next.label}, <span className="whitespace-nowrap">{when}</span>
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">Sin fechas apuntadas</p>
+            <Link
+              href={`/seres-queridos/${person._id}?${OCCASION_PARAM}=${NEW_OCCASION}`}
+              className={cn(buttonVariants({ variant: "outline", size: "xs" }), "relative z-10 mt-1 text-[0.8rem]")}
+            >
+              <Plus aria-hidden />
+              Añadir ocasión
+              <span className="sr-only"> para {person.name}</span>
+            </Link>
           )}
         </div>
 

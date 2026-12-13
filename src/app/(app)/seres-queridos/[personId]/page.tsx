@@ -32,7 +32,7 @@ import { BirthProfileOffer, loadImportantDateForm } from "@/components/people/Oc
 import { GiftHistoryCard, loadGiftHistoryForm } from "@/components/people/GiftHistoryCard";
 import type { GiveTarget, SharedList } from "@/components/people/ideaParts";
 import { cn } from "@/lib/utils";
-import { JUST_CREATED_PARAM, OCCASION_PARAM } from "@/lib/options";
+import { JUST_CREATED_PARAM, NEW_OCCASION, OCCASION_PARAM } from "@/lib/options";
 import { closestOccasionLabel } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
 import { occasionChips, selectedChip, type OccasionKey } from "@/lib/occasions";
@@ -122,21 +122,27 @@ function PersonDetailContent({
   const [removingDate, setRemovingDate] = useState<{ date: Dates[number]; ideas: number } | null>(null);
   const [giving, setGiving] = useState<GiveTarget | null>(null);
   const [tab, setTab] = useState<Tab>(justCreated && isOwner ? "sobre" : "regalos");
+  // `?ocasion=nueva` («Añadir ocasión» en la lista) no es una ocasión: abre
+  // el formulario para crearla.
+  const askedNew = askedOccasion === NEW_OCCASION;
   const [wantedOccasion, setWantedOccasion] = useState<OccasionKey<Id<"importantDates">> | null>(
-    askedOccasion as Id<"importantDates"> | null,
+    askedNew ? null : (askedOccasion as Id<"importantDates"> | null),
   );
+  const [creatingOccasion, setCreatingOccasion] = useState(askedNew);
   // En escritorio la ficha sigue montada si se toca «3 ideas» de la persona que
   // ya está abierta: la ocasión pedida se aplica al cambiar, durante el render.
   // Un id que no es suyo no hace nada: `selectedChip` cae en el primero.
   const [seenOccasion, setSeenOccasion] = useState(askedOccasion);
   if (askedOccasion !== seenOccasion) {
     setSeenOccasion(askedOccasion);
-    if (askedOccasion) {
+    if (askedOccasion === NEW_OCCASION) {
+      setCreatingOccasion(true);
+      setTab("regalos");
+    } else if (askedOccasion) {
       setWantedOccasion(askedOccasion as Id<"importantDates">);
       setTab("regalos");
     }
   }
-  const [creatingOccasion, setCreatingOccasion] = useState(false);
 
   // ── Shared save (silent on success, toast on error) ──
   type SaveFields = AboutFields & { name?: string; relationship?: string; avatarUrl?: string };
