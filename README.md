@@ -31,8 +31,8 @@ and let a model think with you when the date comes around.
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/agenda-dark.png">
-  <img src="docs/screenshots/agenda-light.png" alt="Upcoming dates grouped by how soon they are, each with the person, the occasion and its budget (an earlier version of the home screen)" width="900">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/people-dark.png">
+  <img src="docs/screenshots/people-light.png" alt="The home screen: four people ordered by their next date, each with a gift-ideas button or the number of ideas saved, under a folded summary of what you are going to give" width="900">
 </picture>
 
 ## What it is
@@ -74,7 +74,7 @@ quota and nothing about the person leaves the device to power them. Editing is
 inline autosave; `/seres-queridos/[personId]/edit` exists only as a redirect back
 to the detail page.
 
-<img src="docs/screenshots/person-light.png" alt="A person page: her next birthday with an idea already noted, the gift history, her dates, her interests and notes, and her sizes and allergies" width="900">
+<img src="docs/screenshots/person-light.png" alt="A person page open beside the list: Marta's occasions with Christmas selected, her own list with a button to mark what you will give, and the gift history" width="900">
 
 **One occasion at a time.** A person's page is organised by occasion: chips on a
 phone, a rail inside the card on a desktop, upcoming ones first. Each occasion

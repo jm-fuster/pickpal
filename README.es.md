@@ -31,8 +31,8 @@ y deja que la IA piense contigo cuando llegue el momento.
 </picture>
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/agenda-dark.png">
-  <img src="docs/screenshots/agenda-light.png" alt="Fechas próximas agrupadas por cercanía, cada una con su persona, la ocasión y el presupuesto (una versión anterior de la pantalla de entrada)" width="900">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/people-dark.png">
+  <img src="docs/screenshots/people-light.png" alt="La pantalla de entrada: cuatro personas ordenadas por su próxima fecha, cada una con el botón de ideas o el número de ideas guardadas, bajo el resumen plegado de lo que vas a regalar" width="900">
 </picture>
 
 ## Qué es
@@ -68,7 +68,7 @@ las sugerencias no gastan cuota del modelo y nada de la persona sale del disposi
 darlas. Se edita en el sitio y se guarda solo; `/seres-queridos/[personId]/edit` existe
 solo como redirección a la página de detalle.
 
-<img src="docs/screenshots/person-light.png" alt="La página de una persona: su próximo cumpleaños con una idea ya apuntada, el historial de regalos, sus fechas, sus intereses y notas, y sus tallas y alergias" width="900">
+<img src="docs/screenshots/person-light.png" alt="La página de una persona abierta junto a la lista: las ocasiones de Marta con Navidad elegida, su propia lista con el botón para marcar lo que regalas tú, y el historial de regalos" width="900">
 
 **Una ocasión cada vez.** La página de una persona se ordena por ocasiones: chips en el
 móvil y un carril dentro de la tarjeta en el ordenador, con las que vienen primero. Cada

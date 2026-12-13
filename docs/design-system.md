@@ -2816,7 +2816,7 @@ Primera pasada sobre la lista «Cambios del código que faltan en el Figma» del
 
 - Publicar la librería y actualizar Community (portada y carrusel exportados de nuevo), con el número de versión que toque.
 - El `Sidebar` entero no es componente (sí `Sidebar Link`, con su `Collapsed`).
-- Las capturas de los README (`agenda-*`, la ficha y las ideas son de antes de diciembre): piden sesión iniciada.
+- Capturas de los README: rehechas el 13-dic con `scripts/screenshots.mjs --auth --person Marta` (lista en claro y oscuro, ficha, ideas en claro y oscuro). Las `agenda-*` se borran. `settings-light.png` no se usa en los README y sigue siendo la de octubre.
 
 ---
 

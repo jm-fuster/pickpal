@@ -3,6 +3,7 @@
 //   node scripts/screenshots.mjs                 # public pages only, headless
 //   node scripts/screenshots.mjs --auth          # opens a window, you sign in, it shoots the app
 //   node scripts/screenshots.mjs --auth --generate   # also generates one batch of ideas
+//   node scripts/screenshots.mjs --auth --person Marta   # whose profile to shoot
 //   node scripts/screenshots.mjs --auth --base https://pickpal.example.com
 //
 // Talks to Chrome over the DevTools Protocol, so it needs nothing beyond
@@ -37,6 +38,7 @@ const PROFILE = path.resolve(arg("profile", path.join(OUT, ".profile")));
 const WAIT_MS = Number(arg("wait", "600")) * 1000; // how long --auth waits for you to sign in
 const GENERATE = has("generate"); // run one real gift generation before shooting
 const OCCASION = arg("occasion", "Cumpleaños");
+const PERSON = arg("person", ""); // part of a name; default is whoever comes first
 
 const CHROME = [
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -68,11 +70,11 @@ const APP_SHOTS = [
   ["people-light", "/seres-queridos", "light", false, 2600],
   ["people-dark", "/seres-queridos", "dark", false, 2600],
   ["new-person-light", "/seres-queridos/new", "light", false, 1800],
-  ["person-light", "/seres-queridos/{person}", "light", true, 2400],
+  ["person-light", "/seres-queridos/{person}", "light", true, 5000],
   // With the occasion in the URL, as in the generation step below: without it
   // the panel opens on «Elige un evento» and shows no batch.
-  ["gifts-light", "/seres-queridos/{person}/gifts?occasion={occasion}", "light", true, 3200],
-  ["gifts-dark", "/seres-queridos/{person}/gifts?occasion={occasion}", "dark", true, 3200],
+  ["gifts-light", "/seres-queridos/{person}/gifts?occasion={occasion}", "light", true, 5000],
+  ["gifts-dark", "/seres-queridos/{person}/gifts?occasion={occasion}", "dark", true, 5000],
   ["settings-light", "/settings", "light", true, 2200],
 ];
 
@@ -204,18 +206,69 @@ async function maskEmails() {
   }
 }
 
+// The dev server draws its own badge in a corner (nextjs-portal). It is not
+// part of the product, so it stays out of the picture.
+async function hideDevBadge() {
+  try {
+    await cdp.send("Runtime.evaluate", {
+      expression: 'document.querySelectorAll("nextjs-portal").forEach((e) => { e.style.display = "none"; })',
+    });
+  } catch {
+    // Not worth failing a capture over.
+  }
+}
+
 async function shoot(name, fullPage) {
   await maskEmails();
-  const clip = { x: 0, y: 0, width: WIDTH, height: HEIGHT, scale: 1 };
+  await hideDevBadge();
+  // A full-page shot grows the window to the height of the content instead of
+  // capturing beyond the viewport: that way the columns that fill the screen
+  // (sidebar, list) reach the bottom, and lazy photos further down get loaded.
+  let height = HEIGHT;
+  if (fullPage) {
+    const measured = await cdp.send("Runtime.evaluate", {
+      expression:
+        "Math.max(document.documentElement.scrollHeight, ...[...document.querySelectorAll('main, [data-scroll], aside, section, div')].map((e) => e.scrollHeight))",
+      returnByValue: true,
+    });
+    height = Math.min(Math.max(HEIGHT, Math.ceil(Number(measured.result.value) || HEIGHT)), 4000);
+    if (height !== HEIGHT) {
+      await cdp.send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height, deviceScaleFactor: SCALE, mobile: false });
+      await sleep(2500);
+      await maskEmails();
+      await hideDevBadge();
+    }
+  }
+  const clip = { x: 0, y: 0, width: WIDTH, height, scale: 1 };
   const res = await cdp.send("Page.captureScreenshot", {
     format: "png",
-    captureBeyondViewport: fullPage,
     optimizeForSpeed: false,
-    ...(fullPage ? {} : { clip }),
+    clip,
   });
+  if (height !== HEIGHT) {
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: WIDTH, height: HEIGHT, deviceScaleFactor: SCALE, mobile: false });
+  }
   const file = path.join(OUT, name + ".png");
   writeFileSync(file, Buffer.from(res.data, "base64"));
   console.log("  saved " + file);
+}
+
+// Every person in the list, in the order the list shows them.
+async function people() {
+  const expression = `(() => {
+    const seen = new Set();
+    const out = [];
+    for (const a of document.querySelectorAll('a[href^="/seres-queridos/"]')) {
+      const id = (a.getAttribute("href").split("/")[2] || "").split("?")[0];
+      if (!id || id === "new" || !/^[a-z0-9]{20,}$/.test(id) || seen.has(id)) continue;
+      seen.add(id);
+      const row = a.closest("li, article, [data-slot=card]") || a;
+      out.push({ id, text: (row.textContent || "").trim() });
+    }
+    return out;
+  })()`;
+  const res = await cdp.send("Runtime.evaluate", { expression, returnByValue: true });
+  return res.result.value || [];
 }
 
 async function firstPersonId() {
@@ -302,13 +355,37 @@ if (AUTH) {
     chrome.kill();
     process.exit(1);
   }
-  console.log("  using person " + personId + " for the gift shots");
+  let giftsPersonId = personId;
+  const everyone = await people();
+  if (PERSON) {
+    const hit = everyone.find((p) => p.text.toLowerCase().includes(PERSON.toLowerCase()));
+    if (hit) giftsPersonId = hit.id;
+    else console.log("  nobody matches --person " + PERSON + "; using the first one");
+  }
+  const profilePersonId = giftsPersonId;
+  // The gift shots want a batch that already exists: look for a person who has
+  // one for this occasion rather than spending a generation.
+  if (!GENERATE) {
+    const order = [giftsPersonId, ...everyone.map((p) => p.id).filter((id) => id !== giftsPersonId)];
+    let found = "";
+    for (const id of order) {
+      await go("/seres-queridos/" + id + "/gifts?occasion=" + encodeURIComponent(OCCASION), "light", 3500);
+      const res = await cdp.send("Runtime.evaluate", {
+        expression: '/Regenerar/.test(document.body.innerText || "")',
+        returnByValue: true,
+      });
+      if (res.result.value) { found = id; break; }
+    }
+    if (found) giftsPersonId = found;
+    else console.log("  nobody has a batch for " + OCCASION + ": the gift shots will show the empty state");
+  }
+  console.log("  using person " + profilePersonId + " for the profile and " + giftsPersonId + " for the gift shots");
 
   if (GENERATE) {
     // Must happen in this same browser: Chrome drops the Clerk session cookie
     // when it closes, so a second process would arrive signed out.
     console.log("  generating one batch of ideas (spends 1 of the 10 daily)");
-    await go("/seres-queridos/" + personId + "/gifts?occasion=" + encodeURIComponent(OCCASION), "light", 5000);
+    await go("/seres-queridos/" + giftsPersonId + "/gifts?occasion=" + encodeURIComponent(OCCASION), "light", 5000);
 
     const clicked = await cdp.send("Runtime.evaluate", {
       expression: `(() => {
@@ -354,7 +431,9 @@ if (AUTH) {
   }
   shots = APP_SHOTS.map(([name, route, theme, full, settle]) => [
     name,
-    route.replace("{person}", personId).replace("{occasion}", encodeURIComponent(OCCASION)),
+    route
+      .replace("{person}", name.startsWith("gifts") ? giftsPersonId : profilePersonId)
+      .replace("{occasion}", encodeURIComponent(OCCASION)),
     theme,
     full,
     settle,
