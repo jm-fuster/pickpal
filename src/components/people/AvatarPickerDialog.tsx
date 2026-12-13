@@ -32,8 +32,8 @@ interface AvatarPickerDialogProps {
 // Envuelve el personalizador por rasgos en un diálogo con borrador. El estado del
 // avatar (`build`) vive aquí, no en el `AvatarPicker`, para poder pintar el preview
 // en la cabecera fija mientras los selectores scrollean — así el avatar nunca se
-// pierde de vista. Los ajustes solo se persisten al confirmar. Compartido por el
-// formulario de alta (`PersonForm`) y la ficha de persona.
+// pierde de vista. Los ajustes solo se persisten al confirmar. Lo usa la
+// cabecera de la ficha (el alta ya no pide avatar desde el 13-dic-2026).
 export function AvatarPickerDialog({ value, onChange, trigger }: AvatarPickerDialogProps) {
   const [open, setOpen] = useState(false);
   const [build, setBuild] = useState<AvatarBuild>(() => parseAvatarUrl(value) ?? DEFAULT_BUILD);

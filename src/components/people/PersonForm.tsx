@@ -1,417 +1,67 @@
 "use client";
 
 import { useState } from "react";
-import {
-  useForm,
-  Controller,
-  useFieldArray,
-  useWatch,
-  type Control,
-} from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
+import { CalendarDays } from "lucide-react";
 import { userErrorMessage } from "@/lib/errors";
-import { CalendarX2, Camera, Plus, Repeat2, Shuffle, Trash2, UserRound } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import {
-  personFormSchema,
-  importantDateSchema,
-  type PersonFormValues,
-  type ImportantDateFormValues,
-  RELATIONSHIPS,
-} from "@/lib/schemas";
+import { personFormSchema, type PersonFormValues, RELATIONSHIPS } from "@/lib/schemas";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+import { DatePickerDialog, MONTHS, formatDate } from "./DatePickerDialog";
 
-import { InterestTagInput } from "./InterestTagInput";
-import { BrandTagInput } from "./BrandTagInput";
-import { AiNotesNotice } from "./AiNotesNotice";
-import { randomAvatarUrl } from "./AvatarPicker";
-import { AvatarPickerDialog } from "./AvatarPickerDialog";
-import { BudgetRangeSlider } from "./BudgetRangeSlider";
-import { DatePickerDialog, MONTHS, formatDate as formatEventDate } from "./DatePickerDialog";
+/** Un número escrito en un campo, o nada si está vacío. */
+const numberOrUndefined = (raw: string) => (raw.trim() === "" ? undefined : Number(raw));
 
-// ─── Inline add-event form ────────────────────────────────────────────────────
-
-function AddEventForm({
-  onAdd,
+/**
+ * El alta de una persona (13-dic-2026, maqueta HTML aprobada por Jorge): el
+ * nombre, la relación y, si lo sabes, su cumpleaños. Antes eran diez campos en
+ * dos tarjetas y el cumpleaños había que añadirlo a mano como una ocasión más;
+ * quien se lo saltaba dejaba a la persona sin avisos. Lo demás se rellena en
+ * la ficha, que se abre con «Gustos» en edición.
+ *
+ * Ver docs/design-system.md · «Alta de una persona».
+ */
+export function PersonForm({
+  onSubmit,
   onCancel,
 }: {
-  onAdd: (values: ImportantDateFormValues) => void;
+  onSubmit: (values: PersonFormValues) => Promise<void>;
   onCancel: () => void;
 }) {
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    control,
-    formState: { errors },
-  } = useForm<ImportantDateFormValues>({
-    resolver: zodResolver(importantDateSchema),
-    defaultValues: {
-      label: "",
-      month: undefined as unknown as number,
-      day: undefined as unknown as number,
-      year: undefined,
-      recurring: true,
-      budgetMinEuros: undefined,
-      budgetMaxEuros: undefined,
-    },
-  });
-
-  const watchedBudgetMin = useWatch({ control, name: "budgetMinEuros" });
-  const watchedBudgetMax = useWatch({ control, name: "budgetMaxEuros" });
-  const watchedRecurring = useWatch({ control, name: "recurring" });
-  const watchedYear = useWatch({ control, name: "year" });
-  const watchedMonth = useWatch({ control, name: "month" });
-  const watchedDay = useWatch({ control, name: "day" });
-
-  return (
-    <div
-      className="space-y-3 rounded-lg bg-background/60 p-3 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200"
-      onKeyDown={(e) => {
-        // AddEventForm es un <div> dentro del <form> de PersonForm (no se pueden
-        // anidar <form> en HTML). Sin esto, pulsar Enter en cualquier input
-        // dispara el submit implícito del form EXTERIOR → crea la persona con la
-        // fecha a medias y navega a su ficha, impidiendo añadir más de una al
-        // crear. Interceptamos Enter en los inputs para que confirme el evento
-        // (mismo comportamiento que el Enter de un <form> real, como en
-        // ImportantDateForm), no la persona.
-        if (e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT") {
-          e.preventDefault();
-          handleSubmit(onAdd)();
-        }
-      }}
-    >
-      <DatePickerDialog
-        open={pickerOpen}
-        day={watchedDay ?? 1}
-        month={watchedMonth ?? 1}
-        year={watchedYear}
-        onChange={(d, m, y) => {
-          setValue("day", d, { shouldValidate: true });
-          setValue("month", m, { shouldValidate: true });
-          setValue("year", y as number | undefined);
-        }}
-        onClose={() => setPickerOpen(false)}
-      />
-
-      {/* Etiqueta */}
-      <div className="space-y-2">
-        <Label htmlFor="ae-label" className="text-xs">Nombre</Label>
-        <Input
-          id="ae-label"
-          placeholder="Cumpleaños, Aniversario…"
-          aria-invalid={errors.label ? true : undefined}
-          aria-describedby={errors.label ? "ae-label-error" : undefined}
-          {...register("label")}
-        />
-        {errors.label ? (
-          <p id="ae-label-error" className="text-sm text-destructive">{errors.label.message}</p>
-        ) : null}
-      </div>
-
-      {/* Hidden RHF registrations — kept in sync from desktop inputs and mobile picker */}
-      <input type="hidden" {...register("day", { valueAsNumber: true })} />
-      <input type="hidden" {...register("month", { valueAsNumber: true })} />
-      <input
-        type="hidden"
-        {...register("year", {
-          setValueAs: (v) => (v === "" || v === null ? undefined : Number(v)),
-        })}
-      />
-
-      {/* Desktop: día / mes / año en línea */}
-      <div className="hidden md:grid grid-cols-3 gap-3">
-        <div className="space-y-2">
-          <Label htmlFor="ae-day" className="text-xs">Día</Label>
-          <Input
-            id="ae-day"
-            type="number"
-            min={1}
-            max={31}
-            placeholder="Día"
-            aria-invalid={errors.day ? true : undefined}
-            aria-describedby={errors.day ? "ae-day-error" : undefined}
-            value={watchedDay ?? ""}
-            onChange={(e) =>
-              setValue("day", e.target.value ? Number(e.target.value) : 1, {
-                shouldValidate: true,
-              })
-            }
-          />
-          {errors.day ? (
-            <p id="ae-day-error" className="text-sm text-destructive">{errors.day.message}</p>
-          ) : null}
-        </div>
-        <div className="space-y-2">
-          <Label className="text-xs">Mes</Label>
-          <Select
-            value={watchedMonth ? String(watchedMonth) : ""}
-            onValueChange={(v) => { if (v) setValue("month", Number(v), { shouldValidate: true }); }}
-          >
-            <SelectTrigger
-              aria-label="Mes"
-              aria-invalid={errors.month ? true : undefined}
-              aria-describedby={errors.month ? "ae-month-error" : undefined}
-              className="w-full"
-            >
-              <span>{watchedMonth ? MONTHS[watchedMonth - 1] : "Mes"}</span>
-            </SelectTrigger>
-            <SelectContent>
-              {MONTHS.map((m, i) => (
-                <SelectItem key={m} value={String(i + 1)}>{m}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {errors.month ? (
-            <p id="ae-month-error" className="text-sm text-destructive">{errors.month.message}</p>
-          ) : null}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="ae-year" className="text-xs">Año (opc.)</Label>
-          <Input
-            id="ae-year"
-            type="number"
-            min={1900}
-            max={2100}
-            placeholder="Año"
-            aria-invalid={errors.year ? true : undefined}
-            aria-describedby={errors.year ? "ae-year-error" : undefined}
-            value={watchedYear ?? ""}
-            onChange={(e) =>
-              setValue("year", e.target.value ? Number(e.target.value) : undefined)
-            }
-          />
-          {errors.year ? (
-            <p id="ae-year-error" className="text-sm text-destructive">{errors.year.message}</p>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Móvil: un único botón que abre el drum-roll picker */}
-      <div className="md:hidden space-y-2">
-        <Label className="text-xs">Fecha</Label>
-        <button
-          type="button"
-          onClick={() => setPickerOpen(true)}
-          className={`h-9 pointer-coarse:h-11 w-full rounded-md border bg-background px-3 text-sm text-left transition-colors hover:bg-muted/50 ${!watchedDay || !watchedMonth ? "text-subtle-foreground" : ""}`}
-        >
-          {watchedDay && watchedMonth
-            ? formatEventDate(watchedDay, watchedMonth, watchedYear)
-            : "Selecciona fecha"}
-        </button>
-        {errors.day || errors.month || errors.year ? (
-          <p className="text-sm text-destructive">
-            {errors.day?.message ?? errors.month?.message ?? errors.year?.message}
-          </p>
-        ) : null}
-      </div>
-
-      {/* Se repite */}
-      <div className="space-y-2 max-w-[14rem]">
-        <Label className="text-xs">Se repite</Label>
-        <Select
-          value={watchedRecurring === false ? "false" : "true"}
-          onValueChange={(v) => { if (v) setValue("recurring", v === "true"); }}
-        >
-          <SelectTrigger aria-label="Se repite" className="w-full">
-            <span>{watchedRecurring === false ? "Solo una vez" : "Todos los años"}</span>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="true">
-              <span className="flex flex-col items-start gap-1 whitespace-normal py-1">
-                <span className="font-medium leading-tight">Todos los años</span>
-                <span className="text-xs text-muted-foreground leading-tight">
-                  Se repite cada año (cumpleaños, aniversarios…)
-                </span>
-              </span>
-            </SelectItem>
-            <SelectItem value="false">
-              <span className="flex flex-col items-start gap-1 whitespace-normal py-1">
-                <span className="font-medium leading-tight">Solo una vez</span>
-                <span className="text-xs text-muted-foreground leading-tight">
-                  Solo en esta fecha concreta (boda, viaje…)
-                </span>
-              </span>
-            </SelectItem>
-          </SelectContent>
-        </Select>
-        {watchedRecurring === false && !watchedYear ? (
-          <p className="text-xs text-muted-foreground">
-            Indica el año (obligatorio si es solo una vez).
-          </p>
-        ) : null}
-      </div>
-
-      {/* Presupuesto */}
-      <BudgetRangeSlider
-        minValue={watchedBudgetMin}
-        maxValue={watchedBudgetMax}
-        onMinChange={(v) => setValue("budgetMinEuros", v)}
-        onMaxChange={(v) => setValue("budgetMaxEuros", v)}
-        minError={errors.budgetMinEuros?.message}
-        maxError={errors.budgetMaxEuros?.message}
-      />
-
-      <div className="flex gap-2">
-        <Button type="button" onClick={handleSubmit(onAdd)}>Añadir ocasión</Button>
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancelar
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-// ─── Events section ───────────────────────────────────────────────────────────
-
-function EventsSection({
-  control,
-}: {
-  control: Control<PersonFormValues>;
-}) {
-  const [showAddForm, setShowAddForm] = useState(false);
-  const { fields, append, remove } = useFieldArray({ control, name: "dates" });
-
-  const handleAdd = (values: ImportantDateFormValues) => {
-    append(values);
-    setShowAddForm(false);
-  };
-
-  return (
-    <Card className="border-border/60 shadow-sm">
-      <CardContent className="space-y-4 p-5">
-        <h2 className="text-base font-semibold">
-          Ocasiones
-        </h2>
-
-        {/* List of added events */}
-        {fields.map((field, idx) => {
-          const min = field.budgetMinEuros;
-          const max = field.budgetMaxEuros;
-          const hasBudget = min !== undefined || max !== undefined;
-          const budgetText =
-            min !== undefined && max !== undefined
-              ? `${min}€ – ${max}€`
-              : min !== undefined
-                ? `desde ${min}€`
-                : max !== undefined
-                  ? `hasta ${max}€`
-                  : null;
-          return (
-            <div
-              key={field.id}
-              className="flex items-start justify-between gap-3 rounded-lg border border-border/60 bg-background/60 px-3 py-2 text-sm"
-            >
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-medium">{field.label}</span>
-                  {field.recurring === false ? (
-                    <Badge variant="outline" className="gap-1 text-muted-foreground">
-                      <CalendarX2 className="size-3" aria-hidden />Única
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="gap-1 text-muted-foreground">
-                      <Repeat2 className="size-3" aria-hidden />Anual
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {formatEventDate(field.day, field.month, field.year)}
-                </p>
-                {hasBudget && budgetText ? (
-                  <p className="text-xs text-muted-foreground">
-                    Presupuesto: {budgetText}
-                  </p>
-                ) : null}
-              </div>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                onClick={() => remove(idx)}
-                aria-label="Quitar ocasión"
-                className="shrink-0"
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
-            </div>
-          );
-        })}
-
-        {/* Add form or button */}
-        {showAddForm ? (
-          <AddEventForm
-            onAdd={handleAdd}
-            onCancel={() => setShowAddForm(false)}
-          />
-        ) : (
-          <button
-            type="button"
-            onClick={() => setShowAddForm(true)}
-            className="flex w-full items-center gap-2 rounded-lg border border-dashed border-input p-3 text-sm text-foreground transition-colors hover:bg-muted/40"
-          >
-            <Plus className="size-4" aria-hidden />
-            Añadir una ocasión
-          </button>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-// ─── Main form ────────────────────────────────────────────────────────────────
-
-interface PersonFormProps {
-  defaultValues?: Partial<PersonFormValues>;
-  onSubmit: (values: PersonFormValues) => Promise<void>;
-  submitLabel: string;
-  includeDates?: boolean;
-  onCancel?: () => void;
-}
-
-export function PersonForm({
-  defaultValues,
-  onSubmit,
-  submitLabel,
-  includeDates = false,
-  onCancel,
-}: PersonFormProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
 
   const {
     register,
     handleSubmit,
     control,
+    setValue,
     formState: { errors },
   } = useForm<PersonFormValues>({
     resolver: zodResolver(personFormSchema),
-    defaultValues: {
-      name: "",
-      relationship: "friend",
-      interests: [],
-      favoriteBrands: [],
-      notes: "",
-      dates: [],
-      avatarUrl: undefined,
-      ...defaultValues,
-    },
+    defaultValues: { name: "", relationship: "friend", birthDay: undefined, birthMonth: undefined, birthYear: undefined },
   });
 
-  // Para mostrar las iniciales en el preview del avatar mientras se teclea el nombre.
-  const watchedName = useWatch({ control, name: "name" });
+  const day = useWatch({ control, name: "birthDay" });
+  const month = useWatch({ control, name: "birthMonth" });
+  const year = useWatch({ control, name: "birthYear" });
+  const hasBirthday = day !== undefined || month !== undefined || year !== undefined;
+  const birthdayError = errors.birthDay?.message ?? errors.birthMonth?.message ?? errors.birthYear?.message;
+
+  // Revalidar solo los campos del cumpleaños: los errores cruzados (día sin
+  // mes) se recalculan sin tocar el del nombre.
+  const setBirth = (patch: Partial<Pick<PersonFormValues, "birthDay" | "birthMonth" | "birthYear">>) => {
+    const validate = errors.birthDay !== undefined || errors.birthMonth !== undefined;
+    for (const [key, value] of Object.entries(patch)) {
+      setValue(key as keyof typeof patch, value, { shouldValidate: validate });
+    }
+  };
 
   const submit = async (values: PersonFormValues) => {
     setSubmitting(true);
@@ -419,202 +69,146 @@ export function PersonForm({
       await onSubmit(values);
     } catch (err) {
       toast.error(userErrorMessage(err, "No se pudo guardar"));
-    } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit(submit)} className="space-y-6">
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-        {/* ── Left column: identity card ── */}
-        <Card className="border-border/60 shadow-sm">
-          <CardContent className="space-y-5 p-5">
-            <h2 className="text-base font-semibold">
-              Quién es
-            </h2>
+    <form onSubmit={handleSubmit(submit)} className="w-full max-w-md space-y-6">
+      <Card className="border-border/60 shadow-sm">
+        <CardContent className="space-y-6 p-5">
+          <div className="space-y-2">
+            <Label htmlFor="name">Nombre</Label>
+            <Input
+              id="name"
+              autoFocus
+              autoComplete="off"
+              aria-invalid={errors.name ? true : undefined}
+              aria-describedby={errors.name ? "name-error" : undefined}
+              {...register("name")}
+            />
+            {errors.name ? (
+              <p id="name-error" className="text-sm text-destructive">{errors.name.message}</p>
+            ) : null}
+          </div>
 
-            <div className="space-y-2">
-              <Label>Avatar</Label>
-              <Controller
-                name="avatarUrl"
-                control={control}
-                render={({ field }) => (
-                  <div className="flex items-center gap-4">
-                    <Avatar className="size-16 ring-1 ring-border">
-                      {field.value ? <AvatarImage src={field.value} alt="" /> : null}
-                      <AvatarFallback>
-                        {watchedName?.trim() ? (
-                          watchedName.trim().slice(0, 2).toUpperCase()
-                        ) : (
-                          <UserRound className="size-6 text-muted-foreground" aria-hidden />
-                        )}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex flex-wrap gap-2">
-                      <AvatarPickerDialog
-                        value={field.value}
-                        onChange={field.onChange}
-                        trigger={
-                          <Button type="button" variant="outline" size="sm" className="gap-2">
-                            <Camera className="size-3.5" aria-hidden />
-                            {field.value ? "Cambiar avatar" : "Elegir avatar"}
-                          </Button>
-                        }
-                      />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => field.onChange(randomAvatarUrl())}
-                        className="gap-2"
-                      >
-                        <Shuffle className="size-3.5" aria-hidden />
-                        Aleatorio
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              />
+          {/* Cinco opciones caben a la vista: un toque en vez de abrir un
+              desplegable. Radios nativos con forma de píldora, la elegida en
+              `bg-foreground` como las de «Cuándo avisarte» en Ajustes. */}
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Relación</legend>
+            <div className="flex flex-wrap gap-2">
+              {RELATIONSHIPS.map((r) => (
+                <label
+                  key={r.value}
+                  className={cn(
+                    "inline-flex h-9 cursor-pointer items-center rounded-full border border-border px-3.5 text-sm transition-colors not-has-checked:hover:bg-muted pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-[15px]",
+                    "has-checked:border-foreground has-checked:bg-foreground has-checked:text-background",
+                    "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
+                  )}
+                >
+                  <input type="radio" value={r.value} className="sr-only" {...register("relationship")} />
+                  {r.label}
+                </label>
+              ))}
             </div>
+          </fieldset>
 
-            <div className="space-y-2">
-              <Label htmlFor="name">Nombre</Label>
+          {/* Se guarda como la ocasión «Cumpleaños», anual. En el ordenador,
+              día, mes y año en línea, como el resto de fechas; en el móvil, el
+              botón que abre la rueda. */}
+          <fieldset className="relative" aria-describedby={birthdayError ? "birthday-error" : undefined}>
+            {/* La leyenda tiene que ser el primer hijo del fieldset para
+                nombrarlo; «Quitar» va encima, a la derecha. */}
+            <legend className="mb-2 text-sm font-medium">
+              Cumpleaños <span className="font-normal text-subtle-foreground">· opcional</span>
+            </legend>
+            {hasBirthday && (
+              <button
+                type="button"
+                onClick={() => setBirth({ birthDay: undefined, birthMonth: undefined, birthYear: undefined })}
+                className="touch-target absolute top-0 right-0 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                Quitar
+              </button>
+            )}
+
+            <div className="hidden grid-cols-3 gap-3 md:grid">
               <Input
-                id="name"
-                aria-invalid={errors.name ? true : undefined}
-                aria-describedby={errors.name ? "name-error" : undefined}
-                {...register("name")}
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={31}
+                placeholder="Día"
+                aria-label="Día"
+                aria-invalid={errors.birthDay ? true : undefined}
+                value={day ?? ""}
+                onChange={(e) => setBirth({ birthDay: numberOrUndefined(e.target.value) })}
               />
-              {errors.name ? (
-                <p id="name-error" className="text-sm text-destructive">{errors.name.message}</p>
-              ) : null}
+              <Select
+                value={month ? String(month) : ""}
+                onValueChange={(v) => { if (v) setBirth({ birthMonth: Number(v) }); }}
+              >
+                <SelectTrigger
+                  aria-label="Mes"
+                  aria-invalid={errors.birthMonth ? true : undefined}
+                  className={cn("w-full", !month && "text-subtle-foreground")}
+                >
+                  <span>{month ? MONTHS[month - 1] : "Mes"}</span>
+                </SelectTrigger>
+                <SelectContent>
+                  {MONTHS.map((m, i) => (
+                    <SelectItem key={m} value={String(i + 1)}>{m}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Input
+                type="number"
+                inputMode="numeric"
+                min={1900}
+                max={2100}
+                placeholder="Año (opc.)"
+                aria-label="Año, opcional"
+                aria-invalid={errors.birthYear ? true : undefined}
+                value={year ?? ""}
+                onChange={(e) => setBirth({ birthYear: numberOrUndefined(e.target.value) })}
+              />
             </div>
 
-            <div className="space-y-2">
-              <Label>Relación</Label>
-              <Controller
-                name="relationship"
-                control={control}
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger aria-label="Relación" className="w-full">
-                      <span>
-                        {RELATIONSHIPS.find((r) => r.value === field.value)?.label ?? "Selecciona relación"}
-                      </span>
-                    </SelectTrigger>
-                    <SelectContent>
-                      {RELATIONSHIPS.map((r) => (
-                        <SelectItem key={r.value} value={r.value}>
-                          {r.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </div>
+            <button
+              type="button"
+              onClick={() => setPickerOpen(true)}
+              className={cn(
+                "flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm transition-colors hover:bg-muted/50 pointer-coarse:h-11 md:hidden",
+                !(day && month) && "text-subtle-foreground",
+              )}
+            >
+              <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
+              {day && month ? formatDate(day, month, year) : "Elegir el día"}
+            </button>
+            <DatePickerDialog
+              open={pickerOpen}
+              day={day ?? 1}
+              month={month ?? 1}
+              year={year}
+              onChange={(d, m, y) => setBirth({ birthDay: d, birthMonth: m, birthYear: y })}
+              onClose={() => setPickerOpen(false)}
+            />
 
-            <div className="space-y-2">
-              <Label>Intereses</Label>
-              <Controller
-                name="interests"
-                control={control}
-                render={({ field }) => (
-                  <InterestTagInput value={field.value} onChange={field.onChange} />
-                )}
-              />
-              {errors.interests ? (
-                <p className="text-sm text-destructive">
-                  {errors.interests.message as string}
-                </p>
-              ) : null}
-            </div>
+            {birthdayError ? (
+              <p id="birthday-error" className="mt-2 text-sm text-destructive">{birthdayError}</p>
+            ) : null}
+          </fieldset>
+        </CardContent>
+      </Card>
 
-            <div className="space-y-2">
-              <Label>Marcas favoritas</Label>
-              <Controller
-                name="favoriteBrands"
-                control={control}
-                render={({ field }) => (
-                  <BrandTagInput value={field.value} onChange={field.onChange} />
-                )}
-              />
-              {errors.favoriteBrands ? (
-                <p className="text-sm text-destructive">
-                  {errors.favoriteBrands.message as string}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="notes">Notas</Label>
-              <Textarea
-                id="notes"
-                rows={4}
-                placeholder="Contexto, anécdotas, lo que se te ocurra…"
-                {...register("notes")}
-              />
-              <AiNotesNotice />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* ── Right column: practical info card + events card ── */}
-        <div className="space-y-6">
-          <Card className="border-border/60 shadow-sm">
-            <CardContent className="space-y-4 p-5">
-              <h2 className="text-base font-semibold">
-                Datos prácticos
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                Tallas y restricciones para que la IA no sugiera nada que no se
-                pueda usar.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="shoeSize">Talla de zapato</Label>
-                  <Input id="shoeSize" placeholder="EU 42, 38…" {...register("shoeSize")} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="clothingSize">Talla de ropa</Label>
-                  <Input id="clothingSize" placeholder="M, L, 38…" {...register("clothingSize")} />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="allergies">Alergias o restricciones</Label>
-                <Textarea
-                  id="allergies"
-                  rows={2}
-                  placeholder="Frutos secos, gluten, látex…"
-                  {...register("allergies")}
-                />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="dislikes">Cosas que no le gustan</Label>
-                <Textarea
-                  id="dislikes"
-                  rows={2}
-                  placeholder="Color amarillo, perfumes fuertes, libros de autoayuda…"
-                  {...register("dislikes")}
-                />
-              </div>
-            </CardContent>
-          </Card>
-
-          {includeDates ? <EventsSection control={control} /> : null}
-        </div>
-      </div>
-
-      <div className="flex gap-3">
-        <Button type="submit" disabled={submitting}>
-          {submitting ? "Guardando…" : submitLabel}
+      <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
+        <Button type="submit" size="lg" disabled={submitting}>
+          {submitting ? "Creando…" : "Crear persona"}
         </Button>
-        {onCancel ? (
-          <Button type="button" variant="ghost" onClick={onCancel} disabled={submitting}>
-            Cancelar
-          </Button>
-        ) : null}
+        <Button type="button" size="lg" variant="ghost" onClick={onCancel} disabled={submitting}>
+          Cancelar
+        </Button>
       </div>
     </form>
   );

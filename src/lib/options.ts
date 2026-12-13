@@ -23,3 +23,10 @@ export const RELATIONSHIPS = [
  */
 export const relationshipLabel = (value: string): string =>
   value === "" ? "Sin relación" : (RELATIONSHIPS.find((r) => r.value === value)?.label ?? value);
+
+/**
+ * `?alta=1` en la dirección de una ficha: la acabas de crear y se abre con
+ * «Gustos» en edición (src/app/(app)/seres-queridos/new/page.tsx). La ficha lo
+ * lee una vez y lo quita de la barra.
+ */
+export const JUST_CREATED_PARAM = "alta";

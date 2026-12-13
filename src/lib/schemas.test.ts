@@ -12,129 +12,31 @@ describe("mensajes por defecto", () => {
 });
 
 describe("personFormSchema", () => {
-  const validPerson = {
-    name: "María",
-    relationship: "friend" as const,
-    interests: ["lectura"],
-    favoriteBrands: ["LEGO"],
-    notes: "Le gusta el café",
-    budgetMinEuros: 20,
-    budgetMaxEuros: 50,
-    dates: [],
-  };
+  const ok = (v: object) => personFormSchema.safeParse({ name: "María", relationship: "friend", ...v }).success;
 
-  it("acepta una persona válida con todos los campos", () => {
-    expect(personFormSchema.safeParse(validPerson).success).toBe(true);
+  it("acepta solo el nombre y la relación", () => {
+    expect(ok({})).toBe(true);
   });
 
-  it("acepta una persona sólo con campos obligatorios", () => {
-    expect(
-      personFormSchema.safeParse({
-        name: "Pedro",
-        relationship: "family",
-        interests: [],
-        favoriteBrands: [],
-        dates: [],
-      }).success,
-    ).toBe(true);
+  it("acepta el cumpleaños con o sin año", () => {
+    expect(ok({ birthDay: 14, birthMonth: 3 })).toBe(true);
+    expect(ok({ birthDay: 14, birthMonth: 3, birthYear: 1990 })).toBe(true);
   });
 
-  it("rechaza nombre vacío", () => {
-    const result = personFormSchema.safeParse({ ...validPerson, name: "" });
-    expect(result.success).toBe(false);
+  it("rechaza un nombre vacío", () => {
+    expect(ok({ name: "  " })).toBe(false);
   });
 
-  it("rechaza nombre con más de 80 caracteres", () => {
-    const result = personFormSchema.safeParse({
-      ...validPerson,
-      name: "x".repeat(81),
-    });
-    expect(result.success).toBe(false);
+  it("rechaza un cumpleaños a medias", () => {
+    expect(ok({ birthDay: 14 })).toBe(false);
+    expect(ok({ birthMonth: 3 })).toBe(false);
+    expect(ok({ birthYear: 1990 })).toBe(false);
   });
 
-  it("recorta espacios en el nombre", () => {
-    const result = personFormSchema.parse({
-      ...validPerson,
-      name: "  Lucía  ",
-    });
-    expect(result.name).toBe("Lucía");
-  });
-
-  it("rechaza relación no permitida", () => {
-    const result = personFormSchema.safeParse({
-      ...validPerson,
-      relationship: "boss",
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("rechaza presupuesto mínimo mayor que máximo", () => {
-    // El presupuesto vive en importantDateSchema (por ocasión), no en la persona.
-    const result = importantDateSchema.safeParse({
-      label: "Cumpleaños",
-      month: 5,
-      day: 10,
-      recurring: true,
-      budgetMinEuros: 100,
-      budgetMaxEuros: 50,
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      expect(result.error.issues.some((i) => i.path.includes("budgetMaxEuros")))
-        .toBe(true);
-    }
-  });
-
-  it("acepta mínimo igual a máximo", () => {
-    expect(
-      personFormSchema.safeParse({
-        ...validPerson,
-        budgetMinEuros: 30,
-        budgetMaxEuros: 30,
-      }).success,
-    ).toBe(true);
-  });
-
-  it("rechaza más de 20 intereses", () => {
-    const result = personFormSchema.safeParse({
-      ...validPerson,
-      interests: Array.from({ length: 21 }, (_, i) => `interés ${i}`),
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("acepta marcas favoritas válidas", () => {
-    expect(
-      personFormSchema.safeParse({
-        ...validPerson,
-        favoriteBrands: ["LEGO", "Nike"],
-      }).success,
-    ).toBe(true);
-  });
-
-  it("rechaza más de 10 marcas favoritas", () => {
-    const result = personFormSchema.safeParse({
-      ...validPerson,
-      favoriteBrands: Array.from({ length: 11 }, (_, i) => `Marca ${i}`),
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("rechaza una marca de más de 40 caracteres", () => {
-    const result = personFormSchema.safeParse({
-      ...validPerson,
-      favoriteBrands: ["x".repeat(41)],
-    });
-    expect(result.success).toBe(false);
-  });
-
-  it("rechaza más de 10 fechas", () => {
-    const validDate = { label: "Fecha", month: 6, day: 15 };
-    const result = personFormSchema.safeParse({
-      ...validPerson,
-      dates: Array.from({ length: 11 }, () => validDate),
-    });
-    expect(result.success).toBe(false);
+  it("rechaza un día que el mes no tiene", () => {
+    expect(ok({ birthDay: 31, birthMonth: 4 })).toBe(false);
+    expect(ok({ birthDay: 29, birthMonth: 2 })).toBe(true);
+    expect(ok({ birthDay: 29, birthMonth: 2, birthYear: 2023 })).toBe(false);
   });
 });
 

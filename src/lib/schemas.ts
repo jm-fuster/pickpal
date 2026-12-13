@@ -76,22 +76,38 @@ export const importantDateSchema = z
 
 export type ImportantDateFormValues = z.infer<typeof importantDateSchema>;
 
+/**
+ * El alta de una persona (13-dic-2026): nombre, relación y, si lo sabes, su
+ * cumpleaños. Lo demás (gustos, marcas, notas, tallas) se rellena en la ficha,
+ * que se abre con «Gustos» en edición. El cumpleaños va en campos propios y se
+ * guarda con la etiqueta «Cumpleaños», la que reconoce la franja de edad
+ * (`ownBirthday`, src/lib/ageBand.ts).
+ */
 export const personFormSchema = z
   .object({
     name: z.string().trim().min(1, "El nombre es obligatorio").max(80),
     relationship: z.enum(
       RELATIONSHIPS.map((r) => r.value) as [string, ...string[]],
     ),
-    interests: z.array(z.string().trim().min(1)).max(20),
-    favoriteBrands: z.array(z.string().trim().min(1).max(40)).max(10),
-    notes: z.string().max(1000).optional(),
-    dates: z.array(importantDateSchema).max(10),
-    shoeSize: z.string().max(20).optional(),
-    clothingSize: z.string().max(20).optional(),
-    allergies: z.string().max(200).optional(),
-    dislikes: z.string().max(200).optional(),
-    avatarUrl: z.string().url().optional(),
-  });
+    birthDay: z.number().int().min(1).max(31).optional(),
+    birthMonth: z.number().int().min(1).max(12).optional(),
+    birthYear: z.number().int().min(1900).max(2100).optional(),
+  })
+  .refine((v) => v.birthDay !== undefined || (v.birthMonth === undefined && v.birthYear === undefined), {
+    message: "Falta el día",
+    path: ["birthDay"],
+  })
+  .refine((v) => v.birthMonth !== undefined || (v.birthDay === undefined && v.birthYear === undefined), {
+    message: "Falta el mes",
+    path: ["birthMonth"],
+  })
+  .refine(
+    (v) =>
+      v.birthDay === undefined ||
+      v.birthMonth === undefined ||
+      v.birthDay <= new Date(v.birthYear ?? 2024, v.birthMonth, 0).getDate(),
+    { message: "Día no válido para ese mes", path: ["birthDay"] },
+  );
 
 export type PersonFormValues = z.infer<typeof personFormSchema>;
 

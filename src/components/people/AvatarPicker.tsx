@@ -145,12 +145,6 @@ export function randomBuild(): AvatarBuild {
   };
 }
 
-// URL de un avatar aleatorio, para el botón «Aleatorio» que vive fuera del diálogo
-// (en `PersonForm`): genera y aplica sin abrir el personalizador.
-export function randomAvatarUrl(): string {
-  return buildUrl(randomBuild());
-}
-
 export function AvatarPicker({ build, onBuildChange }: AvatarPickerProps) {
   const uid = useId();
 

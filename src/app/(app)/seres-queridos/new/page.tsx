@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "../../../../../convex/_generated/api";
+import { BackLink } from "@/components/layout/BackLink";
 import { PersonForm } from "@/components/people/PersonForm";
+import { JUST_CREATED_PARAM } from "@/lib/options";
 import type { PersonFormValues } from "@/lib/schemas";
 
 export default function NewPersonPage() {
@@ -16,56 +18,32 @@ export default function NewPersonPage() {
     const id = await create({
       name: values.name,
       relationship: values.relationship,
-      interests: values.interests,
-      favoriteBrands: values.favoriteBrands.length > 0 ? values.favoriteBrands : undefined,
-      notes: values.notes || undefined,
-      shoeSize: values.shoeSize || undefined,
-      clothingSize: values.clothingSize || undefined,
-      allergies: values.allergies || undefined,
-      dislikes: values.dislikes || undefined,
-      avatarUrl: values.avatarUrl || undefined,
+      interests: [],
     });
 
-    if (values.dates.length > 0) {
-      const results = await Promise.allSettled(
-        values.dates.map((d) => {
-          const { budgetMinEuros, budgetMaxEuros, ...rest } = d;
-          return createDate({
-            personId: id,
-            ...rest,
-            budgetMin: budgetMinEuros !== undefined ? Math.round(budgetMinEuros * 100) : undefined,
-            budgetMax: budgetMaxEuros !== undefined ? Math.round(budgetMaxEuros * 100) : undefined,
-          });
-        }),
-      );
-      const failed = results.filter((r) => r.status === "rejected").length;
-      if (failed > 0) {
-        toast.warning(
-          `Persona creada, pero ${failed} fecha${failed === 1 ? "" : "s"} no se guardó.`,
-        );
-        router.replace(`/seres-queridos/${id}`);
-        return;
+    if (values.birthDay !== undefined && values.birthMonth !== undefined) {
+      try {
+        await createDate({
+          personId: id,
+          label: "Cumpleaños",
+          day: values.birthDay,
+          month: values.birthMonth,
+          year: values.birthYear,
+          recurring: true,
+        });
+      } catch {
+        toast.warning("Persona creada, pero el cumpleaños no se guardó.");
       }
     }
 
-    toast.success("Persona creada");
-    router.replace(`/seres-queridos/${id}`);
+    router.replace(`/seres-queridos/${id}?${JUST_CREATED_PARAM}=1`);
   };
 
   return (
     <main className="flex flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
-      <div className="space-y-2">
-        <h1 className="text-4xl font-medium">Nueva persona</h1>
-        <p className="text-sm text-muted-foreground">
-          Solo el nombre es obligatorio. Lo demás puedes rellenarlo ahora o cuando quieras.
-        </p>
-      </div>
-      <PersonForm
-        onSubmit={onSubmit}
-        submitLabel="Crear persona"
-        includeDates
-        onCancel={() => router.push("/seres-queridos")}
-      />
+      <BackLink fallbackHref="/seres-queridos" label="Seres queridos" />
+      <h1 className="text-4xl font-medium">Nueva persona</h1>
+      <PersonForm onSubmit={onSubmit} onCancel={() => router.push("/seres-queridos")} />
     </main>
   );
 }

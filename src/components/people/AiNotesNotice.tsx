@@ -16,9 +16,10 @@ import Link from "next/link";
  * enteras porque son justo la información que hace útil colaborar (decisión
  * 2) — ocultarlas dejaría la ficha compartida a medias.
  *
- * Va en los DOS sitios donde se editan notas —alta (`PersonForm`) y ficha
- * (`/seres-queridos/[personId]`)— y por eso vive en un componente: el texto no
- * puede divergir entre ambos. Si cambia el proveedor de IA o sus condiciones de
+ * Va donde se editan las notas, «Gustos» en la ficha
+ * (`/seres-queridos/[personId]`). Hasta el 13-dic-2026 también iba en el
+ * alta; si las notas vuelven a pedirse en otro sitio, este componente va con
+ * ellas, para que el texto no diverja. Si cambia el proveedor de IA o sus condiciones de
  * uso de datos, actualizar este texto junto con `/privacidad` y
  * `docs/privacy.md` §4.1.
  */

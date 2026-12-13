@@ -5,7 +5,7 @@ import { use, useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
@@ -32,6 +32,7 @@ import { BirthProfileOffer, loadImportantDateForm } from "@/components/people/Oc
 import { GiftHistoryCard, loadGiftHistoryForm } from "@/components/people/GiftHistoryCard";
 import type { GiveTarget, SharedList } from "@/components/people/ideaParts";
 import { cn } from "@/lib/utils";
+import { JUST_CREATED_PARAM } from "@/lib/options";
 import { closestOccasionLabel } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
 import { occasionChips, selectedChip, type OccasionKey } from "@/lib/occasions";
@@ -67,6 +68,7 @@ function PersonDetailContent({
   people,
   favoriteStores,
   isOwner,
+  justCreated,
 }: {
   person: Person;
   dates: Dates;
@@ -76,6 +78,8 @@ function PersonDetailContent({
   people: Array<{ _id: Id<"people">; name: string; avatarUrl?: string }>;
   favoriteStores: StoreId[];
   isOwner: boolean;
+  /** Recién creada desde «Nueva persona»: se abre con «Gustos» en edición. */
+  justCreated: boolean;
 }) {
   const id = person._id as Id<"people">;
   const router = useRouter();
@@ -87,7 +91,17 @@ function PersonDetailContent({
   const markGiven = useMutation(api.lists.markGiven);
 
   // ── Qué bloque está en edición (cabecera, «Gustos», «Tallas y cuidado») ──
-  const [editing, setEditing] = useState<({ block: Block } & BlockEditing) | null>(null);
+  // Recién creada, «Gustos» abierto con el cursor en «Le gusta»: el alta ya
+  // no pregunta por los gustos, y sin ellos las ideas salen flojas.
+  const [editing, setEditing] = useState<({ block: Block } & BlockEditing) | null>(
+    justCreated && isOwner ? { block: "gustos", field: "interests" } : null,
+  );
+
+  // El aviso de recién creada se lee una vez: fuera de la barra, para que
+  // recargar o volver atrás no abra otra vez «Gustos».
+  useEffect(() => {
+    if (justCreated) window.history.replaceState(null, "", window.location.pathname);
+  }, [justCreated]);
   const blockProps = (block: Block) => ({
     editing: editing?.block === block ? { field: editing.field } : null,
     onEdit: (field?: string) => setEditing({ block, field }),
@@ -104,7 +118,7 @@ function PersonDetailContent({
   const [deleting, setDeleting] = useState(false);
   const [removingDate, setRemovingDate] = useState<{ date: Dates[number]; ideas: number } | null>(null);
   const [giving, setGiving] = useState<GiveTarget | null>(null);
-  const [tab, setTab] = useState<Tab>("regalos");
+  const [tab, setTab] = useState<Tab>(justCreated && isOwner ? "sobre" : "regalos");
   const [wantedOccasion, setWantedOccasion] = useState<OccasionKey<Id<"importantDates">> | null>(null);
   const [creatingOccasion, setCreatingOccasion] = useState(false);
 
@@ -407,6 +421,7 @@ export default function PersonDetailPage({
 }) {
   const { personId } = use(params);
   const id = personId as Id<"people">;
+  const justCreated = useSearchParams().get(JUST_CREATED_PARAM) === "1";
   const { isLoaded, isSignedIn, userId } = useAuth();
   const ready = isLoaded && isSignedIn;
 
@@ -462,6 +477,7 @@ export default function PersonDetailPage({
       people={people ?? []}
       favoriteStores={favoriteStores}
       isOwner={person.clerkUserId === userId}
+      justCreated={justCreated}
     />
   );
 }
