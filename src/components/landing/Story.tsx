@@ -86,10 +86,10 @@ export function Story() {
           </Chapter>
 
           <Chapter chip="Faltan 14 días" leaf={{ value: "14", showCount: true }}>
-            <Title when="Faltan 14 días.">La campana y, si quieres, un correo</Title>
+            <Title when="Faltan 14 días.">Sube a lo alto de tu lista</Title>
             <Para>
-              La campana te enseña lo que llega en los próximos 30 días. Si activas el correo, te llega con la
-              antelación que elijas.
+              La lista va por fechas: quien cumple antes sale arriba. Si activas los avisos, te llegan al móvil o al
+              correo con la antelación que elijas.
             </Para>
             <RemindersMock />
 

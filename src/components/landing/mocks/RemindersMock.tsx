@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
-import { Bell, Check, Gift, Mail, Smartphone } from "lucide-react";
-import { Logo } from "@/components/ui/Logo";
+import { Check, Gift, Mail, Smartphone } from "lucide-react";
 import { LogoMark } from "@/components/ui/LogoMark";
 import { MockFrame } from "@/components/landing/MockFrame";
 import { beat, reveal } from "@/components/landing/motion";
@@ -8,7 +7,7 @@ import { EMAIL, OCCASION, PERSON } from "@/components/landing/sample";
 import { PersonAvatar, StackCell } from "@/components/landing/mocks/parts";
 import { cn } from "@/lib/utils";
 
-// Capítulo 2a: Ajustes → Avisos (settings/page.tsx) y el correo que manda
+// Capítulo 2a: la fila de Marta en «Seres queridos», Ajustes → Avisos (settings/page.tsx) y el correo que manda
 // convex/emails.ts. La escena es la que hace quien lo activa: se enciende
 // «Cumpleaños y fechas», aparecen las antelaciones con «2 semanas antes» ya
 // marcada (el valor por defecto, [14]), marca «2 días antes», llegan las dos
@@ -17,42 +16,31 @@ import { cn } from "@/lib/utils";
 // #F1704B, 2,93:1).
 
 const LABEL =
-  "Ejemplo de avisos: la campana de PickPal enseña el cumpleaños de Marta entre las próximas fechas de los próximos 30 días; en Ajustes los avisos de cumpleaños están activados para dos semanas y dos días antes, por el móvil y por correo, y el correo que llega 14 días antes trae el botón «Ideas para Marta».";
+  "Ejemplo de avisos: Marta sale la primera en la lista de seres queridos, con su cumpleaños en 14 días y el botón «Ideas de regalo»; en Ajustes los avisos de cumpleaños están activados para dos semanas y dos días antes, por el móvil y por correo, y el correo que llega 14 días antes trae el botón «Ideas para Marta».";
 
 /**
- * La campana de la cabecera (NotificationBell) con su desplegable abierto:
- * «Próximas fechas», la ventana de 30 días por omisión y una fila por fecha.
- * Solo Marta, para no inventar a nadie; 14 días va en el gris de lo que no
- * corre prisa (rojo es hoy y ámbar, siete días o menos).
+ * Marta en lo alto de «Seres queridos» (PersonCard): la lista va por la fecha
+ * que llega antes, y a 14 días sale el botón de ideas. Sustituye a la campana
+ * de la cabecera, que se quitó el 13-dic-2026. Solo Marta, para no inventar a
+ * nadie.
  */
-function BellScene() {
+function ListRowScene() {
   return (
-    <div className="space-y-2">
-      <div className="flex h-12 items-center justify-between rounded-xl border bg-background px-3">
-        <Logo size="sm" />
-        <span className="relative inline-flex size-8 items-center justify-center rounded-md bg-muted">
-          <Bell className="size-4" aria-hidden />
-          <span
-            className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-medium text-primary-foreground"
-            {...beat("pop", 150)}
-          >
-            1
-          </span>
-        </span>
+    <div className="flex items-center gap-3 rounded-xl border bg-card p-3 shadow-sm" {...beat("rise", 150)}>
+      <PersonAvatar src={PERSON.avatar} className="size-10" />
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="text-sm font-medium">{PERSON.name}</span>
+          <span className="text-xs text-muted-foreground">{PERSON.relationship}</span>
+        </p>
+        <p className="text-xs">
+          {OCCASION.label}, <span className="whitespace-nowrap">en 14 días</span>
+        </p>
       </div>
-      <div className="ml-auto w-72 max-w-full overflow-hidden rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10" {...beat("rise", 300)}>
-        <div className="border-b border-border/60 px-4 py-3">
-          <p className="text-sm font-medium">Próximas fechas</p>
-          <p className="text-xs text-muted-foreground">Próximos 30 días</p>
-        </div>
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{PERSON.name}</p>
-            <p className="truncate text-xs text-muted-foreground">{OCCASION.label}</p>
-          </div>
-          <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">14d</span>
-        </div>
-      </div>
+      <span className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-2.5 text-xs font-medium text-primary-foreground">
+        <Gift className="size-3.5" aria-hidden />
+        Ideas de regalo
+      </span>
     </div>
   );
 }
@@ -105,7 +93,7 @@ export function RemindersMock({ className }: { className?: string }) {
     <MockFrame label={LABEL} className={cn("mt-8", className)} {...reveal()}>
       <div className="grid gap-4 md:grid-cols-2 md:items-start">
         <div className="space-y-4">
-          <BellScene />
+          <ListRowScene />
           {/* Ajustes · Avisos, como en settings/page.tsx desde el 12-dic-2026.
               Sin «Listas compartidas», que no es de este capítulo. */}
           <div className="space-y-3 rounded-xl border bg-background p-5">

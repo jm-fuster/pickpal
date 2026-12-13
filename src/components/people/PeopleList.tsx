@@ -63,7 +63,7 @@ export function PeopleList({
   const { isLoaded, isSignedIn, userId } = useAuth();
   const ready = isLoaded && isSignedIn;
   const people = useQuery(api.people.getAll, ready ? {} : "skip");
-  // La misma consulta que la campana: la próxima fecha de cada persona sale de
+  // La misma consulta que los avisos: la próxima fecha de cada persona sale de
   // aquí, en el navegador.
   const upcoming = useQuery(api.importantDates.getUpcoming, ready ? {} : "skip");
 
@@ -100,6 +100,24 @@ export function PeopleList({
         return da !== db ? da - db : a.person.name.localeCompare(b.person.name, "es");
       });
   }, [people, upcoming]);
+
+  // «3 ideas» en la fila: cuántas ideas guardadas tiene la próxima fecha de
+  // cada uno. Las 100 fechas más cercanas, el tope de la consulta; ordenadas
+  // por id para que la suscripción no cambie si solo cambia el orden.
+  const dateIds = useMemo(
+    () =>
+      rows
+        ?.flatMap((r) => (r.next ? [r.next.dateId] : []))
+        .slice(0, 100)
+        .sort(),
+    [rows],
+  );
+  const ideaCounts = useQuery(api.savedIdeas.countsByDate, ready && dateIds ? { dateIds } : "skip");
+  const ideasByDate = useMemo(
+    () => new Map((ideaCounts ?? []).map((c) => [c.dateId, c.count])),
+    [ideaCounts],
+  );
+  const actionsReady = gifts !== undefined && ideaCounts !== undefined;
 
   const ownPeople = useMemo(
     () => (people ?? []).filter((p) => p.clerkUserId === userId),
@@ -195,6 +213,8 @@ export function PeopleList({
                     next={next}
                     showIdeas={showIdeas}
                     decided={next !== null && decided.has(`${person._id}|${next.dateId}`)}
+                    ideas={next ? (ideasByDate.get(next.dateId) ?? 0) : 0}
+                    actionsReady={actionsReady}
                     isSelected={selectedId === person._id}
                   />
                 </li>

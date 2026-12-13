@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { Check, Gift } from "lucide-react";
+import { Bookmark, Check, Gift } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent } from "@/components/ui/card";
 import { nextDatePhrase } from "@/lib/dates";
 import { URGENT_DAYS } from "@/lib/nextOccasion";
-import { relationshipLabel } from "@/lib/options";
+import { OCCASION_PARAM, relationshipLabel } from "@/lib/options";
 import { cn } from "@/lib/utils";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
 
@@ -34,8 +34,10 @@ export type NextDate = {
 /**
  * Una persona en «Seres queridos» (12-dic-2026): la fila de la lista única que
  * sustituye a la Agenda y a la rejilla de fichas. Nombre y relación arriba, su
- * próxima fecha debajo y, si esa fecha está cerca (`showIdeas`), el botón de
- * ideas. Toda la fila abre la ficha: el enlace del nombre se estira sobre la
+ * próxima fecha debajo y, a la derecha, en qué punto estás con su regalo (13-dic-2026):
+ * «Decidido» si ya lo tienes, «3 ideas» si guardaste alguna para esa
+ * ocasión (abre la ficha en ella) o, si la fecha está cerca (`showIdeas`), el
+ * botón de ideas. Toda la fila abre la ficha: el enlace del nombre se estira sobre la
  * tarjeta con `after:inset-0`, y el botón va por encima (`z-10`) para no anidar
  * un control dentro de otro.
  *
@@ -51,6 +53,8 @@ export function PersonCard({
   next,
   showIdeas = false,
   decided = false,
+  ideas = 0,
+  actionsReady = true,
   isSelected = false,
 }: {
   person: Doc<"people">;
@@ -66,6 +70,13 @@ export function PersonCard({
    * del botón de ideas, «Decidido». Dice que hay regalo, nunca cuál.
    */
   decided?: boolean;
+  /** Ideas guardadas para su próxima fecha: sale «N ideas» en vez del botón de ideas. */
+  ideas?: number;
+  /**
+   * Ya se sabe si está decidido y cuántas ideas tiene. Hasta entonces no sale
+   * nada a la derecha: pintar «Regalar» y cambiarlo al llegar la cifra salta.
+   */
+  actionsReady?: boolean;
   /** Su ficha es la que está abierta al lado (solo pasa desde xl): tocarla la cierra. */
   isSelected?: boolean;
 }) {
@@ -121,12 +132,21 @@ export function PersonCard({
         {/* Al generador de su próxima fecha; desde xl se abre al lado de la
             lista, como la ficha. Sin aria-label: el nombre accesible es el
             texto que se ve en cada ancho, como pide WCAG 2.5.3. */}
-        {decided && next ? (
+        {!actionsReady || !next ? null : decided ? (
           <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-brand-secondary">
             <Check className="size-4" aria-hidden />
             Decidido
           </span>
-        ) : showIdeas && next && (
+        ) : ideas > 0 ? (
+          <Link
+            href={`/seres-queridos/${person._id}?${OCCASION_PARAM}=${next.dateId}`}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }), "z-10 shrink-0")}
+          >
+            <Bookmark className="size-4" aria-hidden />
+            {ideas} {ideas === 1 ? "idea" : "ideas"}
+            <span className="sr-only"> para {person.name}</span>
+          </Link>
+        ) : showIdeas && (
           <Link
             href={`/seres-queridos/${person._id}/gifts?occasion=${encodeURIComponent(next.label)}`}
             className={cn(buttonVariants({ size: "sm" }), "z-10 shrink-0")}

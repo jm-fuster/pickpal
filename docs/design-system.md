@@ -375,7 +375,7 @@ En el código son tres intercambios de clase, ninguno estructural: `app/(app)/la
   - la activa va en `text-brand` semibold, con una raya de 3 × 24 px en `bg-brand` pegada arriba, para no depender solo del color;
   - al cambiar de pestaña, la raya se desliza hasta la nueva y su icono sube 2 px (`--dur-move`, `--ease-paper`); el color cambia en `--dur-swap`; con movimiento reducido, la raya cambia al momento;
   - la barra usa `bg-card`, `border-t` y `z-40`, y deja abajo el hueco de `safe-area-inset-bottom`.
-- **Cabecera:** se quedan el logo, la campana y la cuenta.
+- **Cabecera:** se quedan el logo y la cuenta. La campana estuvo hasta el 13-dic-2026 (ver «Sin campana»).
 - **Que no tape nada:**
   - el contenido deja 4 rem abajo;
   - el «Guardado» flotante y los avisos de sonner suben por encima de la barra;
@@ -1124,7 +1124,7 @@ Los 59 semánticos de color siguen la fórmula `type-element-role-emphasis-state
 | `color/bg/subtle` · `color/text/tertiary` · `color/icon/strong` | — | Roles del patrón canónico que faltaban. Sin uso en el producto todavía |
 | `color/text/success` · `color/icon/success` | — | Éxito en la rampa verde: en PickPal el verde es identidad **y** confirmación, no hay un verde de éxito aparte |
 | `color/text/info` · `color/icon/info` | — | Informativo en la rampa **Bronze**: PickPal no tiene azul, y Bronze estaba sin asignar y es lo bastante neutra para no competir con la marca |
-| `color/text/warning` | `--warning` | **Único uso**: el contador de `NotificationBell` cuando un evento cae dentro de 7 días. `color/icon/warning` existe pero sin puente: el icono `Bell` hereda el color del texto |
+| `color/text/warning` | `--warning` | **Sin uso en el código desde el 13-dic-2026**: era el contador de `NotificationBell` cuando un evento caía dentro de 7 días. El token se queda. `color/icon/warning` existe pero sin puente: el icono `Bell` hereda el color del texto |
 | `color/icon/category/3` | `--category-amber` | Glifo de las ~15 categorías de regalo ámbar de `giftImages.ts`, sobre `bg-chart-3/15`. **Decorativo, no un aviso**: comparte primitivos (`Amber/800`·`500`) con `color/text/warning` pero es otro rol. Se perdió al reducir `color/` a grupos de rol y **se recreó el 28-ago-2026**, recuperando el puente que `color/icon/warning` llevaba prestado |
 | `color/fill/success-subtle` · `color/fill/warning-subtle` · `color/fill/destructive-subtle` (+ su `-solid` cada uno) | — | **Fondos de estado**: par sutil + sólido. **No existe un rol `error` aparte**: el rojo es uno y se llama `destructive` desde el 18-sep-2026 — ver «`danger` pasa a `destructive`». El `error` que sigue vivo es el **estado** de un campo (`State=Error`), que no es un color |
 | `color/text` · `color/text/secondary` | `--foreground` · `--muted-foreground` | Texto principal · de apoyo |
@@ -1531,20 +1531,19 @@ Visible a partir de `xl` (1280px), el mismo ancho en que la ficha se abre al lad
 - **Las 13 variables `--sidebar-*` se eliminaron el 25-ago-2026, de `globals.css` y de Figma a la vez.** Eran el set que arrastra shadcn y quedaron huérfanas al pasar el sidebar a panel claro: ningún componente las leía. Se borraron las 8 declaraciones de `:root`, las 8 de `.dark` y los 8 mapeos `--color-sidebar*` de `@theme inline`, más los 7 tokens semánticos de Figma (`color/bg/sidebar*`, `color/text/on-sidebar*`, `color/border/*-sidebar`) y los 2 de marca que solo ellos consumían (`brand/primary-deep` y `brand/primary-muted`). La maqueta «Vista en contexto» de `Foundations - Color` no se borró: se repuntó a los tokens que el sidebar usa de verdad (`color/bg`, `color/text`, `color/text/secondary`, y `color/fill/component` para el enlace activo), así que la documentación describe ahora el sidebar que existe. Si algún día vuelve un sidebar oscuro, se crean tokens nuevos con el rol correcto en vez de resucitar el vocabulario de shadcn.
 - El componente `SidebarLink` usa `usePathname()` y compara con `startsWith` para resaltar rutas anidadas.
 - El `<aside>` usa `h-screen sticky top-0` para que el pie quede siempre visible sin que el contenido principal lo desplace.
-- **Header del sidebar**: `<Logo>` dentro de un enlace a `/seres-queridos`, a la izquierda, + `SafeNotificationBell` a la derecha. `flex items-center justify-between`.
+- **Header del sidebar**: `<Logo>` dentro de un enlace a `/seres-queridos`, a la izquierda, + `SidebarToggle` a la derecha. Hasta el 13-dic-2026 también iba la campana (ver «Sin campana»).
 - **Pie del sidebar**: `SidebarUserInfo` — `UserButton` de Clerk + email del usuario truncado (`text-xs text-muted-foreground`).
 - **Cerrar sesión**: además del menú del `UserButton`, `/settings` tiene una sección «Sesión» (desde el 16-oct-2026), justo antes de «Eliminar cuenta»: `Label` «Sesión», hint «Has entrado como {correo}. Cierra la sesión en este dispositivo; tus datos se quedan como están.» y `Button variant="outline"` con `LogOut` («Cerrando sesión…» y deshabilitado mientras dura; vuelve a `/`). Va fuera de la zona roja a propósito: salir no borra nada, y si solo se veía «Eliminar mi cuenta» parecía la única forma de irse. En Screens & prototype está en los dos marcos de Ajustes de escritorio (`Section / Sesión`, claro y oscuro) desde el mismo día, con el `Button` `Outline` **sin icono**: el archivo no tiene `icon/log-out`, y añadirlo es tocar la librería publicada.
 - **Tema**: `defaultTheme="light"` sin `enableSystem`. El toggle está en `/settings`. No hay ThemeToggle en sidebar ni en el header. Los usuarios existentes conservan su preferencia guardada en `localStorage`.
 - En móvil (`< lg`): header compacto con hamburguesa (`MobileNav`) + logo a la izquierda, campana + UserButton a la derecha. La navegación se abre en un `Sheet` lateral (shadcn `sheet.tsx`) desde la izquierda. `MobileNav` es un componente cliente en `src/components/layout/MobileNav.tsx`.
 
-**Campana de notificaciones (`NotificationBell` / `SafeNotificationBell`):**
+**Sin campana (13-dic-2026).** Maqueta HTML aprobada por Jorge (scratchpad `lista-ideas-sin-campana.html`). Sale de la cabecera del móvil y de la barra lateral; se borran `NotificationBell` y `SafeNotificationBell`.
 
-- Botón con icono `Bell`. Muestra un badge numérico con las fechas próximas dentro de la ventana `notifyDaysBefore` (de `userSettings`).
-- Al pulsar abre un **popover** (base-ui) con la lista de fechas próximas, ordenadas por días restantes (ascendente).
-- Cada fila muestra: nombre de la persona, etiqueta del evento, y un contador coloreado — rojo si es hoy, ámbar si queda ≤ 7 días, gris el resto. Muestra "Hoy" / "Mañana" en vez de "0d" / "1d".
-- Cada fila enlaza a `/seres-queridos/[personId]/gifts` (generación de ideas) para pasar a la acción directamente.
-- Estado vacío con icono `Gift` cuando no hay nada en la ventana.
-- `SafeNotificationBell` envuelve el componente en un `ErrorBoundary` para que un fallo no rompa el layout.
+- **Por qué:** desde que «Seres queridos» va por fechas, la campana repetía las primeras filas de la lista. Y su número no se apagaba nunca, porque contaba las fechas de los próximos 30 días y no cosas sin ver: con una familia grande siempre marcaba algo.
+- **Lo que se pierde:** el desplegable enseñaba también la segunda fecha cercana de una misma persona. La lista solo enseña la primera; la otra está en los chips de su ficha y en los avisos al móvil y por correo, que no cambian.
+- **La cabecera del móvil** queda en el logo y la cuenta, con `min-h-14 py-2` (antes el relleno bajaba en táctil para que la campana de 44 cupiera en 56).
+- `userSettings.notifyDaysBefore` sigue en el esquema; ya no lo lee ninguna pantalla.
+- **Landing:** el capítulo de los 14 días pasa a «Sube a lo alto de tu lista», y en `RemindersMock` la escena de la campana se cambia por la fila de Marta con «Ideas de regalo».
 
 **Secciones de la navegación:**
 
@@ -1568,12 +1567,17 @@ Visible a partir de `xl` (1280px), el mismo ancho en que la ficha se abre al lad
   - A la izquierda, el avatar `size-12`.
   - Al lado, el nombre (`text-base font-medium`) y, en la misma línea, la relación (`text-sm text-muted-foreground`) y el `Badge outline` «Compartida» si la ficha es de otra persona. La línea es `flex-wrap`: si no caben, la relación baja antes de que el nombre se corte.
   - Debajo, la **próxima fecha** en una frase (`nextDatePhrase` de [`src/lib/dates.ts`](../src/lib/dates.ts)): «Cumpleaños, mañana», «Cumpleaños, en 12 días» hasta 30 días, y después «Cumpleaños, el 30 de noviembre». El cuándo va en `whitespace-nowrap`, para que en un móvil estrecho el salto caiga en la coma. Sin fechas, «Sin fechas apuntadas» en gris.
-  - A la derecha, **el botón de ideas** (`sm`), solo mientras la próxima fecha quede a 4 meses o menos (`WINDOW_MONTHS` en `PeopleList`): «Regalar» por debajo de `sm` e «Ideas de regalo» desde ahí. Es un `<Link>` a `/seres-queridos/[personId]/gifts?occasion=…`; desde `xl` el generador se abre al lado de la lista, igual que la ficha.
+  - A la derecha, **en qué punto estás con su regalo** (13-dic-2026), de más a menos avanzado:
+    - «Decidido» (`Check` + texto `sm font-medium text-brand-secondary`): has marcado «Lo regalo yo» para su próxima ocasión.
+    - «3 ideas» (`outline sm` con `Bookmark`; «1 idea» en singular, y «para {nombre}» en `sr-only`): tienes ideas guardadas para su próxima ocasión. Lleva a la ficha con esa ocasión elegida (`?ocasion=<id>`, `OCCASION_PARAM`), no al generador. Sale aunque la fecha quede a más de 4 meses. La cifra sale de `savedIdeas.countsByDate` (las 100 fechas más cercanas, hasta 50 ideas por fecha).
+    - El botón de ideas, si no hay nada de lo anterior.
+    - Hasta que llegan «Decidido» y la cifra, a la derecha no sale nada (`actionsReady`): antes salía «Regalar» y saltaba a «Decidido».
+  - **El botón de ideas** (`sm`) sale solo mientras la próxima fecha quede a 4 meses o menos (`WINDOW_MONTHS` en `PeopleList`): «Regalar» por debajo de `sm` e «Ideas de regalo» desde ahí. Es un `<Link>` a `/seres-queridos/[personId]/gifts?occasion=…`; desde `xl` el generador se abre al lado de la lista, igual que la ficha.
   - **Toda la fila abre la ficha** sin anidar controles: el enlace del nombre se estira sobre la tarjeta con `after:absolute after:inset-0`, y el botón va por encima con `z-10`. El foco del enlace se pinta en ese `::after`, alrededor de la fila entera.
   - **Desde `xl` la fila también abre la ficha**, que sale al lado de la lista, y **tocarla otra vez la cierra**: con `isSelected` el enlace va a `/seres-queridos` (12-dic-2026, por la tarde). Por la mañana la fila era un `<button>` que elegía a la persona para el panel de ideas, y la ficha solo se abría con «Abrir ficha» en la cabecera del panel: a Jorge no le convenció y se quitó el mismo día.
   - Estados: `hover:bg-muted/40`; con la fecha a 7 días o menos (`URGENT_DAYS`), `ring-primary/60`; con su ficha abierta al lado, `ring-2 ring-primary` y `aria-current="page"` en el enlace (`isSelected`, que solo pasa la columna de escritorio). Van con `ring` porque es el contorno que pinta `Card`.
   - Ya no lleva la línea de gustos ni el presupuesto o las notas que enseñaba la fila de la Agenda: están en la ficha.
-  - La fecha sale de `importantDates.getUpcoming`, la consulta de la campana, calculada en el navegador. La lista no se pinta hasta tener personas y fechas: pintarla antes y reordenarla después la haría saltar.
+  - La fecha sale de `importantDates.getUpcoming`, calculada en el navegador. La lista no se pinta hasta tener personas y fechas: pintarla antes y reordenarla después la haría saltar.
   - Rejilla `grid gap-3 lg:grid-cols-2` en la página; desde `xl`, `xl:grid-cols-3` a lo ancho y una sola columna junto a la ficha (`GRID` en `PeopleList`, por `variant`). Su esqueleto de carga, de `h-20`.
   - Antes (2-nov-2026) era una tarjeta de cuatro líneas en rejilla de tres, y antes aún, la tarjeta de perfil de plantilla: avatar centrado, «INTERESES» en versalitas, nube de etiquetas y relación en pastilla de color.
   - **En el Figma** (`Person Card`, `06 · Cards`): **El Figma va por detrás desde el 12-dic-2026:** lo que sigue describe la tarjeta de cuatro líneas.
@@ -1714,7 +1718,7 @@ Server component y estática (`○ /` en `next build`): no lee cabeceras, cookie
 - `AvatarPicker.tsx` (estilo o versión de DiceBear) y `ui/avatar.tsx` → `public/landing/marta.svg` y `PersonAvatar`
 - `AboutPersonCard.tsx` → `ProfileMock`
 - `GiftHistoryCard.tsx` y `ActionMenu.tsx` → `GivenMock` (y su `HistoryCard`, que reutiliza `NextYearMock`)
-- `settings/page.tsx` (bloque de correo), `convex/emails.ts` y `NotificationBell.tsx` (la campana y su desplegable, desde el 20-nov-2026: cabecera con `Logo sm` y la campana con su «1», y «Próximas fechas · Próximos 30 días» con la fila de Marta, «Cumpleaños», «14d» en gris; solo Marta, para no inventar a nadie) → `RemindersMock`
+- `settings/page.tsx` (bloque de correo), `convex/emails.ts` y `PersonCard.tsx` (la fila de Marta, «Cumpleaños, en 14 días» con «Ideas de regalo», desde el 13-dic-2026; antes era la campana y su desplegable; solo Marta, para no inventar a nadie) → `RemindersMock`
 - `GiftsPanel.tsx` (tipos de regalo) y `GiftRecommendationCard.tsx` → `IdeasSwitcher`, `IdeaExampleCard` (que pinta también la idea de `NextYearMock`)
 - `src/app/api/recommendations/route.ts` (lo que el prompt pide en `description` y cómo pasa el historial) → `NEXT_YEAR_IDEA` en `sample.ts`
 - `OwnerListView.tsx`, `AboutNote.tsx`, `QuickAddItem.tsx` (en reposo) y `ListParts.tsx` → `ListOwnerMock`

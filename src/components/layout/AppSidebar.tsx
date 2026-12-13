@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { SafeNotificationBell } from "@/components/layout/SafeNotificationBell";
 import { SidebarToggle } from "@/components/layout/SidebarToggle";
 import { SidebarUserInfo } from "@/components/layout/SidebarUserInfo";
 import { Logo } from "@/components/ui/Logo";
@@ -8,9 +7,10 @@ import { LogoMark } from "@/components/ui/LogoMark";
 
 /**
  * El menú lateral de escritorio (xl+: hasta 1280 no cabe junto al panel de
- * ideas, docs/design-system.md). Se contrae con el botón de al lado de la
- * campana: pasa de 240 a 68 px y quedan el símbolo, la campana, el botón y
- * los iconos de las secciones, que llegan como `children` (SidebarLink).
+ * ideas, docs/design-system.md). Se contrae con el botón de al lado del
+ * logo: pasa de 240 a 68 px y quedan el símbolo, el botón y los iconos de las
+ * secciones, que llegan como `children` (SidebarLink). Sin campana desde el
+ * 13-dic-2026.
  */
 export function AppSidebar({ children }: { children: ReactNode }) {
   return (
@@ -20,7 +20,6 @@ export function AppSidebar({ children }: { children: ReactNode }) {
           <Logo className="whitespace-nowrap sidebar-collapsed:hidden" />
           <LogoMark className="hidden size-7 sidebar-collapsed:block" />
         </Link>
-        <SafeNotificationBell />
         <SidebarToggle />
       </div>
       <nav

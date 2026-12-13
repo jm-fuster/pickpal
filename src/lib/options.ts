@@ -30,3 +30,9 @@ export const relationshipLabel = (value: string): string =>
  * lee una vez y lo quita de la barra.
  */
 export const JUST_CREATED_PARAM = "alta";
+
+/**
+ * `?ocasion=<id>` en la dirección de una ficha: se abre con esa ocasión
+ * elegida. Lo usa «3 ideas» en la fila de «Seres queridos» (PersonCard).
+ */
+export const OCCASION_PARAM = "ocasion";

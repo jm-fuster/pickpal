@@ -90,6 +90,13 @@ otra ficha. Sin esa comparación, quien tenga la ficha de su madre y la de su
 padre podría colgar una idea de ella en un evento de él. Ver
 [`docs/encargo-ocasiones.md`](encargo-ocasiones.md).
 
+**Contar ideas por ocasión (`savedIdeas.countsByDate`, 13-dic-2026).** La fila
+de «Seres queridos» dice «3 ideas». La query recibe ids de `importantDates`
+que manda el navegador, así que cada uno se resuelve a su ficha y pasa por
+`personHasAccess`; los que no ves o no existen no salen, sin error. Devuelve
+solo la cifra, nunca títulos. Lecturas acotadas: como mucho 100 fechas por
+llamada (más lanza error) y 50 ideas por fecha.
+
 **Ideas propias (`savedIdeas.addOwn`, 14-oct-2026).** «Apuntar una idea» en la
 ficha escribe en `savedIdeas` con `source: "own"`. Texto que escribe el usuario
 y que verán los demás que tengan la ficha, así que pasa por

@@ -369,3 +369,41 @@ export const myGifts = query({
     return gifts;
   },
 });
+
+// Topes de `countsByDate`: una fecha por persona, las 100 más cercanas (el
+// cliente no manda más), y hasta 50 ideas por ocasión, que en la práctica no
+// se alcanzan. Así una llamada lee como mucho unas 5.000 filas.
+const MAX_COUNT_DATES = 100;
+const MAX_COUNTED_IDEAS = 50;
+
+/**
+ * Cuántas ideas guardadas tiene cada ocasión, para la fila de «Seres queridos»
+ * («3 ideas», 13-dic-2026). Recibe la próxima fecha de cada persona de la
+ * lista y devuelve solo la cifra. Una fecha de una ficha que no ves, o que ya
+ * no existe, no sale.
+ */
+export const countsByDate = query({
+  args: { dateIds: v.array(v.id("importantDates")) },
+  handler: async (ctx, { dateIds }) => {
+    const clerkUserId = await requireUser(ctx);
+    if (dateIds.length > MAX_COUNT_DATES) throw new ConvexError("Demasiadas fechas");
+    const access = new Map<Id<"people">, boolean>();
+    const counts: Array<{ dateId: Id<"importantDates">; count: number }> = [];
+    for (const dateId of new Set(dateIds)) {
+      const date = await ctx.db.get(dateId);
+      if (!date) continue;
+      let allowed = access.get(date.personId);
+      if (allowed === undefined) {
+        allowed = await personHasAccess(ctx, await ctx.db.get(date.personId), clerkUserId);
+        access.set(date.personId, allowed);
+      }
+      if (!allowed) continue;
+      const ideas = await ctx.db
+        .query("savedIdeas")
+        .withIndex("by_important_date", (q) => q.eq("importantDateId", dateId))
+        .take(MAX_COUNTED_IDEAS);
+      if (ideas.length > 0) counts.push({ dateId, count: ideas.length });
+    }
+    return counts;
+  },
+});

@@ -32,7 +32,7 @@ import { BirthProfileOffer, loadImportantDateForm } from "@/components/people/Oc
 import { GiftHistoryCard, loadGiftHistoryForm } from "@/components/people/GiftHistoryCard";
 import type { GiveTarget, SharedList } from "@/components/people/ideaParts";
 import { cn } from "@/lib/utils";
-import { JUST_CREATED_PARAM } from "@/lib/options";
+import { JUST_CREATED_PARAM, OCCASION_PARAM } from "@/lib/options";
 import { closestOccasionLabel } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
 import { occasionChips, selectedChip, type OccasionKey } from "@/lib/occasions";
@@ -69,6 +69,7 @@ function PersonDetailContent({
   favoriteStores,
   isOwner,
   justCreated,
+  askedOccasion,
 }: {
   person: Person;
   dates: Dates;
@@ -80,6 +81,8 @@ function PersonDetailContent({
   isOwner: boolean;
   /** Recién creada desde «Nueva persona»: se abre con «Gustos» en edición. */
   justCreated: boolean;
+  /** `?ocasion=`: la ocasión con la que se abre («3 ideas» en la fila de la lista). */
+  askedOccasion: string | null;
 }) {
   const id = person._id as Id<"people">;
   const router = useRouter();
@@ -97,11 +100,11 @@ function PersonDetailContent({
     justCreated && isOwner ? { block: "gustos", field: "interests" } : null,
   );
 
-  // El aviso de recién creada se lee una vez: fuera de la barra, para que
-  // recargar o volver atrás no abra otra vez «Gustos».
+  // Lo que pide la dirección (recién creada, una ocasión) se lee una vez y
+  // sale de la barra: recargar o volver atrás no lo repite.
   useEffect(() => {
-    if (justCreated) window.history.replaceState(null, "", window.location.pathname);
-  }, [justCreated]);
+    if (justCreated || askedOccasion) window.history.replaceState(null, "", window.location.pathname);
+  }, [justCreated, askedOccasion]);
   const blockProps = (block: Block) => ({
     editing: editing?.block === block ? { field: editing.field } : null,
     onEdit: (field?: string) => setEditing({ block, field }),
@@ -119,7 +122,20 @@ function PersonDetailContent({
   const [removingDate, setRemovingDate] = useState<{ date: Dates[number]; ideas: number } | null>(null);
   const [giving, setGiving] = useState<GiveTarget | null>(null);
   const [tab, setTab] = useState<Tab>(justCreated && isOwner ? "sobre" : "regalos");
-  const [wantedOccasion, setWantedOccasion] = useState<OccasionKey<Id<"importantDates">> | null>(null);
+  const [wantedOccasion, setWantedOccasion] = useState<OccasionKey<Id<"importantDates">> | null>(
+    askedOccasion as Id<"importantDates"> | null,
+  );
+  // En escritorio la ficha sigue montada si se toca «3 ideas» de la persona que
+  // ya está abierta: la ocasión pedida se aplica al cambiar, durante el render.
+  // Un id que no es suyo no hace nada: `selectedChip` cae en el primero.
+  const [seenOccasion, setSeenOccasion] = useState(askedOccasion);
+  if (askedOccasion !== seenOccasion) {
+    setSeenOccasion(askedOccasion);
+    if (askedOccasion) {
+      setWantedOccasion(askedOccasion as Id<"importantDates">);
+      setTab("regalos");
+    }
+  }
   const [creatingOccasion, setCreatingOccasion] = useState(false);
 
   // ── Shared save (silent on success, toast on error) ──
@@ -421,7 +437,9 @@ export default function PersonDetailPage({
 }) {
   const { personId } = use(params);
   const id = personId as Id<"people">;
-  const justCreated = useSearchParams().get(JUST_CREATED_PARAM) === "1";
+  const searchParams = useSearchParams();
+  const justCreated = searchParams.get(JUST_CREATED_PARAM) === "1";
+  const askedOccasion = searchParams.get(OCCASION_PARAM);
   const { isLoaded, isSignedIn, userId } = useAuth();
   const ready = isLoaded && isSignedIn;
 
@@ -478,6 +496,7 @@ export default function PersonDetailPage({
       favoriteStores={favoriteStores}
       isOwner={person.clerkUserId === userId}
       justCreated={justCreated}
+      askedOccasion={askedOccasion}
     />
   );
 }

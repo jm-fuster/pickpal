@@ -14,8 +14,7 @@ const IncomingListCard = dynamic(() =>
 /**
  * Aviso de lista recibida, arriba en /seres-queridos (decisiones 9
  * y 10 de docs/encargo-lista.md). Además llega un correo al recibir la lista
- * (`lists.grantAccess`, como mucho uno cada 30 días por persona); la campana no
- * cambia, porque es «Próximas fechas».
+ * (`lists.grantAccess`, como mucho uno cada 30 días por persona).
  *
  * Sale mientras la lista no esté asociada a una ficha que puedas ver. Después
  * de asociarla, la misma tarjeta pregunta si compartes tu lista de vuelta; esa

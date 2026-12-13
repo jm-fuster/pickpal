@@ -2,7 +2,6 @@ import Link from "next/link";
 import { preconnect } from "react-dom";
 import { BookHeart, Users, Settings } from "lucide-react";
 import { UserButton } from "@clerk/nextjs";
-import { SafeNotificationBell } from "@/components/layout/SafeNotificationBell";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { SidebarLink } from "@/components/layout/SidebarLink";
 import { BottomNav } from "@/components/layout/BottomNav";
@@ -50,16 +49,14 @@ function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Mobile header + content */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* En táctil la campana mide 44: el relleno baja a 6 px para que la
-            barra siga en 56. Las secciones van en el menú de abajo (BottomNav). */}
-        <header className="xl:hidden flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-3 pointer-coarse:py-1.5">
+        {/* Logo y cuenta; las secciones van en el menú de abajo (BottomNav).
+            Sin campana desde el 13-dic-2026: la lista de «Seres queridos» ya va
+            por fechas. */}
+        <header className="xl:hidden flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-2">
           <Link href="/seres-queridos" className="flex">
             <Logo />
           </Link>
-          <div className="flex items-center gap-3">
-            <SafeNotificationBell />
-            <UserButton />
-          </div>
+          <UserButton />
         </header>
         <div
           id="contenido"
