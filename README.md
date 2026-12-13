@@ -32,7 +32,7 @@ and let a model think with you when the date comes around.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/agenda-dark.png">
-  <img src="docs/screenshots/agenda-light.png" alt="The agenda: four upcoming dates grouped by how soon they are, each with the person, the occasion and its budget" width="900">
+  <img src="docs/screenshots/agenda-light.png" alt="Upcoming dates grouped by how soon they are, each with the person, the occasion and its budget (an earlier version of the home screen)" width="900">
 </picture>
 
 ## What it is
@@ -55,15 +55,20 @@ the home screen: everyone you have added, ordered by their next date, with
 urgency styling once something is inside seven days. The right end of a row says
 where you stand on that date: *Decidido* once you have marked a gift for it, the
 number of ideas you saved for it (which opens the person on that occasion), or,
-while the date is within four months, a gift-ideas button. On wide screens the
-gift panel stays open beside the list, on whoever comes first until you pick
-another row; on narrow ones the button navigates. There is no notification bell:
-reminders go out by email or push, with the notice period you choose in settings.
+while the date is within four months, a gift-ideas button. Someone with no dates
+gets *Añadir ocasión* instead. On wide screens the list runs three columns
+across; open a person and it narrows to one column with their page beside it.
+On narrow ones the row navigates. Notices sit above the list — a list someone
+shared with you, profiles shared with you, *¿Qué le regalaste?* after a date has
+passed — and fold into one line when there are two or more. There is no
+notification bell: reminders go out by email or push, with the notice period you
+choose in settings.
 
-**A person is a notebook page.** Name, relationship, up to 20 interests, up to 10
-favourite brands, free notes, shoe and clothing sizes, allergies, dislikes, and a
-generated avatar rather than an uploaded photo. The interest field autocompletes
-against a local catalogue of roughly 130 interests in 17 categories
+**A person is a notebook page.** Adding someone asks for three things: name,
+relationship and, optionally, a birthday. The rest is filled in on their page:
+up to 20 interests, up to 10 favourite brands, free notes, shoe and clothing
+sizes, allergies, dislikes, and a generated avatar rather than an uploaded photo.
+The interest field autocompletes against a local catalogue
 (`src/lib/interests.ts`) — deliberately offline, so suggestions cost no model
 quota and nothing about the person leaves the device to power them. Editing is
 inline autosave; `/seres-queridos/[personId]/edit` exists only as a redirect back
@@ -71,24 +76,33 @@ to the detail page.
 
 <img src="docs/screenshots/person-light.png" alt="A person page: her next birthday with an idea already noted, the gift history, her dates, her interests and notes, and her sizes and allergies" width="900">
 
-**Dates and history.** Each date carries a label, a day and month, an optional
-year, a flag for annual or one-off, and an optional budget on a 0–500 € slider.
-Gift history records what you gave, for which occasion, in which year, how it was
-received, and any notes — and that history is fed back into the next generation.
+**One occasion at a time.** A person's page is organised by occasion: chips on a
+phone, a rail inside the card on a desktop, upcoming ones first. Each occasion
+carries a name, a day and month, an optional year, whether it repeats, and an
+optional budget on a 0–500 € slider. Under it sits what you have in mind for it:
+ideas you wrote yourself, suggestions you saved, and things you picked from that
+person's own list, each labelled with where it came from. Any of them can be
+marked **Lo regalo yo**, and everything you have marked adds up in *Lo que vas a
+regalar* on the home screen. Gift history records what you gave, for which
+occasion, in which year, how it was received, and any notes — and that history
+is fed back into the next generation.
 
-**Gift ideas on a short leash.** Pick the occasion, pick one of four kinds of gift
-(*Producto físico*, *Experiencia*, *Tiempo juntos*, *Sorpréndeme*), and press
-**Generar 9 ideas**. The request asks Gemini 3.5 Flash for nine and accepts
-between six and nine (`z.array(...).min(6).max(9)`, `src/lib/gifts.ts:88`), then
-drops duplicate titles. Save an idea with a thumbs-up, or discard it with a
-thumbs-down — discarding offers an Undo, and once it sticks, that idea's
-categories are recorded so the next batch steers away from them. A saved idea
-becomes gift history through **Lo regalé**. Batches are cached per user, person,
-occasion and gift type, so reopening a set you already generated costs no quota.
+**Gift ideas on a short leash.** Pick the occasion and press **Generar 9 ideas**.
+The request asks Gemini 3.6 Flash for nine and accepts between six and nine
+(`giftRecommendationsSchemaMixed`, `src/lib/gifts.ts`), then drops duplicate
+titles. The batch is mixed — things to buy, experiences, plans together — and a
+row of filters narrows it afterwards. Each idea is a tile with a photo, a title
+and a price; tapping it opens a sheet with the description, the tags and the
+stores. Save it with the bookmark or dismiss it with the X. Dismissed titles are
+remembered per occasion, so the next batch does not bring them back. When the
+occasion's budget fits one of four steps (*Hasta 20 €*, *Hasta 50 €*, *Hasta
+100 €*, *Sin límite*), you can change it right there before generating. A saved
+idea becomes gift history through **Ya se lo he regalado**. Batches are cached,
+so reopening a set you already generated costs no quota.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/gifts-dark.png">
-  <img src="docs/screenshots/gifts-light.png" alt="Nine generated gift ideas as cards, each with a photo, categories, a price range inside the budget and links to the chosen stores" width="900">
+  <img src="docs/screenshots/gifts-light.png" alt="Nine generated gift ideas, each with a photo, a title and a price range inside the budget" width="900">
 </picture>
 
 **Store links.** A physical-product idea deep-links into whichever of eleven
@@ -96,30 +110,44 @@ retailers you picked in settings — narrowed to the ones the model suggested fo
 that specific idea, falling back to all of your picks when none of them match:
 Amazon, El Corte Inglés, AliExpress, Temu, Miravia, Decathlon, IKEA,
 PcComponentes, MediaMarkt, Zalando and Druni (`STORE_IDS`, `src/lib/stores.ts`).
-Experiences, time together and surprises get a single search link instead.
+Below them, one link compares prices on idealo. Experiences and plans get a
+single search link instead.
+
+**Sharing a profile.** The owner of a profile can share it by email with someone
+who also has an account — a sibling who buys for the same mother, say — one
+profile at a time or several at once. The other person sees and edits the whole
+page, allergies included, and chooses their own relationship to that person.
+People you have already shared with are suggested as you type; if the address
+has no account, PickPal offers an invitation text for you to send yourself and
+sends nothing on its own. The spec is
+[`docs/encargo-compartir.md`](docs/encargo-compartir.md).
 
 **My list, the other half of the notebook.** `/mi-lista` is where you write what
 you would like to receive and share it with the people who give you presents.
 They find it inside the profile they already keep of you and mark what they will
 give; you never see the marks, and nobody learns who else reads. A list can start
 from somewhere else — paste text from another app, a note or a message, upload a
-`.csv`, or use a bookmarklet on a store page — and it is all parsed in the
-browser: PickPal never opens the links. Items carry an approximate price, a note
-and an optional photo (re-encoded in the browser to drop its location data), can
-be put in a manual order, and up to five can be starred as the ones that would
-make you happiest. You can also keep a list for someone with no account, such as
-a child; you see what is taken, never by whom. A reader can stop receiving
-someone's lists without that person ever finding out. The specs are
+`.csv`, use a bookmarklet on a store page, or share to PickPal from an Android
+phone — and it is all parsed in the browser: PickPal never opens the links. Items
+carry an approximate price, a note and an optional photo (re-encoded in the
+browser to drop its location data), can be put in a manual order, and up to five
+can be marked with a heart as the ones that would make you happiest. You can
+also keep a list for someone with no account, such as a child; you see what is
+taken, never by whom. A reader can stop receiving someone's lists without that
+person ever finding out. The specs are
 [`docs/encargo-lista.md`](docs/encargo-lista.md) and
 [`docs/encargo-listas-ninos.md`](docs/encargo-listas-ninos.md).
 
-**Email reminders**, opt-in and off by default, because the declared legal basis
-is consent. Lead times are a multi-select of 0, 2, 7 and 14 days, defaulting to
-`[14]`, and a user gets one grouped email per run rather than one per date.
+**Reminders, by email or on your phone.** Email is opt-in and off by default,
+because the declared legal basis is consent. Lead times are a multi-select of 0,
+2, 7 and 14 days, defaulting to `[14]`, and a user gets one grouped email per run
+rather than one per date. The same notices can arrive as Web Push on a phone
+that has the app installed, and a second switch covers shared lists: a notice
+when someone adds something new to one you read.
 
-**Settings** covers the theme, reminders, favourite stores, legal links, and
-account deletion — type `ELIMINAR`, and it purges the Convex data before deleting
-the Clerk user.
+**Settings** covers the theme, what you are reminded of and through which
+channel, favourite stores, legal links, and account deletion — type `ELIMINAR`,
+and it purges the Convex data before deleting the Clerk user.
 
 ## How a gift idea gets made
 
@@ -134,12 +162,12 @@ POST /api/recommendations
  │                           CONVEX_SERVER_SECRET are both present
  ├─ zod parse ────────────── the request body
  │
- ├─ 4 × fetchQuery ───────── person · date and budget · gift history ·
- │  (in parallel)            the last batch's dislikedCategories
+ ├─ 5 × fetchQuery ───────── person · date and budget · their other dates ·
+ │  (in parallel)            gift history · titles already dismissed
  │
  ├─ reserve quota ──┐ ────── atomic, and before the model is called
  │                  │
- ├─ generateObject ─┤ ────── gemini-3.5-flash, Zod-typed output, maxRetries: 2
+ ├─ generateObject ─┤ ────── gemini-3.6-flash, Zod-typed output, maxRetries: 2
  ├─ dedupe titles ──┤
  ├─ enrich ─────────┤ ────── Pexels photo (4 s) · Brandfetch store (4 s / 2.5 s)
  │  (best effort)   │        both optional, both allowed to fail quietly
@@ -166,7 +194,8 @@ Three things in that diagram are the whole point:
 1. **`src/proxy.ts`** — Next 16 renamed `middleware.ts` to `proxy.ts`, and
    `npm run build` prints it as `ƒ Proxy (Middleware)`. It runs `clerkMiddleware`
    with a default-deny matcher: only `/`, `/sign-in(.*)`, `/sign-up(.*)`,
-   `/privacidad` and `/terminos` are public, and anything else hits
+   `/lista-de-espera`, `/privacidad`, `/terminos` and `/compartir` (Android's
+   share target, which only redirects) are public, and anything else hits
    `auth.protect()`. A new route is therefore private by accident rather than
    public by accident. It also 403s non-GET `/api` requests whose
    `Sec-Fetch-Site` header says they came from another origin.
@@ -196,9 +225,10 @@ Two independent systems. The first four buckets:
 | `create_date` | 100 per day | `rateLimitBuckets` |
 | `save_idea` | 50 per day | `rateLimitBuckets` |
 
-The list features add six more buckets to the same table (`create_list_item`,
+The same table holds the rest: the six of «Mi lista» (`create_list_item`,
 `import_list`, `invite_list`, `create_managed_list`, `list_photo_upload` and
-`claim_list_item`); the figures are in [`docs/security.md`](docs/security.md) §4.
+`claim_list_item`), plus buckets for sharing a profile, gift history and
+generation attempts. The figures are in [`docs/security.md`](docs/security.md) §4.
 
 The generation counter is fail-closed and its `reserve`/`refund` mutations are
 guarded by the shared `CONVEX_SERVER_SECRET`, so an authenticated browser client
@@ -206,9 +236,10 @@ cannot call `refund` and reset its own quota.
 
 ### Data and jobs
 
-Seventeen Convex tables: `people`, `importantDates`, `userSettings`,
-`emailNotifications`, `recommendationUsage`, `rateLimitBuckets`,
-`recommendations`, `savedIdeas`, `giftHistory`, `personShares`, and the seven of
+Nineteen Convex tables: `people`, `importantDates`, `userSettings`,
+`emailNotifications`, `pushSubscriptions`, `recommendationUsage`,
+`rateLimitBuckets`, `recommendations`, `savedIdeas`, `giftHistory`,
+`giftAskDismissals`, `personShares`, and the seven of
 «Mi lista»: `listItems`, `listAbout`, `listShares`, `listClaims`, `listBlocks`,
 `listInviteEmails` and `managedLists`. The map of what each one is for lives in
 [`docs/estructura.md`](docs/estructura.md).
@@ -224,10 +255,10 @@ that never ended up on a list item.
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript 6 · Tailwind CSS 4 ·
-[Convex](https://convex.dev) 1.46 · [Clerk](https://clerk.com) 7 ·
-[AI SDK](https://sdk.vercel.ai) 7 with Google Gemini 3.5 Flash · Zod 4 ·
+[Convex](https://convex.dev) 1.51 · [Clerk](https://clerk.com) 7 ·
+[AI SDK](https://sdk.vercel.ai) 7 with Google Gemini 3.6 Flash · Zod 4 ·
 react-hook-form · [Base UI](https://base-ui.com) primitives following shadcn
-conventions · next-themes · Resend · Vitest.
+conventions · next-themes · Resend · Web Push · Vitest.
 
 ## Running it locally
 
@@ -295,8 +326,9 @@ npm run dev       # http://localhost:3000
 ```
 
 **What works with only Clerk and Convex configured:** people, dates,
-saved ideas and account deletion. `POST /api/recommendations` answers 503 until
-the AI keys are in place, and emails silently never send. That is the designed
+saved ideas, My list and account deletion. `POST /api/recommendations` answers
+503 until the AI keys are in place, and emails and push notices silently never
+send. That is the designed
 failure mode rather than a broken install.
 
 ## Configuration
@@ -330,6 +362,8 @@ production:
 | `CONVEX_SERVER_SECRET` | yes | the same value as in Next.js |
 | `RESEND_API_KEY` | for email | `convex/emails.ts` throws without it |
 | `EMAIL_FROM` | no | falls back to a `PickPal <…>` default |
+| `EMAIL_UNSUBSCRIBE_SECRET` | for email | signs the unsubscribe link in each reminder; at least 32 characters |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | for push | without all three, push notices are skipped |
 
 **Vercel only** — `CONVEX_DEPLOY_KEY`. You generate it in the Convex dashboard,
 not from the CLI.
@@ -385,40 +419,40 @@ Two other things that came out of doing it properly:
 
 On accessibility, the honest version: the skip link is real
 (`src/app/(app)/layout.tsx`, `href="#contenido"`), the Figma file meets AA and the
-code has caught up with it, `aria-live` appears in three places — five live regions
-if you count the bare `role="status"` ones — rather than everywhere it could, and
+code has caught up with it, `aria-live` and `role="status"` mark around twenty live regions
+between them rather than everywhere they could, and
 lint still flags two raw `<img>` uses for the generated avatars.
 
 ## Quality gates
 
 ```bash
-npm test        # 651 tests across 30 files
+npm test        # 943 tests across 63 files
 npm run lint
 npm run build
 ```
 
 CI (`.github/workflows/ci.yml`) runs on every push to `main` and every pull
 request, on Node 22: `npm ci`, `npx tsc --noEmit`,
-`npx tsc -p convex/tsconfig.json --noEmit`, then `npm test`. That second
-type-check exists because Convex has its own tsconfig — without it, Convex-only
-type errors sail through CI and fail the Vercel deploy instead. A second job
-auto-squash-merges Dependabot patch and minor bumps once the first one is green.
-
-CI does not yet run the linter or `next build`, so those two are on you before you
-push.
+`npx tsc -p convex/tsconfig.json --noEmit`, `npm test`, `npm run lint` and
+`npm run build`. That second type-check exists because Convex has its own
+tsconfig — without it, Convex-only type errors sail through CI and fail the
+Vercel deploy instead. Lint and build are there for the same reason: a major
+bump in the tooling can break both without `tsc` or the tests noticing. A second
+job auto-squash-merges Dependabot patch and minor bumps once the first one is
+green.
 
 ## Documentation
 
 | File | What it is |
 | --- | --- |
-| [`docs/security.md`](docs/security.md) | The trust model, eight mandatory patterns, a PR checklist keyed to whichever path you touched, an explicit "not implemented yet, and why" section, and a Dependabot post-mortem |
+| [`docs/security.md`](docs/security.md) | The trust model, twelve mandatory patterns, a PR checklist keyed to whichever path you touched, an explicit "not implemented yet, and why" section, and a Dependabot post-mortem |
 | [`docs/ia-regalos.md`](docs/ia-regalos.md) | The AI pipeline and its three layers of defence. Stale on route paths and the store count — trust the code |
 | [`docs/email-notifications.md`](docs/email-notifications.md) | The daily cron end to end, and why the toggle ships off |
 | [`docs/tech-stack.md`](docs/tech-stack.md) | Why Convex over Prisma, Clerk over NextAuth, Resend without its SDK. Its intro still says "Next.js 14+" |
 | [`docs/figma-tokens.md`](docs/figma-tokens.md) | The normative rulebook for the Figma file: the four-layer model, alias rules, and the requirement that every token is born with a description |
 | [`docs/encargo-*.md`](docs) | The brief for each feature, written before the code and closed with the decisions taken in its design interview: shared profiles, saved ideas by occasion, My list (one annex per phase) and lists kept for a child |
 | [`docs/token-map.md`](docs/token-map.md) | Generated by `npm run token-map` |
-| [`docs/design-system.md`](docs/design-system.md) | A decision log: 2,400 lines, no table of contents, and a dated work journal in its second half. Good for the reasoning, bad for looking up a token |
+| [`docs/design-system.md`](docs/design-system.md) | A decision log: 3,200 lines, no table of contents, and a dated work journal in its second half. Good for the reasoning, bad for looking up a token |
 
 [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md) are this project's
 contributor rulebook. They are short, and they exist to point at the three

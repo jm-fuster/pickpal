@@ -2768,12 +2768,55 @@ Primera pasada sobre la lista «Cambios del código que faltan en el Figma» del
 - Los diálogos de dejar y bloquear una lista y «Lo que vas a regalar» abierta se apoyan en las pantallas actuales.
 - Una trampa para la próxima vez: `clone()` pierde la opacidad de un relleno ligado a variable. El contador del chip seleccionado salía opaco en cada copia; hay que volver a poner el 0,2 después de clonar.
 
+**Cuarta tanda, el mismo día.**
+
+- **Generador** (los seis marcos): sin la frase bajo el título, «Regenerar» con su icono y el aviso «Regenerar gasta una de tus generaciones del día.».
+- **Generador con presupuesto**, estado nuevo en escritorio y móvil (`Gift ideas, budget pills`): «Presupuesto» con «Hasta 20 €», «Hasta 50 €», «Hasta 100 €» y «Sin límite» bajo la ocasión. Las píldoras son las de «Relación» del alta. Solo salen si el presupuesto de la ocasión cabe en una, por eso la pantalla principal (aniversario, 40–80 €) no las lleva.
+- **Hoja de una idea**, cuatro marcos nuevos en `Item sheet states`: foto, «Sugerencia · Nuestro aniversario» con su «⋯», título, precio, descripción, las tiendas en dos columnas, «Lo regalo yo» y «Ya se lo he regalado». Mismo marco que la hoja de una cosa: por la derecha en escritorio, desde abajo en móvil.
+- **Diálogos nuevos** en `Person profile states` (escritorio): «Compartir la ficha de Marta Ibáñez» (quién tiene acceso con «Propietario» e «Invitado», el campo de correo y «Cerrar») y «Mover la lista de Marta» («Elige su ficha…», «Cancelar» y «Mover»). Las dos insignias son marcos locales: la librería no tiene `Badge` en esas variantes.
+- **Ficha recién creada** (escritorio): pestaña «Sobre Marta» con «Gustos» en edición y vacío, y «Aún no has apuntado sus tallas ni alergias.».
+
+**Quinta tanda, el mismo día.**
+
+- **Compartir sugiere personas**: en el diálogo de compartir la ficha, bajo el correo, tres chips con la inicial en un círculo terracota («Lucía», «Miguel», «Ana»). Estado nuevo en móvil (`Share profile dialog, no account yet`) con «No tiene PickPal todavía.» y «Enviar invitación».
+- **Compartir fichas** (`Share profiles dialog (bulk)`, escritorio): «Con» y su correo con las sugerencias, «Fichas» con casilla, avatar de 32 y nombre en filas de 44, «Ninguna», la línea de las alergias y «Compartir 5 fichas».
+- **«Lucía te ha compartido 4 fichas»** (`Loved ones · Profiles shared with you`, móvil): una fila por ficha con su selector de relación; las dos sin elegir, en «Elegir» con borde terracota. «Listo» debajo.
+- **«Lo que vas a regalar» abierta**: filas con miniatura de 40, título, «Marta · Nuestro aniversario» y el precio a la derecha, separadas por una línea; el total («148–158 €») junto al chevron. En toda la página el total pasa de «140–160 €» a «148–158 €», que es lo que suman las tres filas.
+- **«⋯» de la lista recibida** (`Received list menu open`): «Mover a otra ficha…» y «Dejar esta lista» en rojo. Para la segunda nace `icon/log-out` (83 iconos). El «⋯» de la tarjeta de lista entrante («No quiero más listas suyas») y los dos recortes de cabecera de la ficha se revisaron contra el código y están bien.
+- **Hoja de una idea generada**, cuatro marcos en `Item sheet states`, sobre el generador: sin «⋯», con las etiquetas (la marca en terracota, las categorías en gris), «Comparar precios en idealo», «Guardar idea» y la X «No me interesa». Las tiendas de las ocho hojas de idea pasan a ser el enlace de 40 con logo y nombre (44 en móvil), de dos en dos.
+- **Generador con una sola ocasión** (`Gift ideas, one occasion`, escritorio y móvil): «Ocasión», punto terracota y «Cumpleaños» en vez del selector.
+- **Formulario de ocasión** (`New occasion form`, móvil): «+ Ocasión» pulsado y debajo «Nueva ocasión» con «Nombre», «Fecha», «Se repite», el presupuesto y «Añadir ocasión» / «Cancelar».
+- **En móvil**: mover lista y ficha recién creada, además del de compartir.
+- **Menú contraído** (`Profile open, menu collapsed`, escritorio): la barra de 68 con el símbolo, el botón de abrir, los tres enlaces en su variante `Collapsed` y el avatar. La ficha sigue con pestañas: a 1440 el hueco no llega a los 896 de las dos columnas.
+- **`Loved ones · Desktop 1920`**: la lista a lo ancho en tres columnas.
+- **Texto de 12 que crece en táctil**: dos variables nuevas en `Pointer`, `typography/small-text/font-size` (12 / 13) y `typography/small-text/line-height` (16 / 18), con descripción. `Label/Label 3`, `Body/Body 5` y `Caption/Caption 1` se atan a ellas, así que los marcos en `Coarse` ya enseñan 13/18. El valor táctil es literal: 13 no está en la escala. Son 370 variables (20 en `Pointer`). El error de `Field Group` pasa a `Body/Body 4` (14).
+- **Switch y casilla en táctil**: bloques `ext/touch/Switch` y `ext/touch/Checkbox` en `02 · Forms`, con `Pointer` en `Coarse` (52 × 32 y 22).
+- **`Gift Recommendation Card`** pierde la propiedad `Other stores`, que ya no movía nada; su cabecera, «When not to use it» y «Built from» hablan de la tesela. Es un borrado en librería publicada: va con los demás.
+- **Cifras**: portada y Start here pasan a 370 variables, 83 iconos y 28 component sets.
+- **Trampa nueva**: un `SOLID` atado a una variable con un color de relleno cualquiera se exporta con ese color, no con el de la variable. Al atar por API hay que poner el color ya resuelto (`resolveForConsumer`). Se corrigieron 60 nodos pintados en gris.
+
+**Sexta tanda, el mismo día: tres componentes nuevos.** Cada uno con su sección entera (rejilla rotulada, cabecera con «Accessibility», «When not to use it» y «Tokens it consumes», comprobación en oscuro), descripción y enlace de documentación. Son 31 component sets.
+
+- **`Choice Pill`** (`02 · Forms`): `State` Default · Selected y texto `Label`. Alto atado a `sizing/pill/height`, con su bloque `ext/touch`. Relación del alta y presupuesto del generador.
+- **`Occasion Chip`** (`03 · Navigation`): `State` Default · Selected · Add, textos `Name`, `When` y `Add label`, y el booleano `Count`. Alto atado a `sizing/pill/height`, con su bloque `ext/touch`. El contador del elegido lleva el tinte en un rectángulo propio con opacidad de capa.
+- **`Channel Tile`** (`02 · Forms`): `State` On · Off · Unavailable, texto `Label` y un detalle opcional (`Detail`, `Show detail`) para el correo. Unavailable, punteada, con «No disponible en este navegador».
+- **En `Screens & prototype`**, 52 píldoras, 64 chips de ocasión y las 4 tarjetas de canal de Ajustes pasan a ser instancias. El «+ Ocasión» pulsado del formulario de ocasión sigue local: no es un estado del componente.
+- **Dos trampas más.** Una instancia pierde la opacidad de un relleno atado a variable, igual que `clone()`: si hace falta un tinte, va en una capa aparte con opacidad de capa. Y una función `async` guardada en `globalThis` entre llamadas avanza a un `await` por minuto: el mismo código escrito en la propia llamada tarda medio segundo.
+
+**Séptima tanda, el mismo día: lo que quedaba.**
+
+- **`Menu Trigger`** (`01 · Actions`), componente propio del «⋯» que abre un menú de acciones: `State` Default · Hover, cuadrado ghost de 32 con el glifo atado a `sizing/menu/trigger-icon` (16 / 20). Hizo falta un componente porque el enlace de tamaño de una capa anidada no se puede cambiar desde la instancia: el glifo vivía dentro de `Button Icon`, atado a `sizing/control/icon-md`. Las 377 instancias del archivo (pantallas, `06 · Cards` y la propuesta) son ahora `Menu Trigger`; las de la cabecera de la ficha pasan de 36 a 32, como en el código. Son 32 component sets.
+- **Portada**: «Apr–Dec 2026». **Carrusel de Mi lista**: las dos capturas se rehacen desde las maquetas de la landing (lista única con corazón, sin escaparate) y la nota «Your mark» apunta a la marca nueva. Los rótulos de versión («v1.2 · November 2026», «Redesigned in v1.2») no se tocan: van con la publicación.
+- **Píldoras de antelación de Ajustes**: se quedan locales y está bien, miden 32 (40 en táctil) en el código, no los 36 / 44 de `Choice Pill`.
+- **Tarjeta de lista entrante**: los 16 estados comparados con el código, sin diferencias.
+- **Oscuro**: los 78 pares claro/oscuro comparados por programa (modo, número de capas y textos). Un solo fallo, arreglado: en la landing móvil en oscuro, el titular «Sube a lo alto de tu lista» llevaba el texto del párrafo. Los rellenos sin variable que quedan son literales a propósito (placas blancas de tienda, velos y zonas del prototipo).
+- **Otra trampa.** Un nodo dentro de un marco con recorte exporta en blanco si cae fuera de la parte visible: para capturarlo, clonarlo fuera.
+
 **Lo que falta.**
 
-- Quitar la propiedad `Other stores` de `Gift Recommendation Card` y rehacer los rótulos de su sección.
-- Componentes sin dibujar: chip de ocasión, píldora, `ChannelTile` (hoy son marcos locales en las pantallas), el `Sidebar` contraído entero y los especímenes `Coarse` de Switch y casilla. El texto de 12 que pasa a 13 en `Coarse` y los errores de formulario a 14.
-- Pantallas sin tocar: el generador en tableta y con las píldoras de presupuesto, la hoja de una idea, los diálogos de compartir y de mover lista, la ficha recién creada y el marco de 1920. Sin revisar contra el código: los dos recortes de cabecera de la ficha («Editing header» y «Header menu open»), los 16 de la tarjeta de lista entrante y «Lo que vas a regalar» abierta, que solo cambió de fondo.
-- Portada y carrusel de Community, y las capturas `agenda-*` de los README.
+- Publicar la librería y actualizar Community (portada y carrusel exportados de nuevo), con el número de versión que toque.
+- El `Sidebar` entero no es componente (sí `Sidebar Link`, con su `Collapsed`).
+- Las capturas de los README (`agenda-*`, la ficha y las ideas son de antes de diciembre): piden sesión iniciada.
 
 ---
 

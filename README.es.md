@@ -32,7 +32,7 @@ y deja que la IA piense contigo cuando llegue el momento.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/agenda-dark.png">
-  <img src="docs/screenshots/agenda-light.png" alt="La agenda: cuatro fechas próximas agrupadas por cercanía, cada una con su persona, la ocasión y el presupuesto" width="900">
+  <img src="docs/screenshots/agenda-light.png" alt="Fechas próximas agrupadas por cercanía, cada una con su persona, la ocasión y el presupuesto (una versión anterior de la pantalla de entrada)" width="900">
 </picture>
 
 ## Qué es
@@ -48,61 +48,95 @@ Es un proyecto personal y lo uso de verdad.
 ## Qué hace
 
 **Una sola lista con tu gente, por lo que llega antes.** `/seres-queridos` es la pantalla
-de entrada: todas las personas que has añadido, ordenadas por su próxima fecha, con
-aviso visual en cuanto algo entra en los siete días. El final de cada fila dice cómo
-vas con esa fecha: *Decidido* si ya marcaste un regalo, cuántas ideas guardaste para
-ella (abre la ficha en esa ocasión) o, si la fecha queda a cuatro meses o menos, un
-botón de ideas. En pantallas anchas el panel de ideas está siempre abierto al lado de
-la lista, con quien va primero hasta que eliges otra fila; en las estrechas, el botón
-te lleva a la página de ideas. No hay campana: los avisos llegan por correo o al móvil,
-con la antelación que elijas en ajustes.
+de entrada: todas las personas que has añadido, ordenadas por su próxima fecha, con el
+estilo de urgencia cuando algo queda a siete días o menos. El final de cada fila dice cómo
+vas con esa fecha: *Decidido* si ya has marcado un regalo, el número de ideas que tienes
+guardadas para ella (que abre a la persona en esa ocasión) o, mientras la fecha quede a
+cuatro meses o menos, el botón de ideas. Quien no tiene fechas lleva *Añadir ocasión*. En
+pantallas anchas la lista va en tres columnas; al abrir a una persona se queda en una, con
+su página al lado. En las estrechas, la fila navega. Los avisos van encima de la lista (una
+lista que te han compartido, fichas que te han compartido, *¿Qué le regalaste?* cuando la
+fecha ya pasó) y se pliegan en una línea cuando hay dos o más. No hay campana: los avisos
+llegan por correo o al móvil, con la antelación que elijas en ajustes.
 
-**Cada persona es una página de libreta.** Nombre, relación, hasta 20 intereses, hasta 10
-marcas favoritas, notas libres, talla de ropa y de zapato, alergias, cosas que no le
-gustan, y un avatar que se genera en vez de subirse. El campo de intereses autocompleta
-contra un catálogo local de unos 130 intereses en 17 categorías (`src/lib/interests.ts`),
-y está offline a propósito: así las sugerencias no gastan cuota del modelo y del
-dispositivo no sale nada de esa persona para alimentarlas. Se edita campo a campo, con
-autoguardado;
-`/seres-queridos/[personId]/edit` existe solo como redirección a la ficha.
+**Cada persona es una página de libreta.** Para añadir a alguien se piden tres cosas:
+nombre, relación y, si quieres, el cumpleaños. Lo demás se rellena en su página: hasta 20
+intereses, hasta 10 marcas favoritas, notas libres, tallas de calzado y de ropa, alergias,
+lo que no le gusta, y un avatar generado en vez de una foto subida. El campo de intereses
+autocompleta contra un catálogo local (`src/lib/interests.ts`), sin conexión a propósito:
+las sugerencias no gastan cuota del modelo y nada de la persona sale del dispositivo para
+darlas. Se edita en el sitio y se guarda solo; `/seres-queridos/[personId]/edit` existe
+solo como redirección a la página de detalle.
 
-<img src="docs/screenshots/person-light.png" alt="La ficha de una persona: su próximo cumpleaños con una idea ya apuntada, el historial de regalos, sus fechas, sus gustos y notas, y sus tallas y alergias" width="900">
+<img src="docs/screenshots/person-light.png" alt="La página de una persona: su próximo cumpleaños con una idea ya apuntada, el historial de regalos, sus fechas, sus intereses y notas, y sus tallas y alergias" width="900">
 
-**Fechas e historial.** Cada fecha lleva etiqueta, día y mes, año opcional, una marca de
-anual o puntual, y un presupuesto opcional en un deslizador de 0 a 500 €. El historial
-guarda qué regalaste, en qué ocasión, en qué año, cómo sentó y las notas que quieras
-poner. Ese historial vuelve a entrar en la siguiente generación.
+**Una ocasión cada vez.** La página de una persona se ordena por ocasiones: chips en el
+móvil y un carril dentro de la tarjeta en el ordenador, con las que vienen primero. Cada
+ocasión lleva nombre, día y mes, año opcional, si se repite o no, y un presupuesto opcional
+en un deslizador de 0 a 500 €. Debajo está lo que tienes pensado para ella: ideas tuyas,
+sugerencias que guardaste y cosas que elegiste de la lista de esa persona, cada una con la
+etiqueta de dónde viene. Cualquiera se puede marcar **Lo regalo yo**, y todo lo marcado se
+suma en *Lo que vas a regalar*, en la pantalla de entrada. El historial guarda qué
+regalaste, en qué ocasión, en qué año, cómo sentó y las notas que quieras poner. Ese
+historial vuelve a entrar en la siguiente generación.
 
-**Ideas con el modelo atado corto.** Eliges la ocasión, eliges uno de los cuatro tipos de
-regalo (*Producto físico*, *Experiencia*, *Tiempo juntos*, *Sorpréndeme*) y pulsas
-**Generar 9 ideas**. La petición le pide nueve a Gemini 3.5 Flash y acepta entre seis y
-nueve (`z.array(...).min(6).max(9)`, `src/lib/gifts.ts:88`); después descarta los títulos
-repetidos. Cada idea se guarda con un pulgar arriba o se descarta con uno abajo, y al
-descartar hay deshacer: cuando se confirma, se apuntan las categorías de esa idea para que
-la siguiente tanda se aleje de ellas. Una idea guardada pasa al historial con **Lo regalé**.
-Las tandas se cachean por usuario, persona, ocasión y tipo de regalo, así que volver a
-abrir una que ya generaste no cuesta cuota.
+**Ideas con el modelo atado corto.** Eliges la ocasión y pulsas **Generar 9 ideas**. La
+petición le pide nueve a Gemini 3.6 Flash y acepta entre seis y nueve
+(`giftRecommendationsSchemaMixed`, `src/lib/gifts.ts`); después descarta los títulos
+repetidos. La tanda viene mezclada (cosas para comprar, experiencias, planes juntos) y una
+fila de filtros la acota después. Cada idea es una tesela con foto, título y precio; al
+tocarla se abre una hoja con la descripción, las etiquetas y las tiendas. Se guarda con el
+marcador o se descarta con la X. Los títulos descartados se recuerdan por ocasión, así que
+la siguiente tanda no los trae de vuelta. Si el presupuesto de la ocasión cabe en uno de
+cuatro escalones (*Hasta 20 €*, *Hasta 50 €*, *Hasta 100 €*, *Sin límite*), se puede
+cambiar ahí mismo antes de generar. Una idea guardada pasa al historial con **Ya se lo he
+regalado**. Las tandas se cachean, así que volver a abrir una que ya generaste no cuesta
+cuota.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/gifts-dark.png">
-  <img src="docs/screenshots/gifts-light.png" alt="Nueve ideas generadas en tarjetas, cada una con foto, categorías, un rango de precio dentro del presupuesto y enlaces a las tiendas elegidas" width="900">
+  <img src="docs/screenshots/gifts-light.png" alt="Nueve ideas generadas, cada una con foto, título y un rango de precio dentro del presupuesto" width="900">
 </picture>
 
 **Enlaces a tiendas.** Las ideas de producto físico buscan en las tiendas que hayas
 elegido en ajustes, acotadas a las que el modelo sugirió para esa idea y con vuelta a
 todas tus favoritas si ninguna coincide, de once posibles: Amazon, El Corte Inglés,
 AliExpress, Temu, Miravia, Decathlon, IKEA, PcComponentes, MediaMarkt, Zalando y Druni
-(`STORE_IDS`, `src/lib/stores.ts`). Las de experiencia, tiempo juntos y sorpresa llevan
-un único enlace de búsqueda.
+(`STORE_IDS`, `src/lib/stores.ts`). Debajo, un enlace compara precios en idealo. Las
+experiencias y los planes llevan un único enlace de búsqueda.
 
-**Avisos por email**, opcionales y apagados de fábrica, porque la base legal declarada es
-el consentimiento. La antelación es un selector múltiple de 0, 2, 7 y 14 días, con `[14]`
-por defecto, y cada usuario recibe un único correo agrupado por ejecución en vez de uno
-por fecha.
+**Compartir una ficha.** Quien creó una ficha puede compartirla por correo con otra
+persona que también tenga cuenta (un hermano que regala a la misma madre, por ejemplo), de
+una en una o varias a la vez. La otra persona ve y edita la página entera, alergias
+incluidas, y elige su propia relación con esa persona. Al escribir se sugiere a la gente
+con la que ya compartes; si el correo no tiene cuenta, PickPal te da un texto de invitación
+para que lo mandes tú y no envía nada por su cuenta. El encargo está en
+[`docs/encargo-compartir.md`](docs/encargo-compartir.md).
 
-**Ajustes** reúne el tema, los avisos, las tiendas favoritas, los enlaces legales y el
-borrado de cuenta: escribes `ELIMINAR`, se purgan los datos de Convex y después se borra
-el usuario de Clerk.
+**Mi lista, la otra mitad de la libreta.** En `/mi-lista` apuntas lo que te gustaría
+recibir y lo compartes con quien te hace regalos. Lo encuentran dentro de la ficha que ya
+tienen de ti y marcan lo que van a regalar; tú nunca ves las marcas, y nadie sabe quién más
+la lee. Una lista puede empezar en otro sitio: pegas texto de otra app, de una nota o de un
+mensaje, subes un `.csv`, usas un marcador en la página de una tienda o compartes a PickPal
+desde un móvil Android. Todo se lee en el navegador: PickPal nunca abre los enlaces. Cada
+cosa lleva un precio aproximado, una nota y una foto opcional (recodificada en el navegador
+para quitarle la ubicación), se puede ordenar a mano, y hasta cinco se marcan con un
+corazón como las que más ilusión te harían. También puedes llevar la lista de alguien sin
+cuenta, como un niño; ves lo que está cogido, nunca quién lo cogió. Quien lee puede dejar
+de recibir las listas de alguien sin que esa persona se entere. Los encargos están en
+[`docs/encargo-lista.md`](docs/encargo-lista.md) y
+[`docs/encargo-listas-ninos.md`](docs/encargo-listas-ninos.md).
+
+**Avisos, por correo o en el móvil.** El correo es opcional y viene apagado, porque la
+base legal declarada es el consentimiento. La antelación es un selector múltiple de 0, 2, 7
+y 14 días, con `[14]` por defecto, y cada usuario recibe un único correo agrupado por
+ejecución en vez de uno por fecha. Los mismos avisos pueden llegar como Web Push a un móvil
+con la app instalada, y un segundo interruptor cubre las listas compartidas: un aviso
+cuando alguien apunta algo nuevo en una que lees.
+
+**Ajustes** reúne el tema, de qué se te avisa y por dónde, las tiendas favoritas, los
+enlaces legales y el borrado de cuenta: escribes `ELIMINAR`, se purgan los datos de Convex
+y después se borra el usuario de Clerk.
 
 ## Cómo se fabrica una idea
 
@@ -117,12 +151,12 @@ POST /api/recommendations
  │                           o CONVEX_SERVER_SECRET
  ├─ zod ──────────────────── valida el cuerpo de la petición
  │
- ├─ 4 × fetchQuery ───────── persona · fecha y presupuesto · historial ·
- │  (en paralelo)            dislikedCategories de la tanda anterior
+ ├─ 5 × fetchQuery ───────── persona · fecha y presupuesto · sus otras fechas ·
+ │  (en paralelo)            historial · títulos ya descartados
  │
  ├─ reservar cuota ─┐ ────── atómico, y antes de llamar al modelo
  │                  │
- ├─ generateObject ─┤ ────── gemini-3.5-flash, salida tipada con Zod, maxRetries: 2
+ ├─ generateObject ─┤ ────── gemini-3.6-flash, salida tipada con Zod, maxRetries: 2
  ├─ quitar repes ───┤
  ├─ enriquecer ─────┤ ────── foto de Pexels (4 s) · tienda vía Brandfetch (4 s / 2,5 s)
  │  (best effort)   │        las dos opcionales, las dos pueden fallar en silencio
@@ -148,8 +182,9 @@ Tres cosas de ese diagrama son el motivo de todo lo demás:
 
 1. **`src/proxy.ts`.** Next 16 renombró `middleware.ts` a `proxy.ts`, y `npm run build` lo
    imprime como `ƒ Proxy (Middleware)`. Ejecuta `clerkMiddleware` con un matcher que
-   deniega por defecto: solo `/`, `/sign-in(.*)`, `/sign-up(.*)`, `/privacidad` y
-   `/terminos` son públicas, y todo lo demás pasa por `auth.protect()`. Así una ruta nueva
+   deniega por defecto: solo `/`, `/sign-in(.*)`, `/sign-up(.*)`, `/lista-de-espera`,
+   `/privacidad`, `/terminos` y `/compartir` (el destino de «Compartir» de Android, que
+   solo redirige) son públicas, y todo lo demás pasa por `auth.protect()`. Así una ruta nueva
    se queda privada por descuido en lugar de quedarse pública por descuido. Además
    responde 403 a las peticiones no-GET a `/api` cuya cabecera `Sec-Fetch-Site` diga que
    vienen de otro origen.
@@ -169,7 +204,7 @@ frontera de seguridad.
 
 ### Límites de uso
 
-Dos sistemas independientes y cuatro cubos:
+Dos sistemas independientes. Los cuatro primeros cubos:
 
 | Cubo | Límite | Dónde |
 | --- | --- | --- |
@@ -178,28 +213,39 @@ Dos sistemas independientes y cuatro cubos:
 | `create_date` | 100 al día | `rateLimitBuckets` |
 | `save_idea` | 50 al día | `rateLimitBuckets` |
 
+En la misma tabla están los demás: los seis de «Mi lista» (`create_list_item`,
+`import_list`, `invite_list`, `create_managed_list`, `list_photo_upload` y
+`claim_list_item`) y los de compartir una ficha, el historial de regalos y los intentos de
+generación. Las cifras están en [`docs/security.md`](docs/security.md) §4.
+
 El contador de generaciones es fail-closed, y sus mutations `reserve` y `refund` están
 protegidas por el `CONVEX_SERVER_SECRET` compartido, así que un cliente autenticado desde
 el navegador no puede llamar a `refund` y resetearse la cuota.
 
 ### Datos y trabajos
 
-Nueve tablas en Convex: `people`, `importantDates`, `userSettings`, `emailNotifications`,
-`recommendationUsage`, `rateLimitBuckets`, `recommendations`, `savedIdeas`, `giftHistory`.
+Diecinueve tablas en Convex: `people`, `importantDates`, `userSettings`,
+`emailNotifications`, `pushSubscriptions`, `recommendationUsage`, `rateLimitBuckets`,
+`recommendations`, `savedIdeas`, `giftHistory`, `giftAskDismissals`, `personShares`, y las
+siete de «Mi lista»: `listItems`, `listAbout`, `listShares`, `listClaims`, `listBlocks`,
+`listInviteEmails` y `managedLists`. El mapa de para qué sirve cada una está en
+[`docs/estructura.md`](docs/estructura.md).
 
-Un solo cron: `"send daily birthday email reminders"`, `0 8 * * *`, que ejecuta
+Dos crons. `"send daily birthday email reminders"`, `0 8 * * *`, ejecuta
 `internal.emails.runDailyEmailNotifications`. Recorre los usuarios uno a uno, manda a cada uno el HTML
 agrupado por la API REST de Resend sin usar su SDK, y escribe filas de deduplicación por
 fecha, año de la ocurrencia y antelación, para que un reinicio no envíe dos veces el mismo
-aviso.
+aviso. `"delete list photos that no item uses"`, `30 3 * * *`, ejecuta
+`internal.lists.sweepOrphanPhotos` y borra las fotos subidas que no acabaron en ninguna
+cosa de una lista.
 
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript 6 · Tailwind CSS 4 ·
-[Convex](https://convex.dev) 1.46 · [Clerk](https://clerk.com) 7 ·
-[AI SDK](https://sdk.vercel.ai) 7 con Google Gemini 3.5 Flash · Zod 4 · react-hook-form ·
+[Convex](https://convex.dev) 1.51 · [Clerk](https://clerk.com) 7 ·
+[AI SDK](https://sdk.vercel.ai) 7 con Google Gemini 3.6 Flash · Zod 4 · react-hook-form ·
 primitivas de [Base UI](https://base-ui.com) siguiendo las convenciones de shadcn ·
-next-themes · Resend · Vitest.
+next-themes · Resend · Web Push · Vitest.
 
 No hay capa de i18n: la interfaz es solo en español, las rutas son palabras en español y
 al modelo se le habla en español.
@@ -269,8 +315,9 @@ npm run dev       # http://localhost:3000
 ```
 
 **Qué funciona con solo Clerk y Convex configurados:** las personas, las fechas,
-las ideas guardadas y el borrado de cuenta. `POST /api/recommendations` responde 503 hasta
-que estén las claves de IA, y los emails no se envían nunca, sin avisar. Es el modo de
+las ideas guardadas, Mi lista y el borrado de cuenta. `POST /api/recommendations` responde
+503 hasta que estén las claves de IA, y ni los correos ni los avisos al móvil se envían,
+sin avisar. Es el modo de
 fallo previsto y no una instalación rota.
 
 ## Configuración
@@ -304,6 +351,8 @@ producción:
 | `CONVEX_SERVER_SECRET` | sí | el mismo valor que en Next.js |
 | `RESEND_API_KEY` | para email | `convex/emails.ts` lanza si falta |
 | `EMAIL_FROM` | no | cae a un `PickPal <…>` por defecto |
+| `EMAIL_UNSUBSCRIBE_SECRET` | para email | firma el enlace de baja de cada aviso; 32 caracteres como mínimo |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | para push | si falta alguna de las tres, los avisos al móvil se saltan |
 
 **Solo en Vercel** — `CONVEX_DEPLOY_KEY`. Se genera en el dashboard de Convex, no desde el
 CLI.
@@ -359,39 +408,38 @@ Otras dos cosas que salieron de hacerlo bien:
 
 Sobre accesibilidad, la versión honesta: el enlace de salto existe
 (`src/app/(app)/layout.tsx`, `href="#contenido"`), el archivo de Figma cumple AA y el
-código ya lo ha alcanzado, `aria-live` aparece en tres sitios —cinco regiones vivas si
-cuentas los `role="status"` sueltos— y no en todos los que podría, y el linter todavía
+código ya lo ha alcanzado, entre `aria-live` y `role="status"` hay unas veinte regiones vivas
+y no en todos los sitios donde podría, y el linter todavía
 marca dos `<img>` crudos de los avatares generados.
 
 ## Puertas de calidad
 
 ```bash
-npm test        # 176 tests en 13 archivos
+npm test        # 943 tests en 63 archivos
 npm run lint
 npm run build
 ```
 
 CI (`.github/workflows/ci.yml`) corre en cada push a `main` y en cada pull request, sobre
-Node 22: `npm ci`, `npx tsc --noEmit`, `npx tsc -p convex/tsconfig.json --noEmit` y después
-`npm test`. Ese segundo typecheck está porque Convex tiene su propio tsconfig: sin él, los
-errores de tipos que solo existen en Convex pasan CI y revientan el deploy de Vercel. Un
-segundo job hace auto-merge en squash de los bumps patch y minor de Dependabot cuando el
-primero está en verde.
-
-CI todavía no pasa el linter ni `next build`, así que esos dos corren de tu cuenta antes de
-hacer push.
+Node 22: `npm ci`, `npx tsc --noEmit`, `npx tsc -p convex/tsconfig.json --noEmit`,
+`npm test`, `npm run lint` y `npm run build`. Ese segundo typecheck está porque Convex
+tiene su propio tsconfig: sin él, los errores de tipos que solo existen en Convex pasan CI
+y revientan el deploy de Vercel. El lint y el build están por lo mismo: una versión mayor
+de las herramientas puede romper los dos sin que `tsc` ni los tests lo noten. Un segundo
+job hace auto-merge en squash de los bumps patch y minor de Dependabot cuando el primero
+está en verde.
 
 ## Documentación
 
 | Archivo | Qué es |
 | --- | --- |
-| [`docs/security.md`](docs/security.md) | El modelo de confianza, ocho patrones obligatorios, un checklist de PR según la ruta que toques, una sección explícita de «esto todavía no está y por qué», y un post-mortem de Dependabot |
+| [`docs/security.md`](docs/security.md) | El modelo de confianza, doce patrones obligatorios, un checklist de PR según la ruta que toques, una sección explícita de «esto todavía no está y por qué», y un post-mortem de Dependabot |
 | [`docs/ia-regalos.md`](docs/ia-regalos.md) | La tubería de IA y sus tres capas de defensa. Desactualizado en las rutas y en el número de tiendas: fíate del código |
 | [`docs/email-notifications.md`](docs/email-notifications.md) | El cron diario de punta a punta, y por qué el interruptor sale apagado |
 | [`docs/tech-stack.md`](docs/tech-stack.md) | Por qué Convex y no Prisma, Clerk y no NextAuth, Resend sin su SDK. La entradilla aún dice «Next.js 14+» |
 | [`docs/figma-tokens.md`](docs/figma-tokens.md) | El reglamento del archivo de Figma: modelo de cuatro capas, reglas de alias, y que ninguna variable nace sin descripción |
 | [`docs/token-map.md`](docs/token-map.md) | Lo genera `npm run token-map` |
-| [`docs/design-system.md`](docs/design-system.md) | Un registro de decisiones: 2.193 líneas, sin índice, y con un diario de trabajo fechado en su segunda mitad. Bueno para el porqué, malo para consultar un token |
+| [`docs/design-system.md`](docs/design-system.md) | Un registro de decisiones: 3.200 líneas, sin índice, y con un diario de trabajo fechado en su segunda mitad. Bueno para el porqué, malo para consultar un token |
 
 [`AGENTS.md`](AGENTS.md) y [`CLAUDE.md`](CLAUDE.md) son el reglamento de este proyecto para
 quien contribuye. Son cortos, y están para señalar los tres documentos que hay que leer
