@@ -108,6 +108,9 @@ export function SharedListSection({
   const [addingBirthday, setAddingBirthday] = useState(false);
   const [onlyBudget, setOnlyBudget] = useState(false);
   const [showTaken, setShowTaken] = useState(false);
+  // Lo que acabas de marcar, mientras el servidor contesta: el botón ya dice
+  // «Lo regalas tú».
+  const [claiming, setClaiming] = useState<ReadonlySet<string>>(new Set());
   // La hoja guarda su cosa al cerrarse, para que no se vacíe mientras baja.
   const [sheet, setSheet] = useState<{ id: string; open: boolean } | null>(null);
   const [removedSheet, setRemovedSheet] = useState<{ claimId: string; open: boolean } | null>(null);
@@ -186,12 +189,21 @@ export function SharedListSection({
   const removedItem = removedSheet ? list.removed.find((r) => r.claimId === removedSheet.claimId) : undefined;
   const closeRemoved = () => setRemovedSheet((s) => (s ? { ...s, open: false } : s));
 
-  const doClaim = (item: SharedItem) =>
-    run(async () => {
+  const doClaim = (item: SharedItem) => {
+    if (claiming.has(item._id)) return;
+    setClaiming((prev) => new Set(prev).add(item._id));
+    const settle = () =>
+      setClaiming((prev) => {
+        const next = new Set(prev);
+        next.delete(item._id);
+        return next;
+      });
+    return run(async () => {
       await claim({ itemId: item._id, ...(occasion ? { importantDateId: occasion._id } : {}) });
       // Sale de la lista y aparece arriba: el aviso dice adónde ha ido.
       toast.success(occasion ? `Apuntado para ${occasion.label}` : "Apuntado");
-    }, "No se pudo marcar");
+    }, "No se pudo marcar").finally(settle);
+  };
 
   const listMenu: MenuGroup[] = [
     {
@@ -215,6 +227,14 @@ export function SharedListSection({
 
   // El mismo sitio, el mismo botón: libre lo marca; tuyo, abre la hoja.
   const rowAction = (item: SharedItem) => {
+    if (item.state === "free" && claiming.has(item._id)) {
+      return (
+        <Button size="sm" aria-busy aria-label={`Lo regalas tú: ${item.title}`}>
+          <Check aria-hidden />
+          Lo regalas tú
+        </Button>
+      );
+    }
     if (item.state === "free") {
       return (
         <Button size="sm" variant="outline" onClick={() => doClaim(item)} aria-label={`Lo regalo yo: ${item.title}`}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/layout/FormError";
 import { useState } from "react";
 import { Gift } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
@@ -109,6 +110,7 @@ function GiftAskSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const [reaction, setReaction] = useState<Reaction | null>(null);
   const [price, setPrice] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const person = firstName(ask.personName);
   const priceCents = parsePriceInput(price);
@@ -117,6 +119,7 @@ function GiftAskSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canSave || saving || reaction === null) return;
+    setError(null);
     setSaving(true);
     try {
       await create({
@@ -132,7 +135,7 @@ function GiftAskSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
       toast.success("Guardado");
       onClose();
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo guardar. Inténtalo de nuevo."));
+      setError(userErrorMessage(err, "No se pudo guardar. Inténtalo de nuevo."));
     } finally {
       setSaving(false);
     }
@@ -225,6 +228,7 @@ function GiftAskSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
             />
           </div>
 
+          <FormError message={error} />
           <div className="flex gap-2 pt-1">
             <Button type="submit" disabled={!canSave} pending={saving} className="flex-1">
               Guardar

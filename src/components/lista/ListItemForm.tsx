@@ -1,10 +1,10 @@
 "use client";
 
+import { FormError } from "@/components/layout/FormError";
 import { useRef, useState, type ClipboardEvent } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "convex/react";
-import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { listItemSchema, type ListItemFormValues } from "@/lib/schemas";
@@ -62,6 +62,7 @@ export function ListItemForm({
     handleSubmit,
     getValues,
     setValue,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(listItemSchema),
@@ -126,7 +127,7 @@ export function ListItemForm({
         onDone(id);
       }
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo guardar"));
+      setError("root", { message: userErrorMessage(err, "No se pudo guardar") });
     }
   };
 
@@ -244,6 +245,7 @@ export function ListItemForm({
         ) : null}
       </div>
 
+      <FormError message={errors.root?.message} />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={() => onDone()} disabled={isSubmitting}>
           Cancelar

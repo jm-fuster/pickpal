@@ -379,6 +379,8 @@ export function GiftsPanel({
     }
     if (isSaved(idea.title) || savingTitles.current.has(idea.title)) return;
     savingTitles.current.add(idea.title);
+    // El marcador baja al tocar; si el servidor dice que no, vuelve a subir.
+    setSavedTitles((prev) => new Set(prev).add(idea.title));
     try {
       // Congelamos las tiendas EFECTIVAS que mostró la card, no las crudas de
       // la IA, para que la idea guardada enseñe exactamente lo mismo que se
@@ -410,9 +412,9 @@ export function GiftsPanel({
         // igual que la card de generación.
         matchedBrandStores: idea.matchedBrandStores,
       });
-      setSavedTitles((prev) => new Set(prev).add(idea.title));
       toast.success(`Idea guardada en la ficha de ${person?.name ?? "esta persona"}`);
     } catch (err) {
+      setSavedTitles((prev) => without(prev, idea.title));
       toast.error(userErrorMessage(err, "No se pudo guardar la idea"));
     } finally {
       savingTitles.current.delete(idea.title);

@@ -4,9 +4,11 @@ import { Check, ExternalLink, Gift, Lightbulb, NotebookPen, Trash2, X } from "lu
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import type { FunctionReturnType } from "convex/server";
+import type { OptimisticLocalStore } from "convex/browser";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { BrandStoreLink } from "@/components/gifts/BrandStoreLink";
+import { FadeImg } from "@/components/layout/FadeImg";
 import type { MenuGroup } from "@/components/people/ActionMenu";
 import { matchFavoriteBrands } from "@/lib/brands";
 import { userErrorMessage } from "@/lib/errors";
@@ -143,10 +145,7 @@ export function itemVisual(item: { photoUrl: string | null; title: string }): Vi
 
 export function VisualBox({ visual, className, iconSize = "size-8" }: { visual: Visual; className?: string; iconSize?: string }) {
   if (visual.kind === "photo") {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={visual.url} alt="" aria-hidden loading="lazy" className={cn("object-cover", className)} />
-    );
+    return <FadeImg src={visual.url} aria-hidden className={className} />;
   }
   const { Icon } = visual;
   return (
@@ -238,13 +237,37 @@ export function IdeaStores({
 }
 
 /**
+ * La ficha cambia al tocar, sin esperar al servidor: el cambio se aplica a las
+ * ideas que ya tiene cargadas la ficha (`savedIdeas.getByPerson`) y Convex lo
+ * deshace solo si el servidor dice que no. docs/design-system.md · Animaciones.
+ */
+function patchIdeas(
+  store: OptimisticLocalStore,
+  personId: Id<"people">,
+  change: (ideas: SavedIdea[]) => SavedIdea[],
+) {
+  const ideas = store.getQuery(api.savedIdeas.getByPerson, { personId });
+  if (ideas) store.setQuery(api.savedIdeas.getByPerson, { personId }, change(ideas));
+}
+
+/**
  * «Lo regalo yo» y «Quitar tu marca» de una idea de la ficha. Como en su
  * lista, una idea la regala una sola persona: si la ha cogido otra con quien
  * compartes la ficha, no se ofrece.
  */
 export function useIdeaClaim(idea: SavedIdea) {
-  const claim = useMutation(api.savedIdeas.claim);
-  const unclaim = useMutation(api.savedIdeas.unclaim);
+  const { personId } = idea;
+  const claim = useMutation(api.savedIdeas.claim).withOptimisticUpdate((store, { id }) =>
+    patchIdeas(store, personId, (ideas) =>
+      // Si ya la regala otra persona, el servidor lo rechaza: no se pisa aquí.
+      ideas.map((i) => (i._id === id && i.givenBy === null ? { ...i, givenBy: "me" as const, giverName: null } : i)),
+    ),
+  );
+  const unclaim = useMutation(api.savedIdeas.unclaim).withOptimisticUpdate((store, { id }) =>
+    patchIdeas(store, personId, (ideas) =>
+      ideas.map((i) => (i._id === id && i.givenBy === "me" ? { ...i, givenBy: null, giverName: null } : i)),
+    ),
+  );
   return {
     claim: async () => {
       try {
@@ -274,8 +297,15 @@ export function useIdeaMenu(
   dates: ImportantDate[],
   onGive: (target: GiveTarget) => void,
 ): MenuGroup[] {
-  const move = useMutation(api.savedIdeas.move);
-  const remove = useMutation(api.savedIdeas.remove);
+  const { personId } = idea;
+  const move = useMutation(api.savedIdeas.move).withOptimisticUpdate((store, { id, importantDateId }) =>
+    patchIdeas(store, personId, (ideas) =>
+      ideas.map((i) => (i._id === id ? { ...i, importantDateId: importantDateId ?? undefined } : i)),
+    ),
+  );
+  const remove = useMutation(api.savedIdeas.remove).withOptimisticUpdate((store, { id }) =>
+    patchIdeas(store, personId, (ideas) => ideas.filter((i) => i._id !== id)),
+  );
   const { claim, unclaim } = useIdeaClaim(idea);
   const destinations = moveDestinations(dates, idea.importantDateId);
   return [

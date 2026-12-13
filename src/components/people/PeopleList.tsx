@@ -9,6 +9,7 @@ import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { PersonCard, type NextDate } from "@/components/people/PersonCard";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { useFlip } from "@/components/layout/useFlip";
 import { GiftAskCard } from "@/components/people/GiftAskCard";
 import { IncomingListsCard } from "@/components/lista/IncomingListsCard";
 import { MyGiftsCard, useMyGifts } from "@/components/lista/MyGiftsCard";
@@ -76,6 +77,8 @@ export function PeopleList({
   const decided = useMemo(() => decidedOccasions(gifts ?? []), [gifts]);
 
   const [query, setQuery] = useState("");
+  // Al buscar, las filas que quedan se deslizan a su sitio en vez de saltar.
+  const { ref: rowsRef, capture: captureRows } = useFlip<HTMLUListElement>();
 
   // Hasta que no están las dos consultas no hay lista: pintarla solo con las
   // personas y reordenarla al llegar las fechas la haría saltar.
@@ -208,7 +211,10 @@ export function PeopleList({
               <Input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  captureRows();
+                  setQuery(e.target.value);
+                }}
                 placeholder="Buscar"
                 aria-label="Buscar por nombre"
                 autoComplete="off"
@@ -219,6 +225,7 @@ export function PeopleList({
 
           {visible.length > 0 ? (
             <ul
+              ref={rowsRef}
               className={cn(
                 GRID[variant],
                 "motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--dur-swap)",
@@ -226,7 +233,7 @@ export function PeopleList({
             >
               {visible.map(({ person, next, showIdeas }) => (
                 // min-w-0: en la rejilla, sin él un nombre largo ensancha la fila.
-                <li key={person._id} className="min-w-0">
+                <li key={person._id} data-flip={person._id} className="min-w-0">
                   <PersonCard
                     person={person}
                     currentUserId={userId}

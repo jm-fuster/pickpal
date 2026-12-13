@@ -552,6 +552,30 @@ html[data-lazo="on"] .launch-mark {
   }
 }
 
+/* Los avisos (sonner) con la mano del resto (13-dic-2026): el radio y la
+   sombra de las tarjetas, la curva de entrada del sistema y el icono con
+   color (verde de marca si salió bien, rojo si falló). Quedan menos avisos de
+   éxito, así que cada uno pesa más. docs/design-system.md · Avisos. */
+[data-sonner-toast].cn-toast {
+  border-radius: var(--radius-xl);
+  padding: 0.75rem 0.875rem;
+  gap: 0.625rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.06);
+  transition-timing-function: var(--ease-paper);
+}
+[data-sonner-toast].cn-toast[data-type="success"] [data-icon] {
+  color: var(--brand);
+}
+[data-sonner-toast].cn-toast[data-type="error"] [data-icon] {
+  color: var(--destructive);
+}
+[data-sonner-toast].cn-toast [data-button] {
+  border-radius: var(--radius-md);
+  font-weight: 500;
+}
+
 /* Avisos plegados de «Seres queridos» (NoticeStack): una sección cuyos avisos
    están todos plegados se esconde entera, con su título. */
 [data-notice-group]:not(:has([data-notice]:not([hidden]))) {

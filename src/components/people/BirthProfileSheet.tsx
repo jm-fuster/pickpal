@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/layout/FormError";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
@@ -50,12 +51,14 @@ export function BirthProfileSheet({
   const [date, setDate] = useState({ day: subject.day, month: subject.month, year: subject.year });
   const [pickerOpen, setPickerOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const relationshipLabel = RELATIONSHIPS.find((r) => r.value === relationship)?.label ?? relationship;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    setError(null);
     setSaving(true);
     try {
       const personId = await createProfile({
@@ -69,7 +72,7 @@ export function BirthProfileSheet({
         action: { label: "Verla", onClick: () => router.push(`/seres-queridos/${personId}`) },
       });
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo crear la ficha. Inténtalo de nuevo."));
+      setError(userErrorMessage(err, "No se pudo crear la ficha. Inténtalo de nuevo."));
     } finally {
       setSaving(false);
     }
@@ -132,6 +135,7 @@ export function BirthProfileSheet({
               cumpleaños queda apuntado para cada año.
             </p>
           </div>
+          <FormError message={error} />
           <div className="flex gap-2 pt-1">
             <Button type="submit" disabled={!name.trim()} pending={saving}>
               Crear su ficha

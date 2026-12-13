@@ -1,9 +1,9 @@
 "use client";
 
+import { FormError } from "@/components/layout/FormError";
 import { useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
-import { toast } from "sonner";
 import { PencilLine } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -107,13 +107,15 @@ function BirthdayEditor({
   const [month, setMonth] = useState<number | null>(initial?.month ?? null);
   const [day, setDay] = useState<number | null>(initial?.day ?? null);
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const save = async (value: Birthday) => {
+    setError(null);
     setSaving(true);
     try {
       await onSave(value);
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo guardar tu cumpleaños"));
+      setError(userErrorMessage(err, "No se pudo guardar tu cumpleaños"));
     } finally {
       setSaving(false);
     }
@@ -152,6 +154,7 @@ function BirthdayEditor({
           </Select>
         </div>
       </div>
+      <FormError message={error} />
       <div className="flex flex-wrap justify-end gap-2">
         {initial && (
           <Button variant="ghost" size="sm" onClick={() => save(null)} disabled={saving}>

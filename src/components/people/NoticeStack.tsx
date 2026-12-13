@@ -91,9 +91,17 @@ export function Notice({ className, children }: { className?: string; children: 
     if (register && el) return register(el);
   }, [register, el]);
   const hidden = stack !== null && el !== null && stack.isHidden(el);
+  // El que estaba plegado y sale (al desplegar, o al responder el de arriba)
+  // entra con un fundido; el que ya se veía al cargar no se mueve.
+  const [wasHidden, setWasHidden] = useState(false);
+  if (hidden && !wasHidden) setWasHidden(true);
   return (
     // tabIndex -1: enfocable desde «N avisos más», pero fuera del tabulador.
-    <div ref={setEl} data-notice="" hidden={hidden} tabIndex={-1} className={cn("outline-none", className)}>
+    <div ref={setEl} data-notice="" hidden={hidden} tabIndex={-1} className={cn(
+        "outline-none",
+        wasHidden && !hidden && "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-200",
+        className,
+      )}>
       {children}
     </div>
   );

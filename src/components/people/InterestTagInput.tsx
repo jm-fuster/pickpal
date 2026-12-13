@@ -1,5 +1,6 @@
 "use client";
 
+import { useFlip } from "@/components/layout/useFlip";
 import { useId, useMemo, useRef, useState, KeyboardEvent } from "react";
 import { Plus, RefreshCw, X } from "lucide-react";
 import { Badge, badgeTouchTarget } from "@/components/ui/badge";
@@ -28,11 +29,17 @@ interface InterestTagInputProps {
 
 export function InterestTagInput({
   value,
-  onChange,
+  onChange: onChangeProp,
   placeholder = "Añade un interés y pulsa +",
   autoFocus = false,
   id,
 }: InterestTagInputProps) {
+  // Al añadir o quitar una etiqueta, las demás se deslizan a su sitio.
+  const { ref: tagsRef, capture: captureTags } = useFlip<HTMLUListElement>();
+  const onChange = (next: string[]) => {
+    captureTags();
+    onChangeProp(next);
+  };
   const [draft, setDraft] = useState("");
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
@@ -120,9 +127,9 @@ export function InterestTagInput({
   return (
     <div className="space-y-2 pointer-coarse:space-y-3">
       {value.length > 0 ? (
-        <ul className="flex flex-wrap gap-2 pointer-coarse:gap-y-3">
+        <ul ref={tagsRef} className="flex flex-wrap gap-2 pointer-coarse:gap-y-3">
           {value.map((tag) => (
-            <li key={tag} className="max-w-full">
+            <li key={tag} data-flip={tag} className="max-w-full">
               <Badge
                 variant="secondary"
                 className={cn("cursor-pointer hover:bg-secondary/80", badgeTouchTarget)}

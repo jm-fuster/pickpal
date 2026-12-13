@@ -1,5 +1,6 @@
 "use client";
 
+import { useFlip } from "@/components/layout/useFlip";
 import { useRef, useState, KeyboardEvent } from "react";
 import { Plus, X } from "lucide-react";
 import { Badge, badgeTouchTarget } from "@/components/ui/badge";
@@ -27,11 +28,17 @@ interface BrandTagInputProps {
  */
 export function BrandTagInput({
   value,
-  onChange,
+  onChange: onChangeProp,
   placeholder = "LEGO, Nike, Apple…",
   autoFocus = false,
   id,
 }: BrandTagInputProps) {
+  // Al añadir o quitar una etiqueta, las demás se deslizan a su sitio.
+  const { ref: tagsRef, capture: captureTags } = useFlip<HTMLUListElement>();
+  const onChange = (next: string[]) => {
+    captureTags();
+    onChangeProp(next);
+  };
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const backspace = useRef(createBackspaceGuard());
@@ -68,9 +75,9 @@ export function BrandTagInput({
   return (
     <div className="space-y-2 pointer-coarse:space-y-3">
       {value.length > 0 ? (
-        <ul className="flex flex-wrap gap-2 pointer-coarse:gap-y-3">
+        <ul ref={tagsRef} className="flex flex-wrap gap-2 pointer-coarse:gap-y-3">
           {value.map((tag) => (
-            <li key={tag} className="max-w-full">
+            <li key={tag} data-flip={tag} className="max-w-full">
               <Badge
                 variant="secondary"
                 className={cn("cursor-pointer hover:bg-secondary/80 active:bg-secondary/80 press", badgeTouchTarget)}

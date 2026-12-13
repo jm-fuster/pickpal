@@ -1,9 +1,9 @@
 "use client";
 
+import { FormError } from "@/components/layout/FormError";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { toast } from "sonner";
 import { CalendarDays } from "lucide-react";
 import { userErrorMessage } from "@/lib/errors";
 import { personFormSchema, type PersonFormValues, RELATIONSHIPS } from "@/lib/schemas";
@@ -42,6 +42,7 @@ export function PersonForm({
     handleSubmit,
     control,
     setValue,
+    setError,
     formState: { errors },
   } = useForm<PersonFormValues>({
     resolver: zodResolver(personFormSchema),
@@ -68,7 +69,7 @@ export function PersonForm({
     try {
       await onSubmit(values);
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo guardar"));
+      setError("root", { message: userErrorMessage(err, "No se pudo guardar") });
       setSubmitting(false);
     }
   };
@@ -202,6 +203,7 @@ export function PersonForm({
         </CardContent>
       </Card>
 
+      <FormError message={errors.root?.message} />
       <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
         <Button type="submit" size="lg" pending={submitting}>
           Crear persona

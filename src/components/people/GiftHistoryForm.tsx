@@ -1,10 +1,10 @@
 "use client";
 
+import { FormError } from "@/components/layout/FormError";
 import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "convex/react";
-import { toast } from "sonner";
 import { userErrorMessage } from "@/lib/errors";
 import { api } from "../../../convex/_generated/api";
 import type { Doc, Id } from "../../../convex/_generated/dataModel";
@@ -41,6 +41,7 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
     handleSubmit,
     reset,
     control,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(giftHistorySchema),
@@ -61,7 +62,7 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
       reset(DEFAULT_VALUES);
       setShowForm(false);
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo añadir el regalo"));
+      setError("root", { message: userErrorMessage(err, "No se pudo añadir el regalo") });
     }
   };
 
@@ -190,6 +191,7 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
         />
       </div>
 
+      <FormError message={errors.root?.message} />
       <div className="flex gap-2">
         <Button type="submit" pending={isSubmitting}>
           Añadir al historial
@@ -215,6 +217,7 @@ export function EditGiftHistoryInline({
     register,
     handleSubmit,
     control,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(giftHistorySchema),
@@ -241,7 +244,7 @@ export function EditGiftHistoryInline({
       });
       onClose();
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo actualizar el regalo"));
+      setError("root", { message: userErrorMessage(err, "No se pudo actualizar el regalo") });
     }
   };
 
@@ -359,6 +362,7 @@ export function EditGiftHistoryInline({
         />
       </div>
 
+      <FormError message={errors.root?.message} />
       <div className="flex gap-2">
         <Button type="submit" pending={isSubmitting}>
           Guardar cambios

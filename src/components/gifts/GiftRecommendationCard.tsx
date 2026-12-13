@@ -11,6 +11,7 @@ import { OriginLabel } from "@/components/people/ideaParts";
 import { cn } from "@/lib/utils";
 import { matchFavoriteBrands } from "@/lib/brands";
 import { BrandStoreLink } from "@/components/gifts/BrandStoreLink";
+import { FadeImg } from "@/components/layout/FadeImg";
 import {
   ALL_STORES,
   STORE_ICONS,
@@ -139,15 +140,7 @@ export function GiftRecommendationCard({
   // decorativa para lectores, el título ya lo nombra.
   const visualBox = (className: string, iconSize: string) =>
     photo ? (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src={photo.url}
-        alt=""
-        aria-hidden
-        loading="lazy"
-        onError={() => setPhotoFailed(true)}
-        className={cn("bg-muted/40 object-cover", className)}
-      />
+      <FadeImg src={photo.url} aria-hidden onError={() => setPhotoFailed(true)} className={className} />
     ) : (
       <div aria-hidden className={cn("flex items-center justify-center", visual.container, className)}>
         <VisualIcon className={cn(iconSize, visual.iconClass)} strokeWidth={1.5} />

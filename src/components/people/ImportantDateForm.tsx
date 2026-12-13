@@ -1,10 +1,10 @@
 "use client";
 
+import { FormError } from "@/components/layout/FormError";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "convex/react";
-import { toast } from "sonner";
 import { userErrorMessage } from "@/lib/errors";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
@@ -52,6 +52,7 @@ export function ImportantDateForm({
     reset,
     control,
     setValue,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ImportantDateFormValues>({
     resolver: zodResolver(importantDateSchema),
@@ -88,7 +89,7 @@ export function ImportantDateForm({
       setShowForm(false);
       onCreated?.(id);
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo añadir la ocasión"));
+      setError("root", { message: userErrorMessage(err, "No se pudo añadir la ocasión") });
     }
   };
 
@@ -285,6 +286,7 @@ export function ImportantDateForm({
           maxError={errors.budgetMaxEuros?.message}
         />
 
+        <FormError message={errors.root?.message} />
         <div className="flex gap-2">
           <Button type="submit" pending={isSubmitting}>
             Añadir ocasión
@@ -326,6 +328,7 @@ export function EditImportantDateInline({
     handleSubmit,
     setValue,
     control,
+    setError,
     formState: { errors, isSubmitting },
   } = useForm<ImportantDateFormValues>({
     resolver: zodResolver(importantDateSchema),
@@ -360,7 +363,7 @@ export function EditImportantDateInline({
       });
       onClose();
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo guardar la ocasión"));
+      setError("root", { message: userErrorMessage(err, "No se pudo guardar la ocasión") });
     }
   };
 
@@ -513,6 +516,7 @@ export function EditImportantDateInline({
         maxError={errors.budgetMaxEuros?.message}
       />
 
+      <FormError message={errors.root?.message} />
       <div className="flex gap-2">
         <Button type="submit" pending={isSubmitting}>
           Guardar cambios

@@ -1,12 +1,12 @@
 "use client";
 
+import { FormError } from "@/components/layout/FormError";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
-import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import { Button } from "@/components/ui/button";
 import {
@@ -65,6 +65,7 @@ export function ManagedListsCard({
   const createList = useMutation(api.lists.createManagedList);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   if (lists === undefined) return null;
   const full = lists.length >= MAX_MANAGED_LISTS;
@@ -73,12 +74,13 @@ export function ManagedListsCard({
     // Intro dos veces (o la tecla repetida) creaba dos listas iguales, y cada
     // una gasta un hueco de los 5 y una del cupo del día.
     if (saving) return;
+    setError(null);
     setSaving(true);
     try {
       const listId = await createList({ forName: name });
       router.push(`/mi-lista/llevas/${listId}`);
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo crear la lista"));
+      setError(userErrorMessage(err, "No se pudo crear la lista"));
       setSaving(false);
     }
   };
@@ -147,6 +149,7 @@ export function ManagedListsCard({
               <p className="text-xs text-muted-foreground">Para quien no tiene cuenta. Basta el nombre de pila.</p>
             </div>
           )}
+          <FormError message={error} />
           <DialogFooter>
             <Button variant="outline" onClick={() => onCreatingChange(false)} disabled={saving}>
               Cancelar

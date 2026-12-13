@@ -1,7 +1,7 @@
 "use client";
 
+import { FormError } from "@/components/layout/FormError";
 import { useState } from "react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,6 +66,7 @@ export function AddToHistoryDialog({
   const [notes, setNotes] = useState("");
   const [price, setPrice] = useState("");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const occasionLabel = (fixedOccasion ?? occasion).trim();
 
@@ -79,14 +80,15 @@ export function AddToHistoryDialog({
       parsedYear !== undefined &&
       (!Number.isInteger(parsedYear) || parsedYear < 1900 || parsedYear > 2100)
     ) {
-      toast.error("El año debe estar entre 1900 y 2100.");
+      setError("El año debe estar entre 1900 y 2100.");
       return;
     }
     const priceCents = parsePriceInput(price);
     if (priceCents === "invalid") {
-      toast.error("Escribe el precio como 40 o 39,99.");
+      setError("Escribe el precio como 40 o 39,99.");
       return;
     }
+    setError(null);
     setSaving(true);
     try {
       await onConfirm({
@@ -98,7 +100,7 @@ export function AddToHistoryDialog({
       });
       onClose();
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo guardar en el historial"));
+      setError(userErrorMessage(err, "No se pudo guardar en el historial"));
     } finally {
       setSaving(false);
     }
@@ -167,6 +169,7 @@ export function AddToHistoryDialog({
             />
           </div>
         </div>
+        <FormError message={error} />
         <DialogFooter>
           <DialogClose render={<Button variant="outline" disabled={saving}>Cancelar</Button>} />
           <Button
