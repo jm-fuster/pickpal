@@ -49,12 +49,13 @@ Es un proyecto personal y lo uso de verdad.
 
 **Una sola lista con tu gente, por lo que llega antes.** `/seres-queridos` es la pantalla
 de entrada: todas las personas que has añadido, ordenadas por su próxima fecha, con
-aviso visual en cuanto algo entra en los siete días y un botón de ideas mientras esa
-fecha quede a cuatro meses o menos. En pantallas anchas el botón abre el panel de ideas
-al lado; en las estrechas, te lleva a la página de ideas.
-La campana de la cabecera enseña lo que cae dentro de tu ventana de aviso: 30 días por
-defecto. El servidor acepta de 1 a 365, pero todavía no hay ninguna pantalla que exponga
-ese control.
+aviso visual en cuanto algo entra en los siete días. El final de cada fila dice cómo
+vas con esa fecha: *Decidido* si ya marcaste un regalo, cuántas ideas guardaste para
+ella (abre la ficha en esa ocasión) o, si la fecha queda a cuatro meses o menos, un
+botón de ideas. En pantallas anchas el panel de ideas está siempre abierto al lado de
+la lista, con quien va primero hasta que eliges otra fila; en las estrechas, el botón
+te lleva a la página de ideas. No hay campana: los avisos llegan por correo o al móvil,
+con la antelación que elijas en ajustes.
 
 **Cada persona es una página de libreta.** Nombre, relación, hasta 20 intereses, hasta 10
 marcas favoritas, notas libres, talla de ropa y de zapato, alergias, cosas que no le

@@ -52,11 +52,13 @@ product.
 
 **One list of your people, sorted by what comes first.** `/seres-queridos` is
 the home screen: everyone you have added, ordered by their next date, with
-urgency styling once something is inside seven days and a gift-ideas button
-while that date is within four months. On wide screens the button opens the
-gift panel beside the list; on narrow ones it navigates. A bell in the header lists whatever falls inside your notification
-window — 30 days by default, and while the server accepts anything from 1 to 365,
-no screen exposes that control yet.
+urgency styling once something is inside seven days. The right end of a row says
+where you stand on that date: *Decidido* once you have marked a gift for it, the
+number of ideas you saved for it (which opens the person on that occasion), or,
+while the date is within four months, a gift-ideas button. On wide screens the
+gift panel stays open beside the list, on whoever comes first until you pick
+another row; on narrow ones the button navigates. There is no notification bell:
+reminders go out by email or push, with the notice period you choose in settings.
 
 **A person is a notebook page.** Name, relationship, up to 20 interests, up to 10
 favourite brands, free notes, shoe and clothing sizes, allergies, dislikes, and a

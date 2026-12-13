@@ -63,9 +63,11 @@ const PUBLIC_SHOTS = [
 // {person} is replaced with the id of the first person in the account, and
 // {occasion} with --occasion (Cumpleaños by default).
 const APP_SHOTS = [
-  ["agenda-light", "/agenda", "light", false, 2600],
-  ["agenda-dark", "/agenda", "dark", false, 2600],
-  ["people-light", "/seres-queridos", "light", false, 2400],
+  // The home screen: one list of everyone, by next date (12-dic-2026). At 1440
+  // (xl) the gift panel sits beside it, open on whoever comes first.
+  ["people-light", "/seres-queridos", "light", false, 2600],
+  ["people-dark", "/seres-queridos", "dark", false, 2600],
+  ["new-person-light", "/seres-queridos/new", "light", false, 1800],
   ["person-light", "/seres-queridos/{person}", "light", true, 2400],
   // With the occasion in the URL, as in the generation step below: without it
   // the panel opens on «Elige un evento» and shows no batch.
@@ -269,16 +271,16 @@ if (AUTH) {
     const here = href.slice(BASE.length).split(/[?#]/)[0];
     if (here === "/" || here.startsWith("/sign-in") || here.startsWith("/sign-up")) continue;
 
-    // Confirm rather than assume: /agenda is behind the default-deny proxy, so if
-    // it survives without bouncing to sign-in, there is a real session.
-    await go("/agenda", "light", 1500);
+    // Confirm rather than assume: /seres-queridos is behind the default-deny
+    // proxy, so if it survives without bouncing to sign-in, there is a real session.
+    await go("/seres-queridos", "light", 1500);
     const check = await cdp.send("Runtime.evaluate", {
       expression: "location.pathname",
       returnByValue: true,
     });
-    if (String(check.result.value || "").startsWith("/agenda")) {
+    if (String(check.result.value || "").startsWith("/seres-queridos")) {
       signedIn = true;
-      console.log("  session confirmed on /agenda");
+      console.log("  session confirmed on /seres-queridos");
       break;
     }
   }
