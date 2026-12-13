@@ -98,7 +98,6 @@ export default function ManagedListPage({ params }: { params: Promise<{ listId: 
               Cancelar
             </Button>
             <Button
-              className="hover:bg-primary/80"
               disabled={busy || !name.trim()}
               onClick={() =>
                 run(async () => {

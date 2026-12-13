@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Gift, History, PencilLine, Plus, Trash2 } from "lucide-react";
 import { useMutation } from "convex/react";
@@ -12,6 +12,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { ListItemLink } from "@/components/lista/ListItemLink";
 import { AddRowButton } from "@/components/layout/AddRowButton";
 import { Count } from "@/components/layout/Count";
+import { useFlip } from "@/components/layout/useFlip";
+import { useIndicator, useSwapIn } from "@/components/layout/useIndicator";
 import { ActionMenu } from "@/components/people/ActionMenu";
 import { OwnIdeaForm } from "@/components/people/OwnIdeaForm";
 import { EditImportantDateInline, ImportantDateForm } from "@/components/people/OccasionForms";
@@ -73,6 +75,7 @@ export function OccasionPanel({
   favoriteStores,
   favoriteBrands,
   onGive,
+  stampedId,
   onRemoveOccasion,
 }: {
   personId: Id<"people">;
@@ -91,6 +94,8 @@ export function OccasionPanel({
   favoriteStores: StoreId[];
   favoriteBrands: string[];
   onGive: (target: GiveTarget) => void;
+  /** La idea (o la marca de su lista) que acaba de pasar al historial. */
+  stampedId?: string | null;
   onRemoveOccasion: (date: ImportantDate) => void;
 }) {
   const [adding, setAdding] = useState(false);
@@ -131,16 +136,40 @@ export function OccasionPanel({
     onSelect(key);
   };
 
+  // El relleno del chip elegido (y el del carril) viaja al nuevo, y lo de la
+  // ocasión entra con un fundido en vez de saltar.
+  const layout = `${selected?.key}|${chips.map((c) => `${c.key}:${c.count}`).join()}`;
+  const { ref: chipsRef, mark: chipsMark } = useIndicator<HTMLDivElement>({ active: '[aria-pressed="true"]', shape: "fill" }, layout);
+  const { ref: railRef, mark: railMark } = useIndicator<HTMLDivElement>({ active: '[aria-pressed="true"]', shape: "fill" }, layout);
+  const body = useSwapIn<HTMLDivElement>(selected?.key);
+  // Quitar, mover o apuntar una idea: las demás teselas se deslizan a su sitio
+  // (useFlip). Las acciones viven en menús y hojas, que React hace burbujear
+  // hasta aquí aunque se pinten fuera, así que se mide en cualquier clic menos
+  // al cambiar de ocasión: ahí cambia todo y entra con su fundido.
+  const { ref: tilesRef, capture: captureTiles } = useFlip<HTMLUListElement>();
+  // El sello: se mide al caer, y cuando la tesela sale las demás se deslizan.
+  useEffect(() => {
+    if (stampedId) captureTiles();
+  }, [stampedId, captureTiles]);
+  const onClickCapture = (e: React.MouseEvent) => {
+    if (!(e.target as Element).closest?.('[aria-label="Ocasiones"]')) captureTiles();
+  };
+
   const chipName = (chip: Chip) => (chip.kind === "none" ? "Sin ocasión" : chip.event.label);
   const chipWhen = (chip: Chip) =>
     chip.kind === "none" ? null : chip.kind === "past" ? "Ya pasó" : formatEventDate(chip.event);
 
   return (
-    <div className="@container space-y-4">
+    <div className="@container space-y-4" onClickCapture={onClickCapture}>
       {/* Chips hasta que la columna mide 42rem; desde ahí, el carril de dentro
           de la tarjeta (docs/design-system.md · «Ocasiones en un carril»). */}
       {!noOccasions && (
-        <div role="group" aria-label="Ocasiones" className="flex flex-wrap gap-2 @2xl:hidden">
+        <div ref={chipsRef} role="group" aria-label="Ocasiones" className="group/chips relative flex flex-wrap gap-2 @2xl:hidden">
+          <span
+            ref={chipsMark}
+            aria-hidden
+            className={cn(MARK, "rounded-full bg-primary")}
+          />
           {chips.map((chip) => {
             const on = chip.key === selected?.key;
             return (
@@ -150,10 +179,10 @@ export function OccasionPanel({
                 aria-pressed={on}
                 onClick={() => select(chip.key)}
                 className={cn(
-                  "relative inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1",
+                  "relative inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-sm press pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1",
                   on
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input bg-card hover:bg-muted",
+                    ? "border-primary bg-primary text-primary-foreground group-data-[ink=on]/chips:border-transparent group-data-[ink=on]/chips:bg-transparent"
+                    : "border-input bg-card hover:bg-muted active:bg-muted",
                 )}
               >
                 <span className="font-medium">{chipName(chip)}</span>
@@ -173,8 +202,8 @@ export function OccasionPanel({
             aria-expanded={creating}
             onClick={() => onCreatingChange(!creating)}
             className={cn(
-              "relative inline-flex h-9 items-center gap-1 rounded-full border px-3.5 text-sm font-medium transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1",
-              creating ? "border-primary bg-primary text-primary-foreground" : "border-dashed border-input hover:bg-muted",
+              "relative inline-flex h-9 items-center gap-1 rounded-full border px-3.5 text-sm font-medium press pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1",
+              creating ? "border-primary bg-primary text-primary-foreground" : "border-dashed border-input hover:bg-muted active:bg-muted",
             )}
           >
             <Plus className="size-4" aria-hidden />
@@ -204,10 +233,12 @@ export function OccasionPanel({
             solo cambian esto y no «Sobre {nombre}», que va al lado. */}
         {!noOccasions && (
           <div
+            ref={railRef}
             role="group"
             aria-label="Ocasiones"
-            className="hidden flex-col gap-0.5 border-r border-border/60 p-2.5 @2xl:flex"
+            className="group/rail relative hidden flex-col gap-0.5 border-r border-border/60 p-2.5 @2xl:flex"
           >
+            <span ref={railMark} aria-hidden className={cn(MARK, "rounded-xl bg-muted")} />
             {chips.map((chip) => {
               const on = chip.key === selected?.key;
               const when = chipWhen(chip);
@@ -218,8 +249,8 @@ export function OccasionPanel({
                   aria-pressed={on}
                   onClick={() => select(chip.key)}
                   className={cn(
-                    "flex min-h-11 w-full items-start justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
-                    on ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
+                    "relative flex min-h-11 w-full items-start justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm press press-soft",
+                    on ? "bg-muted text-foreground group-data-[ink=on]/rail:bg-transparent" : "text-muted-foreground hover:bg-muted/50 active:bg-muted/50 hover:text-foreground",
                   )}
                 >
                   <span className="min-w-0">
@@ -235,8 +266,8 @@ export function OccasionPanel({
               aria-expanded={creating}
               onClick={() => onCreatingChange(!creating)}
               className={cn(
-                "mt-2 flex min-h-11 w-full items-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition-colors",
-                creating ? "border-primary bg-primary text-primary-foreground" : "border-dashed border-input hover:bg-muted/50",
+                "mt-2 flex min-h-11 w-full items-center gap-1.5 rounded-xl border px-3 text-sm font-medium press press-soft",
+                creating ? "border-primary bg-primary text-primary-foreground" : "border-dashed border-input hover:bg-muted/50 active:bg-muted/50",
               )}
             >
               <Plus className="size-4" aria-hidden />
@@ -246,7 +277,7 @@ export function OccasionPanel({
         )}
 
         {/* Contenedor propio: la rejilla de ideas se mide sin el carril. */}
-        <div className="@container min-w-0 space-y-5 p-5 sm:p-6">
+        <div ref={body} className="@container min-w-0 space-y-5 p-5 sm:p-6">
           {editing && event ? (
             <EditImportantDateInline date={event} onClose={() => setEditing(false)} />
           ) : (
@@ -347,35 +378,37 @@ export function OccasionPanel({
               {/* Rejilla también en el móvil: con una sola ocasión a la vista sobra
                   sitio en vertical, y un carrusel bajo los chips eran dos cosas
                   que se deslizaban de lado. */}
-              <ul className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4">
+              <ul ref={tilesRef} className="grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-4">
                 {items.map((item) => (
-                  <li key={item._id}>
+                  <li key={item._id} data-flip={item._id} className={cn(stampedId && stampedId === item.claimId && GIVEN_OUT)}>
                     <ItemTile
                       item={item}
                       personName={personName}
                       personAvatarUrl={personAvatarUrl}
                       dates={dates}
                       onGive={onGive}
+                      stamped={Boolean(stampedId) && stampedId === item.claimId}
                       onOpen={() => setSheet({ kind: "claim", id: item._id, open: true })}
                     />
                   </li>
                 ))}
                 {ideas.map((idea) => (
-                  <li key={idea._id}>
+                  <li key={idea._id} data-flip={idea._id} className={cn(stampedId === idea._id && GIVEN_OUT)}>
                     <IdeaTile
                       idea={idea}
                       dates={dates}
                       onGive={onGive}
+                      stamped={stampedId === idea._id}
                       onOpen={() => setSheet({ kind: "idea", id: idea._id, open: true })}
                     />
                   </li>
                 ))}
                 {canAdd && !adding && !noOccasions && (
-                  <li>
+                  <li data-flip="add">
                     <button
                       type="button"
                       onClick={() => setAdding(true)}
-                      className="flex h-full min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input/50 p-4 text-center text-muted-foreground transition-colors hover:border-input hover:bg-muted/40 hover:text-foreground @2xl:min-h-48"
+                      className="flex h-full min-h-36 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-input/50 p-4 text-center text-muted-foreground press press-soft hover:border-input hover:bg-muted/40 active:bg-muted/40 hover:text-foreground @2xl:min-h-48"
                     >
                       <Plus className="size-5" aria-hidden />
                       <span className="text-sm font-medium text-foreground">Apuntar una idea</span>
@@ -415,9 +448,31 @@ export function OccasionPanel({
   );
 }
 
+/** La tesela sellada se apaga y deja el hueco (el servidor la quita después). */
+const GIVEN_OUT = "motion-safe:animate-given-out";
+
+/**
+ * El sello de «Ya se lo he regalado»: cae sobre la foto de la tesela cuando el
+ * regalo ya está en el historial. Es el único gesto de la app que celebra
+ * algo, porque cierra el ciclo: de la idea al regalo dado.
+ */
+function GivenSeal() {
+  return (
+    <span className="pointer-events-none absolute inset-0 grid place-items-center">
+      <span className="-rotate-8 rounded-md border-2 border-current bg-card/85 px-2 py-1 text-xs font-semibold tracking-widest text-brand-secondary uppercase motion-safe:animate-seal">
+        Regalado
+      </span>
+    </span>
+  );
+}
+
+/** La marca que viaja entre chips (useIndicator): la coloca el hook. */
+const MARK =
+  "pointer-events-none absolute top-0 left-0 opacity-0 motion-safe:transition-[transform,width,height] motion-safe:duration-(--dur-move) motion-safe:ease-(--ease-paper)";
+
 const TILE = "flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card";
 /** Las teselas que abren su hoja: toda la superficie responde al ratón. */
-const TILE_OPENS = cn(TILE, "relative transition-colors hover:border-input hover:bg-muted/30");
+const TILE_OPENS = cn(TILE, "relative press-card hover:border-input hover:bg-muted/30 has-[[data-press]:active]:border-input has-[[data-press]:active]:bg-muted/50");
 /** Lo que vas a regalar tú lleva el borde en terracota, a juego con su marca. */
 const TILE_MINE = "border-brand-secondary/50";
 
@@ -442,6 +497,7 @@ function ItemTile({
   personAvatarUrl,
   dates,
   onGive,
+  stamped,
   onOpen,
 }: {
   item: SharedItem;
@@ -449,6 +505,7 @@ function ItemTile({
   personAvatarUrl?: string;
   dates: ImportantDate[];
   onGive: (target: GiveTarget) => void;
+  stamped: boolean;
   onOpen: () => void;
 }) {
   const groups = useClaimMenu(
@@ -463,6 +520,7 @@ function ItemTile({
       <div className="relative">
         <VisualBox visual={itemVisual(item)} className="h-24 w-full @2xl:h-28" />
         <GiverPill givenBy="me" className="absolute top-2 left-2" />
+        {stamped && <GivenSeal />}
         <Avatar aria-hidden className="absolute bottom-2 left-2 size-7 ring-2 ring-card">
           {personAvatarUrl ? <AvatarImage src={personAvatarUrl} alt="" /> : null}
           <AvatarFallback className="text-[10px] font-medium">{personName.slice(0, 2).toUpperCase()}</AvatarFallback>
@@ -497,6 +555,7 @@ function TileTitle({ title, onOpen }: { title: string; onOpen: () => void }) {
         type="button"
         onClick={onOpen}
         aria-haspopup="dialog"
+        data-press
         className="block w-full text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
       >
         <span className="line-clamp-2">{title}</span>
@@ -515,11 +574,13 @@ function IdeaTile({
   idea,
   dates,
   onGive,
+  stamped,
   onOpen,
 }: {
   idea: SavedIdea;
   dates: ImportantDate[];
   onGive: (target: GiveTarget) => void;
+  stamped: boolean;
   onOpen: () => void;
 }) {
   const groups = useIdeaMenu(idea, dates, onGive);
@@ -529,6 +590,7 @@ function IdeaTile({
       <div className="relative">
         <VisualBox visual={ideaVisual(idea)} className="h-24 w-full @2xl:h-28" />
         <GiverPill givenBy={idea.givenBy} giverName={idea.giverName} className="absolute top-2 left-2" />
+        {stamped && <GivenSeal />}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3 pt-2">
         <TileHead

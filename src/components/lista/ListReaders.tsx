@@ -117,7 +117,7 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
 
   return (
     <>
-      <Button size="sm" className="shrink-0 rounded-full hover:bg-primary/80" onClick={() => setOpen(true)}>
+      <Button size="sm" className="shrink-0 rounded-full" onClick={() => setOpen(true)}>
         {readerCount > 0 ? `Compartir · ${readerCount}` : "Compartir"}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
@@ -182,8 +182,8 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
                   if (e.key === "Enter" && email) handleInvite();
                 }}
               />
-              <Button onClick={handleInvite} disabled={inviting || !email} className="hover:bg-primary/80">
-                {inviting ? "Compartiendo…" : "Compartir"}
+              <Button onClick={handleInvite} disabled={!email} pending={inviting}>
+                Compartir
               </Button>
             </div>
             {noAccount !== null && noAccount === email ? (
@@ -218,8 +218,8 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
           </DialogHeader>
           <DialogFooter>
             <DialogClose render={<Button variant="outline" disabled={revoking}>Cancelar</Button>} />
-            <Button variant="destructive" onClick={handleRevoke} disabled={revoking}>
-              {revoking ? "Quitando…" : "Quitar acceso"}
+            <Button variant="destructive" onClick={handleRevoke} pending={revoking}>
+              Quitar acceso
             </Button>
           </DialogFooter>
         </DialogContent>

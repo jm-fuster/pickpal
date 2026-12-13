@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent } from "react";
 import { ImagePlus, X } from "lucide-react";
 import { useMutation } from "convex/react";
-import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
@@ -170,7 +169,6 @@ export function OwnIdeaForm({
         priceCents: cents ?? undefined,
         photoStorageId,
       });
-      toast.success("Idea apuntada");
       onDone(true);
     } catch (err) {
       setError(userErrorMessage(err, "No se pudo apuntar la idea"));
@@ -218,10 +216,10 @@ export function OwnIdeaForm({
             onDragLeave={() => setDragging(false)}
             onDrop={onDrop}
             className={cn(
-              "flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-6 text-center transition-colors",
+              "flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-4 py-6 text-center press press-soft",
               dragging
                 ? "border-primary bg-primary/5 text-foreground"
-                : "border-input/50 text-muted-foreground hover:border-input hover:bg-muted/40 hover:text-foreground",
+                : "border-input/50 text-muted-foreground hover:border-input hover:bg-muted/40 active:bg-muted/40 hover:text-foreground",
             )}
           >
             <ImagePlus className="size-5" aria-hidden />
@@ -326,8 +324,8 @@ export function OwnIdeaForm({
         <Button type="button" variant="outline" onClick={() => onDone(false)} disabled={saving}>
           Cancelar
         </Button>
-        <Button type="submit" disabled={saving}>
-          {saving ? "Apuntando…" : "Apuntar"}
+        <Button type="submit" pending={saving}>
+          Apuntar
         </Button>
       </div>
     </form>

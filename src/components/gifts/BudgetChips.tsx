@@ -51,7 +51,7 @@ export function BudgetChips({
           <label
             key={chip.label}
             className={cn(
-              "inline-flex h-9 cursor-pointer items-center rounded-full border border-border bg-card px-3.5 text-sm transition-colors not-has-checked:hover:bg-muted pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-[15px]",
+              "inline-flex h-9 cursor-pointer items-center rounded-full border border-border bg-card px-3.5 text-sm press not-has-checked:hover:bg-muted pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-[15px]",
               "has-checked:border-foreground has-checked:bg-foreground has-checked:text-background",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
             )}

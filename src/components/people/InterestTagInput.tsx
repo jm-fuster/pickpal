@@ -237,7 +237,7 @@ export function InterestTagInput({
             <Badge
               key={suggestion}
               variant="outline"
-              className={cn("cursor-pointer transition-colors hover:bg-muted", badgeTouchTarget)}
+              className={cn("cursor-pointer press hover:bg-muted active:bg-muted", badgeTouchTarget)}
               title={`Añadir ${suggestion}`}
               aria-label={`Añadir ${suggestion}`}
               render={

@@ -49,7 +49,7 @@ export function BirthProfileOffer({
         {babyName ? `${babyName} ya ha nacido.` : "El bebé ya ha nacido."} ¿Le haces su propia ficha?
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" className="hover:bg-primary/80" onClick={() => setCreating(true)}>
+        <Button size="sm" onClick={() => setCreating(true)}>
           Hacerle su ficha
         </Button>
         <Button

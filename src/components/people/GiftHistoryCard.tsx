@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ChevronDown, PencilLine, Trash2 } from "lucide-react";
 import { useMutation } from "convex/react";
@@ -29,7 +29,26 @@ const EditGiftHistoryInline = dynamic(() => loadGiftHistoryForm().then((m) => m.
  * cuando hay algo («Ver los 2»), porque se consulta poco; la IA lo lee igual.
  * Sin nada todavía, abierto, con la fila para añadir el primero.
  */
-export function GiftHistoryCard({ personId, entries }: { personId: Id<"people">; entries: GiftHistory }) {
+export function GiftHistoryCard({
+  personId,
+  entries,
+  fresh = 0,
+}: {
+  personId: Id<"people">;
+  entries: GiftHistory;
+  /** Sube cada vez que un regalo llega desde «Ya se lo he regalado». */
+  fresh?: number;
+}) {
+  // Lo que acaba de llegar tiñe la tarjeta un momento: ahí es donde ha ido.
+  const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!fresh) return;
+    card.current?.animate(
+      [{ backgroundColor: "color-mix(in oklab, var(--secondary) 16%, var(--card))" }, {}],
+      { duration: 1500, easing: "cubic-bezier(0.4, 0, 0.2, 1)" },
+    );
+  }, [fresh]);
+
   const [open, setOpen] = useState(entries.length === 0);
   const [editing, setEditing] = useState<Id<"giftHistory"> | null>(null);
   const removeEntry = useMutation(api.giftHistory.remove);
@@ -38,7 +57,7 @@ export function GiftHistoryCard({ personId, entries }: { personId: Id<"people">;
   const spent = spendSummary(entries);
 
   return (
-    <Card className="border-border/60 shadow-sm">
+    <Card ref={card} className="border-border/60 shadow-sm">
       <CardContent className="space-y-3 p-5">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
@@ -53,7 +72,7 @@ export function GiftHistoryCard({ personId, entries }: { personId: Id<"people">;
               aria-expanded={expanded}
               aria-controls={panelId}
               onClick={() => setOpen((o) => !o)}
-              className="touch-target inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="touch-target inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground press hover:bg-muted active:bg-muted hover:text-foreground"
             >
               {expanded ? "Ocultar" : entries.length === 1 ? "Ver el regalo" : `Ver los ${entries.length}`}
               <ChevronDown className={cn("size-3.5 motion-safe:transition-transform", expanded && "rotate-180")} aria-hidden />

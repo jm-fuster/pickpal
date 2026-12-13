@@ -37,7 +37,7 @@ export function SidebarToggle() {
       type="button"
       onClick={toggle}
       aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
-      className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted"
+      className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-foreground press hover:bg-muted active:bg-muted"
     >
       {/* Los dos iconos, y la variante elige: sin depender de la hidratación. */}
       <PanelLeftClose className="size-4 sidebar-collapsed:hidden" aria-hidden />

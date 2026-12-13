@@ -30,11 +30,11 @@ export function SidebarLink({
       href={href}
       aria-current={isActive ? "page" : undefined}
       className={cn(
-        "group relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors sidebar-expanded:overflow-hidden",
+        "group relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm press sidebar-expanded:overflow-hidden",
         "sidebar-collapsed:size-11 sidebar-collapsed:justify-center sidebar-collapsed:px-0 sidebar-collapsed:py-0",
         isActive
           ? "bg-muted font-medium text-foreground"
-          : "text-muted-foreground hover:bg-muted hover:text-foreground",
+          : "text-muted-foreground hover:bg-muted hover:text-foreground active:bg-muted",
       )}
     >
       {icon}

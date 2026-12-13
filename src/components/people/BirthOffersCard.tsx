@@ -82,7 +82,7 @@ export function BirthOffersCard({ className }: { className?: string }) {
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" className="hover:bg-primary/80" onClick={() => setCreating({ ...o, year: o.year! })}>
+                    <Button size="sm" onClick={() => setCreating({ ...o, year: o.year! })}>
                       Hacerle su ficha
                     </Button>
                     <Button

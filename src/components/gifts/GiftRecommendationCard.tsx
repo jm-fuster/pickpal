@@ -40,14 +40,14 @@ const STORE_SECTION_LABEL_CLASS = "text-xs font-medium text-muted-foreground";
 
 // La tesela, como las de «Lo que tienes pensado» en la ficha (OccasionPanel).
 const TILE =
-  "relative flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card transition-colors hover:border-input hover:bg-muted/30";
+  "relative flex h-full flex-col overflow-hidden rounded-xl border border-border/60 bg-card press-card hover:border-input hover:bg-muted/30 has-[[data-press]:active]:border-input has-[[data-press]:active]:bg-muted/50";
 
 // Guardar (marcador) y «No me interesa» (X): fantasmas, sin relleno en reposo.
 // Hasta el 2-nov-2026 eran pulgares, el gesto de puntuar a un chatbot, que se
 // leía como «valora esta idea» y no como «guárdala». Con ratón, 22 px; en táctil, 36
 // con un ::after de 44 (-inset-1).
 const ICON_ACTION =
-  "relative z-10 inline-flex items-center justify-center rounded-full p-1 text-muted-foreground hover:bg-muted/60 transition-colors pointer-coarse:size-9 pointer-coarse:p-0 pointer-coarse:after:absolute pointer-coarse:after:-inset-1";
+  "relative z-10 inline-flex items-center justify-center rounded-full p-1 text-muted-foreground hover:bg-muted/60 active:bg-muted/60 press pointer-coarse:size-9 pointer-coarse:p-0 pointer-coarse:after:absolute pointer-coarse:after:-inset-1";
 
 interface GiftRecommendationCardProps {
   idea: GiftRecommendation;
@@ -187,6 +187,7 @@ export function GiftRecommendationCard({
               type="button"
               onClick={() => setOpen(true)}
               aria-haspopup="dialog"
+              data-press
               className="block w-full text-left outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-2 focus-visible:after:ring-ring"
             >
               <span className="line-clamp-2">{idea.title}</span>
@@ -317,7 +318,7 @@ export function GiftRecommendationCard({
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Buscar ${idea.title} en ${STORE_LABELS[store]} (abre en una pestaña nueva)`}
-                          className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-border/70 bg-background px-3 text-sm font-medium transition-colors hover:bg-muted pointer-coarse:h-11"
+                          className="flex h-10 min-w-0 items-center gap-2 rounded-lg border border-border/70 bg-background px-3 text-sm font-medium press hover:bg-muted active:bg-muted pointer-coarse:h-11"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={STORE_ICONS[store]} alt="" aria-hidden className="size-4 shrink-0 rounded-sm bg-white object-contain p-px" />
@@ -358,7 +359,7 @@ export function GiftRecommendationCard({
             <div className="flex gap-2 pt-2">
               {onSave &&
                 (!saved ? (
-                  <Button size="lg" className="flex-1 hover:bg-primary/80" onClick={onSave}>
+                  <Button size="lg" className="flex-1" onClick={onSave}>
                     <Bookmark aria-hidden />
                     Guardar idea
                   </Button>

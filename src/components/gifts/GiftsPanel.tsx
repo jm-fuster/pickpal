@@ -715,7 +715,7 @@ export function GiftsPanel({
           title="Has descartado todas las ideas"
           description="La próxima tanda evitará sugerencias parecidas a las que has descartado."
           cta={
-            <Button onClick={generate} disabled={loading} className="hover:bg-primary/80">
+            <Button onClick={generate} disabled={loading}>
               <RefreshCw className="size-4" aria-hidden />
               Generar de nuevo
             </Button>

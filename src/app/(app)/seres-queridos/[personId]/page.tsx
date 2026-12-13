@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { BackLink } from "@/components/layout/BackLink";
 import { LoadingFallback } from "@/components/layout/LoadingFallback";
+import { useIndicator, useSwapIn } from "@/components/layout/useIndicator";
 import { ShareDialog } from "@/components/people/ShareDialog";
 import { AddToHistoryDialog, type HistoryValues } from "@/components/people/AddToHistoryDialog";
 import { PersonHeader } from "@/components/people/PersonHeader";
@@ -47,6 +48,8 @@ type GiftHistory = NonNullable<FunctionReturnType<typeof api.giftHistory.getByPe
 type SavedIdeas = NonNullable<FunctionReturnType<typeof api.savedIdeas.getByPerson>>;
 
 type Tab = "regalos" | "sobre";
+/** Lo que dura el sello antes de que la tesela salga (globals.css · seal, given-out). */
+const STAMP_MS = 1250;
 
 /** Los bloques de datos de la persona; solo uno en edición a la vez. */
 type Block = "cabecera" | "gustos" | "cuidado";
@@ -121,7 +124,11 @@ function PersonDetailContent({
   const [deleting, setDeleting] = useState(false);
   const [removingDate, setRemovingDate] = useState<{ date: Dates[number]; ideas: number } | null>(null);
   const [giving, setGiving] = useState<GiveTarget | null>(null);
+  // La tesela que acaba de pasar al historial lleva el sello hasta que sale.
+  const [stamped, setStamped] = useState<string | null>(null);
+  const [historyFresh, setHistoryFresh] = useState(0);
   const [tab, setTab] = useState<Tab>(justCreated && isOwner ? "sobre" : "regalos");
+  const panels = useSwapIn<HTMLDivElement>(tab);
   // `?ocasion=nueva` («Añadir ocasión» en la lista) no es una ocasión: abre
   // el formulario para crearla.
   const askedNew = askedOccasion === NEW_OCCASION;
@@ -184,8 +191,22 @@ function PersonDetailContent({
       notes: values.notes,
       priceCents: values.priceCents,
     });
-    if (giving.kind === "idea") await removeSavedIdea({ id: giving.idea._id });
-    else await markGiven({ claimId: giving.claimId });
+    // Ya está en el historial y el diálogo se cierra. La tesela se queda un
+    // segundo con el sello «Regalado» y después sale de lo que tienes pensado.
+    const target = giving;
+    setStamped(target.kind === "idea" ? target.idea._id : target.claimId);
+    void (async () => {
+      await new Promise((r) => setTimeout(r, STAMP_MS));
+      try {
+        if (target.kind === "idea") await removeSavedIdea({ id: target.idea._id });
+        else await markGiven({ claimId: target.claimId });
+        setHistoryFresh((n) => n + 1);
+      } catch {
+        toast.error("Está en el historial, pero no se pudo quitar de tus ideas");
+      } finally {
+        setStamped(null);
+      }
+    })();
   };
 
   const handleDelete = async () => {
@@ -267,8 +288,8 @@ function PersonDetailContent({
           </DialogHeader>
           <DialogFooter>
             <DialogClose render={<Button variant="outline" disabled={deleting}>Cancelar</Button>} />
-            <Button variant="destructive" onClick={handleDelete} disabled={deleting}>
-              {deleting ? "Eliminando…" : "Eliminar"}
+            <Button variant="destructive" onClick={handleDelete} pending={deleting}>
+              Eliminar
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -306,31 +327,9 @@ function PersonDetailContent({
           hasta que caben las dos columnas (56rem de ficha): apiladas, «Gustos»
           quedaba debajo de todas las ideas y no se veía (12-dic-2026). En
           escritorio las pestañas no se estiran. */}
-      <div
-        role="tablist"
-        aria-label="Secciones de la ficha"
-        className="-mb-2 flex border-b border-border md:max-xl:hidden xl:@4xl:hidden"
-      >
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`tab-${t.id}`}
-            aria-selected={tab === t.id}
-            aria-controls={`panel-${t.id}`}
-            onClick={() => setTab(t.id)}
-            className={cn(
-              "touch-target flex-1 border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium transition-colors xl:flex-none xl:px-4",
-              tab === t.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <PersonTabs tabs={tabs} tab={tab} onChange={setTab} />
 
-      <div className="grid items-start gap-6 md:max-xl:grid-cols-[minmax(0,1fr)_18rem] xl:@4xl:grid-cols-[minmax(0,1fr)_18rem] xl:@5xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div ref={panels} className="grid items-start gap-6 md:max-xl:grid-cols-[minmax(0,1fr)_18rem] xl:@4xl:grid-cols-[minmax(0,1fr)_18rem] xl:@5xl:grid-cols-[minmax(0,1fr)_22rem]">
         {/* ── Regalos: la ocasión abierta, su lista y el historial ── */}
         <div
           id="panel-regalos"
@@ -359,6 +358,7 @@ function PersonDetailContent({
             favoriteStores={favoriteStores}
             favoriteBrands={favoriteBrands}
             onGive={setGiving}
+            stampedId={stamped}
             onRemoveOccasion={requestRemoveDate}
           />
           <TheirListsCard
@@ -371,7 +371,7 @@ function PersonDetailContent({
             favoriteStores={favoriteStores}
             onGive={setGiving}
           />
-          <GiftHistoryCard personId={id} entries={giftHistory} />
+          <GiftHistoryCard personId={id} entries={giftHistory} fresh={historyFresh} />
         </div>
 
         {/* ── Columna de consulta: lo que sabes de ella ── */}
@@ -504,5 +504,55 @@ export default function PersonDetailPage({
       justCreated={justCreated}
       askedOccasion={askedOccasion}
     />
+  );
+}
+
+/**
+ * Las pestañas de la ficha. Componente aparte para que la raya se mida cuando
+ * las pestañas ya están en la página, y no mientras la ficha carga.
+ */
+function PersonTabs({
+  tabs,
+  tab,
+  onChange,
+}: {
+  tabs: Array<{ id: Tab; label: string }>;
+  tab: Tab;
+  onChange: (tab: Tab) => void;
+}) {
+  const { ref: tabsRef, mark: inkRef } = useIndicator<HTMLDivElement>({ active: '[aria-selected="true"]', shape: "bar" }, tab);
+  return (
+    <div
+      ref={tabsRef}
+      role="tablist"
+      aria-label="Secciones de la ficha"
+      className="group/tabs relative -mb-2 flex border-b border-border md:max-xl:hidden xl:@4xl:hidden"
+    >
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          id={`tab-${t.id}`}
+          aria-selected={tab === t.id}
+          aria-controls={`panel-${t.id}`}
+          onClick={() => onChange(t.id)}
+          className={cn(
+            "touch-target flex-1 border-b-2 px-3 pb-2.5 pt-1 text-sm font-medium press press-soft xl:flex-none xl:px-4",
+            // Con la raya colocada, la pinta ella; hasta entonces, el borde.
+            tab === t.id
+              ? "border-primary text-foreground group-data-[ink=on]/tabs:border-transparent"
+              : "border-transparent text-muted-foreground hover:text-foreground",
+          )}
+        >
+          {t.label}
+        </button>
+      ))}
+      <span
+        ref={inkRef}
+        aria-hidden
+        className="pointer-events-none absolute bottom-0 left-0 h-0.5 bg-primary opacity-0 motion-safe:transition-[transform,width] motion-safe:duration-(--dur-move) motion-safe:ease-(--ease-paper)"
+      />
+    </div>
   );
 }

@@ -11,6 +11,12 @@ import { cva } from "class-variance-authority"
 // no es `transition-all` para que el contorno salga de golpe, como en un enlace,
 // y no crezca desde el borde en 150 ms.
 //
+// Respuesta al toque (13-dic-2026): `press` (globals.css) trae la lista de
+// transiciones y hunde el botón un 3 % al pulsar; antes bajaba 1 px. Cada
+// variante repite su hover en `active:`, porque en táctil no hay hover. El
+// primario tiene paso propio de hover y de pulsado (--primary-hover/-press),
+// también para <button>: antes solo lo tenían los enlaces.
+//
 // Táctil (pointer-coarse; «Touch & fit», 21-oct-2026): los tamaños por defecto
 // (default, lg, icon, icon-lg) crecen a 44 px. `sm` crece a 36 px con texto de
 // 14 e icono de 16 (21-nov-2026: a 28 px, con su zona invisible de 44, se
@@ -20,19 +26,19 @@ import { cva } from "class-variance-authority"
 // `relative` va sin variante: con `pointer-coarse:relative`, tailwind-merge no
 // lo quitaría frente al `absolute` de un botón posicionado (cerrar un diálogo).
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-[color,background-color,border-color,box-shadow,translate,opacity] select-none active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap press select-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+        default: "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-press",
         outline:
-          "border-input bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-input/30 dark:hover:bg-input/50",
+          "border-input bg-background hover:bg-muted hover:text-foreground active:bg-muted aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-input/30 dark:hover:bg-input/50 dark:active:bg-input/50",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "bg-secondary text-secondary-foreground hover:bg-secondary/80 active:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
+          "hover:bg-muted hover:text-foreground active:bg-muted aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50 dark:active:bg-muted/50",
         destructive:
-          "bg-destructive/6 text-destructive hover:bg-destructive/12 dark:bg-destructive/20 dark:hover:bg-destructive/30",
+          "bg-destructive/6 text-destructive hover:bg-destructive/12 active:bg-destructive/12 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:active:bg-destructive/30",
         link: "text-brand underline-offset-4 hover:underline",
       },
       size: {

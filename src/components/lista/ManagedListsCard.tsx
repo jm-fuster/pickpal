@@ -152,8 +152,8 @@ export function ManagedListsCard({
               Cancelar
             </Button>
             {!full && (
-              <Button className="hover:bg-primary/80" onClick={handleCreate} disabled={saving || !name.trim()}>
-                {saving ? "Creando…" : "Crear la lista"}
+              <Button onClick={handleCreate} disabled={!name.trim()} pending={saving}>
+                Crear la lista
               </Button>
             )}
           </DialogFooter>

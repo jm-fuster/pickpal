@@ -74,7 +74,7 @@ export function GiftAskCard({ className }: { className?: string }) {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Button size="sm" className="hover:bg-primary/80" onClick={() => setAnswering(a)}>
+                  <Button size="sm" onClick={() => setAnswering(a)}>
                     Apuntarlo
                   </Button>
                   <Button
@@ -179,10 +179,10 @@ function GiftAskSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
                         setIdeaId(idea.id);
                       }}
                       className={cn(
-                        "touch-target max-w-full truncate rounded-full border px-2.5 py-1 text-xs transition-colors",
+                        "touch-target max-w-full truncate rounded-full border px-2.5 py-1 text-xs press press-soft",
                         on
                           ? "border-primary text-foreground"
-                          : "border-dashed text-muted-foreground hover:bg-muted hover:text-foreground",
+                          : "border-dashed text-muted-foreground hover:bg-muted active:bg-muted hover:text-foreground",
                       )}
                     >
                       {idea.title}
@@ -203,10 +203,10 @@ function GiftAskSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
                   aria-pressed={reaction === r.value}
                   onClick={() => setReaction(r.value)}
                   className={cn(
-                    "h-9 rounded-lg border px-1 text-sm transition-colors pointer-coarse:h-11",
+                    "h-9 rounded-lg border px-1 text-sm press pointer-coarse:h-11",
                     reaction === r.value
                       ? "border-primary bg-primary text-primary-foreground"
-                      : "bg-card hover:bg-muted",
+                      : "bg-card hover:bg-muted active:bg-muted",
                   )}
                 >
                   {r.label}
@@ -226,8 +226,8 @@ function GiftAskSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
           </div>
 
           <div className="flex gap-2 pt-1">
-            <Button type="submit" disabled={!canSave || saving} className="flex-1 hover:bg-primary/80">
-              {saving ? "Guardando…" : "Guardar"}
+            <Button type="submit" disabled={!canSave} pending={saving} className="flex-1">
+              Guardar
             </Button>
             <Button type="button" variant="ghost" onClick={onClose} disabled={saving}>
               Cancelar

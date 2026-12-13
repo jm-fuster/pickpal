@@ -68,7 +68,7 @@ function PriceEditor({
           setInvalid(false);
           setEditing(true);
         }}
-        className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-base transition-colors hover:bg-muted pointer-coarse:min-h-11"
+        className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-base press hover:bg-muted active:bg-muted pointer-coarse:min-h-11"
       >
         {text ?? <span className="text-muted-foreground">Añadir precio</span>}
         <PencilLine className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />

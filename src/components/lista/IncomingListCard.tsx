@@ -159,7 +159,7 @@ export function IncomingListCard({
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={handleShareBack} disabled={busy} className="hover:bg-primary/80">
+              <Button onClick={handleShareBack} disabled={busy}>
                 Compartir mi lista
               </Button>
               <Button variant="ghost" onClick={onDoneAskingBack} disabled={busy}>
@@ -216,7 +216,6 @@ export function IncomingListCard({
                   <Button
                     onClick={handleCreate}
                     disabled={busy || !newName.trim() || !newRelationship}
-                    className="hover:bg-primary/80"
                   >
                     Crear ficha
                   </Button>
@@ -283,7 +282,6 @@ export function IncomingListCard({
                   <Button
                     onClick={() => handleAssociate(chosenPerson._id, chosenPerson.name)}
                     disabled={busy}
-                    className="hover:bg-primary/80"
                   >
                     Guardar en su ficha
                   </Button>
@@ -322,7 +320,7 @@ export function IncomingListCard({
           <PopoverContent align="end" className="w-auto gap-0.5 p-1.5">
             <button
               type="button"
-              className="flex min-h-9 w-full items-center rounded-md px-2.5 py-2 text-left text-sm pointer-coarse:min-h-11 transition-colors outline-hidden hover:bg-muted focus-visible:bg-muted disabled:pointer-events-none disabled:opacity-50"
+              className="flex min-h-9 w-full items-center rounded-md px-2.5 py-2 text-left text-sm pointer-coarse:min-h-11 press press-soft outline-hidden hover:bg-muted active:bg-muted focus-visible:bg-muted disabled:pointer-events-none disabled:opacity-50"
               onClick={() => {
                 setMenuOpen(false);
                 setConfirmBlock(true);

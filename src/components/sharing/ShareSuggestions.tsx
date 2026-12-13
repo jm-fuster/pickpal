@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import { toast } from "sonner";
 import { Badge, badgeTouchTarget } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -58,7 +59,7 @@ export function ShareSuggestions({
             key={s.email}
             variant="outline"
             className={cn(
-              "cursor-pointer gap-1.5 pl-0.5 transition-colors hover:bg-muted",
+              "cursor-pointer gap-1.5 pl-0.5 press hover:bg-muted active:bg-muted",
               on && "bg-muted ring-1 ring-primary",
               badgeTouchTarget,
             )}
@@ -95,6 +96,11 @@ export function InviteWithoutAccount({ subject, email }: { subject: InviteSubjec
       window.matchMedia("(pointer: coarse)").matches,
   );
 
+  // «Copiada» sale en el propio botón, donde se ha tocado, y no en un aviso.
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
   const send = async () => {
     const text = invitationText(subject, email, `${window.location.origin}/`);
     if (canShare) {
@@ -107,7 +113,9 @@ export function InviteWithoutAccount({ subject, email }: { subject: InviteSubjec
     }
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("Invitación copiada");
+      setCopied(true);
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => setCopied(false), 1900);
     } catch {
       toast.error("No se pudo copiar");
     }
@@ -117,7 +125,29 @@ export function InviteWithoutAccount({ subject, email }: { subject: InviteSubjec
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 p-3">
       <p className="text-sm text-muted-foreground">No tiene PickPal todavía.</p>
       <Button type="button" variant="outline" size="sm" onClick={send}>
-        {canShare ? "Enviar invitación" : "Copiar invitación"}
+        <span className="inline-grid">
+          <span
+            className={cn(
+              "col-start-1 row-start-1 transition-[opacity,translate] duration-(--dur-swap) ease-(--ease-paper)",
+              copied && "opacity-0 motion-safe:-translate-y-1.5",
+            )}
+          >
+            {canShare ? "Enviar invitación" : "Copiar invitación"}
+          </span>
+          <span
+            aria-hidden
+            className={cn(
+              "col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5 transition-[opacity,translate] duration-(--dur-swap) ease-(--ease-paper)",
+              !copied && "opacity-0 motion-safe:translate-y-1.5",
+            )}
+          >
+            <Check className={cn(copied && "motion-safe:animate-draw [stroke-dasharray:23]")} />
+            Copiada
+          </span>
+        </span>
+        <span role="status" className="sr-only">
+          {copied ? "Invitación copiada" : ""}
+        </span>
       </Button>
     </div>
   );

@@ -179,8 +179,8 @@ export function ShareDialog({
                   placeholder="hermana@email.com"
                   onKeyDown={(e) => { if (e.key === "Enter" && email) handleInvite(); }}
                 />
-                <Button onClick={handleInvite} disabled={inviting || !email}>
-                  {inviting ? "Compartiendo…" : "Compartir"}
+                <Button onClick={handleInvite} disabled={!email} pending={inviting}>
+                  Compartir
                 </Button>
               </div>
               {noAccount !== null && noAccount === email ? (
@@ -203,8 +203,8 @@ export function ShareDialog({
                 Te han compartido esta ficha. Si dejas de verla, el resto la
                 seguirá teniendo.
               </p>
-              <Button variant="outline" onClick={handleLeave} disabled={leaving}>
-                {leaving ? "Saliendo…" : "Dejar de ver esta ficha"}
+              <Button variant="outline" onClick={handleLeave} pending={leaving}>
+                Dejar de ver esta ficha
               </Button>
             </div>
           )}

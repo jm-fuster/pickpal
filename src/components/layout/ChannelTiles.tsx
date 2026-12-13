@@ -49,7 +49,7 @@ export function ChannelTile({
       disabled={unavailable || busy}
       onClick={onToggle}
       className={cn(
-        "relative flex min-h-19 flex-col items-start gap-1.5 rounded-xl border-[1.5px] p-3 text-left text-sm font-medium transition-colors pointer-coarse:text-base",
+        "relative flex min-h-19 flex-col items-start gap-1.5 rounded-xl border-[1.5px] p-3 text-left text-sm font-medium press press-soft pointer-coarse:text-base",
         pressed ? "border-primary bg-muted" : "border-border hover:border-input",
         unavailable && "border-dashed text-muted-foreground hover:border-border",
         busy && "cursor-wait",

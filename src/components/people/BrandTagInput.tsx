@@ -73,7 +73,7 @@ export function BrandTagInput({
             <li key={tag} className="max-w-full">
               <Badge
                 variant="secondary"
-                className={cn("cursor-pointer hover:bg-secondary/80 transition-colors", badgeTouchTarget)}
+                className={cn("cursor-pointer hover:bg-secondary/80 active:bg-secondary/80 press", badgeTouchTarget)}
                 title={`Eliminar ${tag}`}
                 aria-label={`Eliminar ${tag}`}
                 render={<button type="button" onClick={() => removeTag(tag)} />}

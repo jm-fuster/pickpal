@@ -34,6 +34,8 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-press: var(--primary-press);
   --color-brand: var(--brand);
   --color-brand-secondary: var(--brand-secondary);
   --color-popover-foreground: var(--popover-foreground);
@@ -75,6 +77,23 @@
   @keyframes stamp {
     from {
       transform: scale(0.6);
+    }
+  }
+  /* «Ya se lo he regalado»: el sello cae sobre la foto de la tesela y se posa
+     (espera 150 ms a que se cierre el diálogo); medio segundo después la
+     tesela se apaga y sale de la rejilla. docs/design-system.md · El sello. */
+  --animate-seal: seal 360ms var(--ease-settle) 150ms both;
+  @keyframes seal {
+    from {
+      opacity: 0;
+      scale: 1.5;
+    }
+  }
+  --animate-given-out: given-out 200ms var(--ease-swap) 1000ms forwards;
+  @keyframes given-out {
+    to {
+      opacity: 0;
+      scale: 0.96;
     }
   }
   /* Un check que se escribe de un trazo, del palo corto al largo. Pide
@@ -125,6 +144,10 @@
   --popover: oklch(0.99 0.008 80);
   --popover-foreground: oklch(0.2784 0.0176 48.07);
   --primary: oklch(0.25 0.055 148);
+  /* El relleno primario con el ratón encima y al pulsar: pasos sólidos, no
+     alfa (docs/design-system.md · Respuesta al toque). */
+  --primary-hover: oklch(0.33 0.062 148);
+  --primary-press: oklch(0.2 0.05 148);
   --primary-foreground: oklch(0.975 0.008 80);
   /* Verde de marca como primer plano (texto e iconos). No usar --primary para
      eso: es el relleno del botón primario y en oscuro se queda a 3.8:1 sobre la
@@ -171,6 +194,10 @@
   --popover: oklch(0.22 0.015 50);
   --popover-foreground: oklch(0.94 0.012 80);
   --primary: oklch(0.539 0.065 148);
+  /* En oscuro los dos bajan: aclarar el relleno dejaría el texto por debajo
+     de 4,5:1. */
+  --primary-hover: oklch(0.49 0.063 148);
+  --primary-press: oklch(0.45 0.06 148);
   --primary-foreground: oklch(0.975 0.008 80);
   --brand: oklch(0.71 0.047 148);
   --secondary: oklch(0.70 0.12 45);
@@ -396,8 +423,11 @@ html[data-lazo="on"] .launch-mark {
     @apply bg-background text-foreground;
     overflow-wrap: break-word;
   }
+  /* Fuera el recuadro gris que el móvil pinta al tocar un enlace o un botón:
+     cada control responde con su estado pulsado (`press`). */
   html {
     @apply font-sans;
+    -webkit-tap-highlight-color: transparent;
   }
   h1,
   h2,
@@ -469,6 +499,45 @@ html[data-lazo="on"] .launch-mark {
       width: max(100%, 44px);
       height: max(100%, 44px);
       translate: -50% -50%;
+    }
+  }
+}
+
+/* Respuesta al toque (13-dic-2026): lo que se pulsa se hunde un 3 % y suelta
+   despacio. Baja en 70 ms y vuelve en 240 con --ease-paper. Sustituye a
+   `transition-colors` en el control: trae su propia lista de transiciones.
+   Una fila o una tesela grande lleva además `press-soft` (1,5 %). Los
+   disparadores de menú no se mueven, para que la capa anclada no baile. Con
+   movimiento reducido solo cambia el color.
+   docs/design-system.md · Respuesta al toque. */
+@utility press {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, scale;
+  transition-duration: var(--dur-micro), var(--dur-micro), var(--dur-micro), var(--dur-micro), var(--dur-micro), var(--dur-micro), var(--dur-micro), var(--dur-micro), 240ms;
+  transition-timing-function: var(--ease-swap), var(--ease-swap), var(--ease-swap), var(--ease-swap), var(--ease-swap), var(--ease-swap), var(--ease-swap), var(--ease-swap), var(--ease-paper);
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:active:not([aria-haspopup="menu"], [aria-haspopup="listbox"], [aria-haspopup="true"], :disabled, [aria-disabled="true"]) {
+      scale: var(--press-scale, 0.97);
+      transition-duration: 70ms;
+    }
+  }
+}
+
+@utility press-soft {
+  --press-scale: 0.985;
+}
+
+/* La tarjeta entera responde cuando se pulsa su enlace o botón estirado
+   (`data-press` en él), no cuando se pulsa una acción de dentro. */
+@utility press-card {
+  transition-property: background-color, border-color, box-shadow, scale;
+  transition-duration: var(--dur-micro), var(--dur-micro), var(--dur-micro), 280ms;
+  transition-timing-function: var(--ease-swap), var(--ease-swap), var(--ease-swap), var(--ease-paper);
+
+  @media (prefers-reduced-motion: no-preference) {
+    &:has([data-press]:active) {
+      scale: 0.985;
+      transition-duration: 70ms;
     }
   }
 }

@@ -339,7 +339,7 @@ export function SharedListSection({
             aria-expanded={showTaken}
             aria-controls={`${groupId}-cogido`}
             onClick={() => setShowTaken((v) => !v)}
-            className="flex min-h-11 w-full items-center gap-2 text-left text-sm text-muted-foreground transition-colors hover:text-foreground"
+            className="flex min-h-11 w-full items-center gap-2 text-left text-sm text-muted-foreground press press-soft hover:text-foreground"
           >
             <ChevronRight className={cn("size-4 transition-transform", showTaken && "rotate-90")} aria-hidden />
             Ya lo regala otra persona<Count>{taken.length}</Count>
@@ -433,8 +433,8 @@ export function SharedListSection({
           </label>
           <DialogFooter>
             <DialogClose render={<Button variant="outline" disabled={leaving}>Cancelar</Button>} />
-            <Button variant="destructive" onClick={handleLeave} disabled={leaving}>
-              {leaving ? "Saliendo…" : "Dejar la lista"}
+            <Button variant="destructive" onClick={handleLeave} pending={leaving}>
+              Dejar la lista
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -467,10 +467,10 @@ function FilterChip({
       title={title}
       onClick={onClick}
       className={cn(
-        "relative h-9 rounded-full border px-3.5 text-sm transition-colors pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5",
+        "relative h-9 rounded-full border px-3.5 text-sm press pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.5",
         pressed
           ? "border-primary bg-primary text-primary-foreground"
-          : "border-input text-muted-foreground hover:bg-muted hover:text-foreground",
+          : "border-input text-muted-foreground hover:bg-muted active:bg-muted hover:text-foreground",
       )}
     >
       {children}
@@ -604,7 +604,7 @@ export function OtherStores({ title, url, favoriteStores }: { title: string; url
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm transition-colors hover:bg-muted"
+        className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm press press-soft hover:bg-muted active:bg-muted"
       >
         <ShoppingBag className="size-4 shrink-0 text-muted-foreground" aria-hidden />
         <span className="min-w-0 flex-1">Buscar en otras tiendas</span>

@@ -96,7 +96,6 @@ export function AddToHistoryDialog({
         notes: notes || undefined,
         priceCents: priceCents ?? undefined,
       });
-      toast.success("Añadido al historial de regalos");
       onClose();
     } catch (err) {
       toast.error(userErrorMessage(err, "No se pudo guardar en el historial"));
@@ -172,10 +171,9 @@ export function AddToHistoryDialog({
           <DialogClose render={<Button variant="outline" disabled={saving}>Cancelar</Button>} />
           <Button
             onClick={handleConfirm}
-            disabled={saving || !reaction || !occasionLabel}
-            className="hover:bg-primary/80"
+            disabled={!reaction || !occasionLabel} pending={saving}
           >
-            {saving ? "Guardando…" : "Añadir al historial"}
+            Añadir al historial
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -102,7 +102,7 @@ export function PersonForm({
                 <label
                   key={r.value}
                   className={cn(
-                    "inline-flex h-9 cursor-pointer items-center rounded-full border border-border px-3.5 text-sm transition-colors not-has-checked:hover:bg-muted pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-[15px]",
+                    "inline-flex h-9 cursor-pointer items-center rounded-full border border-border px-3.5 text-sm press not-has-checked:hover:bg-muted pointer-coarse:h-11 pointer-coarse:px-4 pointer-coarse:text-[15px]",
                     "has-checked:border-foreground has-checked:bg-foreground has-checked:text-background",
                     "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring",
                   )}
@@ -179,7 +179,7 @@ export function PersonForm({
               type="button"
               onClick={() => setPickerOpen(true)}
               className={cn(
-                "flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm transition-colors hover:bg-muted/50 pointer-coarse:h-11 md:hidden",
+                "flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm press press-soft hover:bg-muted/50 active:bg-muted/50 pointer-coarse:h-11 md:hidden",
                 !(day && month) && "text-subtle-foreground",
               )}
             >
@@ -203,8 +203,8 @@ export function PersonForm({
       </Card>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:gap-3">
-        <Button type="submit" size="lg" disabled={submitting}>
-          {submitting ? "Creando…" : "Crear persona"}
+        <Button type="submit" size="lg" pending={submitting}>
+          Crear persona
         </Button>
         <Button type="button" size="lg" variant="ghost" onClick={onCancel} disabled={submitting}>
           Cancelar

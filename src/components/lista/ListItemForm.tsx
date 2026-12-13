@@ -123,7 +123,6 @@ export function ListItemForm({
       } else {
         const withPrice = priceCents === null ? fields : { ...fields, priceCents };
         const id = await addItem(listId ? { ...withPrice, listId } : withPrice);
-        toast.success(listId ? "Apuntado en su lista" : "Apuntado en tu lista");
         onDone(id);
       }
     } catch (err) {
@@ -249,8 +248,8 @@ export function ListItemForm({
         <Button type="button" variant="outline" onClick={() => onDone()} disabled={isSubmitting}>
           Cancelar
         </Button>
-        <Button type="submit" className="hover:bg-primary/80" disabled={isSubmitting}>
-          {isSubmitting ? "Guardando…" : item ? "Guardar" : "Apuntar"}
+        <Button type="submit" pending={isSubmitting}>
+          {item ? "Guardar" : "Apuntar"}
         </Button>
       </div>
     </form>

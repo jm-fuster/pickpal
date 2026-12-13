@@ -94,7 +94,7 @@ export function PersonCard({
     // dejaba filas de 112 px; con 80 caben más personas sin deslizar.
     <Card
       className={cn(
-        "relative h-full py-0 shadow-sm transition-[background-color,box-shadow] hover:bg-muted/40",
+        "relative h-full py-0 shadow-sm press-card hover:bg-muted/40 has-[[data-press]:active]:bg-muted/70",
         urgent && "ring-primary/60",
         isSelected && "ring-2 ring-primary",
       )}
@@ -110,6 +110,7 @@ export function PersonCard({
             <Link
               href={isSelected ? "/seres-queridos" : `/seres-queridos/${person._id}`}
               aria-current={isSelected ? "page" : undefined}
+              data-press
               className={STRETCHED}
             >
               {person.name}

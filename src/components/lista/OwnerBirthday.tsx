@@ -73,7 +73,7 @@ export function OwnerBirthday({
       <button
         type="button"
         onClick={() => setEditing(true)}
-        className="w-fit text-left text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+        className="w-fit text-left text-sm text-muted-foreground underline-offset-4 press hover:text-foreground hover:underline"
       >
         {forName ? `Añadir el cumpleaños de ${forName}` : "Añadir tu cumpleaños para quien te regala"}
       </button>
@@ -163,11 +163,10 @@ function BirthdayEditor({
         </Button>
         <Button
           size="sm"
-          className="hover:bg-primary/80"
-          disabled={saving || !month || !validDay}
+          disabled={!month || !validDay} pending={saving}
           onClick={() => month && validDay && save({ month, day: validDay })}
         >
-          {saving ? "Guardando…" : "Guardar"}
+          Guardar
         </Button>
       </div>
     </div>

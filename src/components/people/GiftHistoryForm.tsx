@@ -58,7 +58,6 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
         notes: values.notes || undefined,
         priceCents: toPriceCents(values.price),
       });
-      toast.success("Regalo añadido al historial");
       reset(DEFAULT_VALUES);
       setShowForm(false);
     } catch (err) {
@@ -192,8 +191,8 @@ export function GiftHistoryForm({ personId }: { personId: Id<"people"> }) {
       </div>
 
       <div className="flex gap-2">
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Guardando…" : "Añadir al historial"}
+        <Button type="submit" pending={isSubmitting}>
+          Añadir al historial
         </Button>
         <Button type="button" variant="ghost" onClick={handleCancel}>
           Cancelar
@@ -240,7 +239,6 @@ export function EditGiftHistoryInline({
         notes: values.notes || undefined,
         priceCents: toPriceCents(values.price),
       });
-      toast.success("Regalo actualizado");
       onClose();
     } catch (err) {
       toast.error(userErrorMessage(err, "No se pudo actualizar el regalo"));
@@ -362,8 +360,8 @@ export function EditGiftHistoryInline({
       </div>
 
       <div className="flex gap-2">
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Guardando…" : "Guardar cambios"}
+        <Button type="submit" pending={isSubmitting}>
+          Guardar cambios
         </Button>
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancelar

@@ -421,7 +421,7 @@ export function OwnerListView({
           description={t.emptyText}
           cta={
             <div className="flex flex-col items-center gap-3">
-              <Button size="lg" onClick={() => setAdding(true)} className="hover:bg-primary/80">
+              <Button size="lg" onClick={() => setAdding(true)}>
                 Apuntar lo primero
               </Button>
               <Link
@@ -444,7 +444,7 @@ export function OwnerListView({
                     type="button"
                     onClick={() => setEditingBirthday(true)}
                     aria-label={`${t.birthday}: ${formatDayMonth(birthday.month, birthday.day)}`}
-                    className="inline-flex items-center gap-1.5 underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                    className="inline-flex items-center gap-1.5 underline-offset-4 press hover:text-foreground hover:underline"
                   >
                     <CakeSlice className="size-3.5" aria-hidden />
                     {formatDayMonth(birthday.month, birthday.day)}
@@ -455,7 +455,7 @@ export function OwnerListView({
                     type="button"
                     onClick={() => setEditingNote(true)}
                     title={about}
-                    className="inline-flex items-center gap-1.5 underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                    className="inline-flex items-center gap-1.5 underline-offset-4 press hover:text-foreground hover:underline"
                   >
                     <StickyNote className="size-3.5" aria-hidden />
                     Nota

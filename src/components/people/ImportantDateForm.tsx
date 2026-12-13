@@ -84,7 +84,6 @@ export function ImportantDateForm({
         budgetMin: budgetMinEuros !== undefined ? Math.round(budgetMinEuros * 100) : undefined,
         budgetMax: budgetMaxEuros !== undefined ? Math.round(budgetMaxEuros * 100) : undefined,
       });
-      toast.success("Ocasión añadida");
       reset(defaultValues);
       setShowForm(false);
       onCreated?.(id);
@@ -227,7 +226,7 @@ export function ImportantDateForm({
           <button
             type="button"
             onClick={() => setPickerOpen(true)}
-            className={`h-9 pointer-coarse:h-11 w-full rounded-md border bg-background px-3 text-sm text-left transition-colors hover:bg-muted/50 ${!watchedDay || !watchedMonth ? "text-subtle-foreground" : ""}`}
+            className={`h-9 pointer-coarse:h-11 w-full rounded-md border bg-background px-3 text-sm text-left press press-soft hover:bg-muted/50 active:bg-muted/50 ${!watchedDay || !watchedMonth ? "text-subtle-foreground" : ""}`}
           >
             {watchedDay && watchedMonth
               ? formatDate(watchedDay, watchedMonth, watchedYear)
@@ -287,8 +286,8 @@ export function ImportantDateForm({
         />
 
         <div className="flex gap-2">
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Guardando…" : "Añadir ocasión"}
+          <Button type="submit" pending={isSubmitting}>
+            Añadir ocasión
           </Button>
           <Button type="button" variant="ghost" onClick={handleCancel}>
             Cancelar
@@ -359,7 +358,6 @@ export function EditImportantDateInline({
         budgetMin: budgetMinEuros !== undefined ? Math.round(budgetMinEuros * 100) : null,
         budgetMax: budgetMaxEuros !== undefined ? Math.round(budgetMaxEuros * 100) : null,
       });
-      toast.success("Ocasión guardada");
       onClose();
     } catch (err) {
       toast.error(userErrorMessage(err, "No se pudo guardar la ocasión"));
@@ -450,7 +448,7 @@ export function EditImportantDateInline({
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className={`md:hidden h-9 pointer-coarse:h-11 w-full rounded-md border bg-background px-3 text-sm text-left transition-colors hover:bg-muted/50 ${!watchedDay || !watchedMonth ? "text-subtle-foreground" : ""}`}
+          className={`md:hidden h-9 pointer-coarse:h-11 w-full rounded-md border bg-background px-3 text-sm text-left press press-soft hover:bg-muted/50 active:bg-muted/50 ${!watchedDay || !watchedMonth ? "text-subtle-foreground" : ""}`}
         >
           {watchedDay && watchedMonth
             ? formatDate(watchedDay, watchedMonth, watchedYear)
@@ -516,8 +514,8 @@ export function EditImportantDateInline({
       />
 
       <div className="flex gap-2">
-        <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? "Guardando…" : "Guardar cambios"}
+        <Button type="submit" pending={isSubmitting}>
+          Guardar cambios
         </Button>
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancelar

@@ -423,8 +423,8 @@ export function QuickAddItem({
           className="h-9 min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground md:text-sm"
         />
         {hasContent ? (
-          <Button type="submit" size="sm" className="hover:bg-primary/80" disabled={!split.title || saving}>
-            {saving ? "Apuntando…" : "Apuntar"}
+          <Button type="submit" size="sm" disabled={!split.title} pending={saving}>
+            Apuntar
           </Button>
         ) : (
           <Button
@@ -464,8 +464,8 @@ export function QuickAddItem({
             <Button type="button" variant="ghost" size="sm" onClick={() => setBatch(null)} disabled={saving}>
               Cancelar
             </Button>
-            <Button type="button" size="sm" className="hover:bg-primary/80" onClick={() => void submitBatch()} disabled={saving}>
-              {saving ? "Apuntando…" : batch.items.length === 1 ? "Apuntarlo" : `Apuntar las ${batch.items.length}`}
+            <Button type="button" size="sm" onClick={() => void submitBatch()} pending={saving}>
+              {batch.items.length === 1 ? "Apuntarlo" : `Apuntar las ${batch.items.length}`}
             </Button>
           </div>
         </div>
@@ -510,7 +510,7 @@ export function QuickAddItem({
             onClick={toggleDetails}
             aria-expanded={details}
             aria-controls={detailsId}
-            className="relative ml-auto inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:inset-x-0"
+            className="relative ml-auto inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-sm text-muted-foreground press hover:text-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:inset-x-0"
           >
             {details ? "Menos detalles" : "Más detalles"}
             <ChevronDown className={cn("size-3.5 transition-transform", details && "rotate-180")} aria-hidden />
@@ -592,7 +592,7 @@ export function QuickAddItem({
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-input/50 text-sm text-muted-foreground transition-colors hover:border-input hover:bg-muted/40 hover:text-foreground pointer-coarse:h-11"
+                className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-input/50 text-sm text-muted-foreground press press-soft hover:border-input hover:bg-muted/40 active:bg-muted/40 hover:text-foreground pointer-coarse:h-11"
               >
                 <Camera className="size-4" aria-hidden />
                 Añadir una foto

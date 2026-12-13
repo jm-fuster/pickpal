@@ -335,11 +335,10 @@ export function ImportListView({ listId, forName }: { listId?: Id<"managedLists"
                 <span className="text-sm text-muted-foreground">{remainingText(left)}</span>
                 <Button
                   size="lg"
-                  className="hover:bg-primary/80"
-                  disabled={saving || (counts?.selected ?? 0) === 0}
+                  disabled={(counts?.selected ?? 0) === 0} pending={saving}
                   onClick={handleImport}
                 >
-                  {saving ? "Apuntando…" : `Apuntar ${things(counts?.selected ?? 0)}`}
+                  {`Apuntar ${things(counts?.selected ?? 0)}`}
                 </Button>
               </div>
             </section>

@@ -304,10 +304,10 @@ export default function SettingsPage() {
                     aria-pressed={checked}
                     onClick={() => handleEmailDayToggle(opt.value)}
                     className={[
-                      "inline-flex h-8 items-center rounded-full border px-3 text-sm transition-colors pointer-coarse:h-10 pointer-coarse:px-3.5 pointer-coarse:text-[15px]",
+                      "inline-flex h-8 items-center rounded-full border px-3 text-sm press pointer-coarse:h-10 pointer-coarse:px-3.5 pointer-coarse:text-[15px]",
                       checked
                         ? "border-foreground bg-foreground text-background"
-                        : "border-border hover:bg-muted",
+                        : "border-border hover:bg-muted active:bg-muted",
                     ].join(" ")}
                   >
                     {opt.label}
@@ -355,7 +355,7 @@ export default function SettingsPage() {
                 key={store}
                 htmlFor={`store-${store}`}
                 className={[
-                  "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer transition-colors pointer-coarse:min-h-12 pointer-coarse:gap-3 pointer-coarse:text-base",
+                  "flex items-center gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer press press-soft pointer-coarse:min-h-12 pointer-coarse:gap-3 pointer-coarse:text-base",
                   checked
                     ? "border-border bg-muted"
                     : "border-border/50 hover:border-border",
@@ -411,9 +411,9 @@ export default function SettingsPage() {
             gestiona Clerk y se piden allí.
           </p>
         </div>
-        <Button variant="outline" className="h-auto min-h-9 whitespace-normal py-1.5" onClick={handleExport} disabled={exporting}>
+        <Button variant="outline" className="h-auto min-h-9 whitespace-normal py-1.5" onClick={handleExport} pending={exporting}>
           <Download className="size-4" aria-hidden />
-          {exporting ? "Preparando…" : "Descargar JSON"}
+          Descargar JSON
         </Button>
       </section>
 
@@ -426,9 +426,9 @@ export default function SettingsPage() {
             están.
           </p>
         </div>
-        <Button variant="outline" className="h-auto min-h-9 whitespace-normal py-1.5" onClick={handleSignOut} disabled={signingOut}>
+        <Button variant="outline" className="h-auto min-h-9 whitespace-normal py-1.5" onClick={handleSignOut} pending={signingOut}>
           <LogOut className="size-4" aria-hidden />
-          {signingOut ? "Cerrando sesión…" : "Cerrar sesión"}
+          Cerrar sesión
         </Button>
       </section>
 
@@ -488,9 +488,9 @@ export default function SettingsPage() {
             <Button
               variant="destructive"
               onClick={handleDeleteAccount}
-              disabled={deleting || deleteConfirmText !== "ELIMINAR"}
+              disabled={deleteConfirmText !== "ELIMINAR"} pending={deleting}
             >
-              {deleting ? "Eliminando…" : "Eliminar cuenta"}
+              Eliminar cuenta
             </Button>
           </DialogFooter>
         </DialogContent>

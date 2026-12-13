@@ -62,7 +62,7 @@ export function AboutNote({
       <button
         type="button"
         onClick={() => onEditingChange(true)}
-        className="text-sm text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+        className="text-sm text-muted-foreground underline-offset-4 press hover:text-foreground hover:underline"
       >
         {forName ? `Añadir una nota para quien regala a ${forName}` : "Añadir una nota para quien te regala"}
       </button>
@@ -124,8 +124,8 @@ function NoteEditor({
           <Button variant="outline" onClick={onCancel} disabled={saving}>
             Cancelar
           </Button>
-          <Button className="hover:bg-primary/80" onClick={save} disabled={saving}>
-            {saving ? "Guardando…" : "Guardar"}
+          <Button onClick={save} pending={saving}>
+            Guardar
           </Button>
         </div>
       </div>

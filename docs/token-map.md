@@ -19,7 +19,7 @@ y las otras 288 no deben tenerla, así que un generador aplanaría el criterio e
 | … en divergencia **ya declarada** | 0 |
 | … en divergencia **nueva, sin declarar** | 0 |
 | Props del código que varias variables de Figma reclaman con valores distintos | 0 |
-| Solo-código (sin variable en Figma) | 6 |
+| Solo-código (sin variable en Figma) | 8 |
 | Solo-Figma · capa Semantic (decisión pendiente) | 145 |
 | Solo-Figma · Primitives (por diseño: ocultos al publicar) | 134 |
 
@@ -111,6 +111,8 @@ Capa de tokens (`:root` / `.dark`):
 
 - `--card-foreground` — Light `#302621` · Dark `#efeae2`
 - `--popover-foreground` — Light `#302621` · Dark `#efeae2`
+- `--primary-hover` — Light `#1d3e23` · Dark `#476a4c`
+- `--primary-press` — Light `#031c08` · Dark `#3e5f42`
 
 Escalas propias en `@theme` sin variable equivalente:
 

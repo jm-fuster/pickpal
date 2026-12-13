@@ -63,8 +63,8 @@ export function NoticeStack({ children }: { children: React.ReactNode }) {
             onClick={unfold}
             // Pegado al aviso de encima: el gap de la lista es de 32.
             className={cn(
-              "-mt-5 flex min-h-11 w-full items-center gap-2 rounded-xl px-4 text-left text-sm font-medium ring-1 ring-secondary/40 transition-colors",
-              "bg-[color-mix(in_oklab,var(--secondary)_5%,var(--card))] hover:bg-[color-mix(in_oklab,var(--secondary)_10%,var(--card))]",
+              "-mt-5 flex min-h-11 w-full items-center gap-2 rounded-xl px-4 text-left text-sm font-medium ring-1 ring-secondary/40 press press-soft",
+              "bg-[color-mix(in_oklab,var(--secondary)_5%,var(--card))] hover:bg-[color-mix(in_oklab,var(--secondary)_10%,var(--card))] active:bg-[color-mix(in_oklab,var(--secondary)_10%,var(--card))]",
               "outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
             )}
           >

@@ -108,7 +108,7 @@ export function ItemRow({
     <li id={id} data-flip={flipKey} className={cn("-mx-2 rounded-lg px-2 py-1.5 transition-[background-color] duration-700", highlighted && "bg-secondary/10")}>
       <div className="flex items-center gap-3">
         {onOpen ? (
-          <button type="button" onClick={onOpen} aria-haspopup="dialog" className={cn(bodyClass, "-mx-1.5 px-1.5 -outline-offset-2 transition-colors hover:bg-muted/50")}>
+          <button type="button" onClick={onOpen} aria-haspopup="dialog" className={cn(bodyClass, "-mx-1.5 px-1.5 -outline-offset-2 press hover:bg-muted/50 active:bg-muted/50")}>
             {body}
           </button>
         ) : (
@@ -166,8 +166,8 @@ export function FavoriteToggle({
       aria-label={label}
       title={hint}
       className={cn(
-        "relative grid size-8 shrink-0 place-items-center rounded-full transition-[background-color,translate] active:translate-y-px pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5",
-        overlay ? "bg-card/90 hover:bg-card" : "hover:bg-muted",
+        "relative grid size-8 shrink-0 place-items-center rounded-full press [--press-scale:0.9] pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5",
+        overlay ? "bg-card/90 hover:bg-card active:bg-card" : "hover:bg-muted active:bg-muted",
       )}
     >
       <Heart
@@ -271,7 +271,7 @@ export function ItemSheet({
 
 
 const SHEET_ROW =
-  "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-50";
+  "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-sm press press-soft hover:bg-muted active:bg-muted disabled:pointer-events-none disabled:opacity-50";
 
 /** «Abrir en amazon.es»: el enlace de la cosa, con el logo si es una tienda conocida. */
 export function SheetLinkRow({ url }: { url: string }) {
