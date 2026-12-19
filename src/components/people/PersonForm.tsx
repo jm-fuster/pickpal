@@ -118,21 +118,29 @@ export function PersonForm({
           {/* Se guarda como la ocasión «Cumpleaños», anual. En el ordenador,
               día, mes y año en línea, como el resto de fechas; en el móvil, el
               botón que abre la rueda. */}
-          <fieldset className="relative" aria-describedby={birthdayError ? "birthday-error" : undefined}>
-            {/* La leyenda tiene que ser el primer hijo del fieldset para
-                nombrarlo; «Quitar» va encima, a la derecha. */}
-            <legend className="mb-2 text-sm font-medium">
-              Cumpleaños <span className="font-normal text-subtle-foreground">· opcional</span>
-            </legend>
-            {hasBirthday && (
-              <button
-                type="button"
-                onClick={() => setBirth({ birthDay: undefined, birthMonth: undefined, birthYear: undefined })}
-                className="touch-target absolute top-0 right-0 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-              >
-                Quitar
-              </button>
-            )}
+          {/* Un grupo con su cabecera en fila, no un fieldset con «Quitar» en
+              absoluto: la leyenda va en el borde del fieldset, así que su
+              `top-0` cae debajo de ella, encima del campo (19-dic-2026). El
+              texto de «Quitar» no entra en el nombre del grupo. */}
+          <div
+            role="group"
+            aria-labelledby="birthday-label"
+            aria-describedby={birthdayError ? "birthday-error" : undefined}
+          >
+            <div data-slot="birthday-header" className="mb-2 flex min-h-5 items-center justify-between gap-3">
+              <p id="birthday-label" className="text-sm font-medium">
+                Cumpleaños <span className="font-normal text-subtle-foreground">· opcional</span>
+              </p>
+              {hasBirthday && (
+                <button
+                  type="button"
+                  onClick={() => setBirth({ birthDay: undefined, birthMonth: undefined, birthYear: undefined })}
+                  className="touch-target text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Quitar
+                </button>
+              )}
+            </div>
 
             <div className="hidden grid-cols-3 gap-3 md:grid">
               <Input
@@ -199,7 +207,7 @@ export function PersonForm({
             {birthdayError ? (
               <p id="birthday-error" className="mt-2 text-sm text-destructive">{birthdayError}</p>
             ) : null}
-          </fieldset>
+          </div>
         </CardContent>
       </Card>
 
