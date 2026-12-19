@@ -9,6 +9,8 @@
  */
 
 import type * as account from "../account.js";
+import type * as apiAccess from "../apiAccess.js";
+import type * as apiKeys from "../apiKeys.js";
 import type * as auth from "../auth.js";
 import type * as birth from "../birth.js";
 import type * as birthOffers from "../birthOffers.js";
@@ -31,6 +33,7 @@ import type * as notifications from "../notifications.js";
 import type * as people from "../people.js";
 import type * as personShares from "../personShares.js";
 import type * as policyNotice from "../policyNotice.js";
+import type * as publicApi from "../publicApi.js";
 import type * as push from "../push.js";
 import type * as pushMessage from "../pushMessage.js";
 import type * as pushSend from "../pushSend.js";
@@ -51,6 +54,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   account: typeof account;
+  apiAccess: typeof apiAccess;
+  apiKeys: typeof apiKeys;
   auth: typeof auth;
   birth: typeof birth;
   birthOffers: typeof birthOffers;
@@ -73,6 +78,7 @@ declare const fullApi: ApiFromModules<{
   people: typeof people;
   personShares: typeof personShares;
   policyNotice: typeof policyNotice;
+  publicApi: typeof publicApi;
   push: typeof push;
   pushMessage: typeof pushMessage;
   pushSend: typeof pushSend;

@@ -3,6 +3,7 @@ import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { escapeHtml, APP_BASE_URL } from "./emails";
 import { isValidUnsubscribeRequest } from "./unsubscribe";
+import { API_PREFIX, mcp, mcpMethodNotAllowed, restApi } from "./publicApi";
 
 const http = httpRouter();
 
@@ -83,5 +84,15 @@ http.route({
     );
   }),
 });
+
+// API pública y servidor MCP de «Mi lista», con claves de API de grano fino
+// (convex/publicApi.ts, docs/api.md, docs/security.md §13). Sin ruta OPTIONS a
+// propósito: sin respuesta CORS, un navegador no puede llamarlas.
+for (const method of ["GET", "POST", "PATCH", "DELETE"] as const) {
+  http.route({ pathPrefix: API_PREFIX, method, handler: restApi });
+}
+http.route({ path: "/mcp", method: "POST", handler: mcp });
+http.route({ path: "/mcp", method: "GET", handler: mcpMethodNotAllowed });
+http.route({ path: "/mcp", method: "DELETE", handler: mcpMethodNotAllowed });
 
 export default http;

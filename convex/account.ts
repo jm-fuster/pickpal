@@ -43,6 +43,7 @@ import { clearIdeaMarks } from "./ideaMarks";
  * - `giftAskDismissals` («Ahora no» a «¿Qué le regalaste?»), también los de
  *   fichas ajenas.
  * - `userSettings`, `emailNotifications`, `recommendationUsage`, `rateLimitBuckets`.
+ * - `apiKeys`: tus claves de API dejan de valer en ese momento.
  *
  * No expone `clerkUserId` como argumento ni acepta un `userId` distinto al
  * de la sesión: un usuario solo puede borrarse a sí mismo.
@@ -51,6 +52,13 @@ export const deleteMyAccount = mutation({
   args: {},
   handler: async (ctx) => {
     const clerkUserId = await requireUser(ctx);
+
+    // Lo primero: que ninguna clave de API siga valiendo mientras se borra.
+    const apiKeys = await ctx.db
+      .query("apiKeys")
+      .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
+      .collect();
+    for (const k of apiKeys) await ctx.db.delete(k._id);
 
     // Antes que la cascada: luego algunas de esas ideas ya no existen.
     await clearIdeaMarks(ctx, clerkUserId);

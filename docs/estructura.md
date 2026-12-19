@@ -12,7 +12,7 @@
 ```
 pickpal/
 ├── convex/                          # backend: base de datos y lógica de servidor
-│   ├── schema.ts                    # las 20 tablas
+│   ├── schema.ts                    # las 21 tablas
 │   ├── auth.ts                      # requireUser(ctx) → identity.subject
 │   ├── auth.config.ts               # valida el JWT de Clerk (plantilla "convex")
 │   ├── validators.ts                # revalidación server-side; espeja los Zod de src/lib
@@ -27,6 +27,10 @@ pickpal/
 │   ├── lists.ts                     # «Mi lista»: elementos, orden, fotos, nota y cumpleaños,
 │   │                                # quién la ve, marcas, bloqueos y listas a cargo
 │   ├── settings.ts                  # userSettings: tema, avisos, tiendas
+│   ├── apiKeys.ts                   # claves de API de grano fino: crear, ver, revocar
+│   ├── apiAccess.ts                 # internal: lo que puede hacer una clave (por hash)
+│   ├── publicApi.ts                 # HTTP actions: API REST /api/v1/* y servidor MCP /mcp
+│   ├── http.ts                      # rutas HTTP de Convex: /baja, la API y el MCP
 │   ├── policyNotice.ts              # aviso por email de cambios en la política, internal y a mano
 │   ├── notifications.ts             # internal: qué eventos tocan por email hoy
 │   ├── emails.ts                    # internal: envío por la API REST de Resend
@@ -80,6 +84,7 @@ pickpal/
 │   │   ├── layout/                  # Sidebar, NotificationBell, SessionGuard
 │   │   ├── landing/                 # ilustraciones de los tres pasos
 │   │   ├── people/                  # formularios, tags, avatar, presupuesto
+│   │   ├── settings/                # secciones de Ajustes (claves de API)
 │   │   ├── lista/                   # «Mi lista»: vista de quien escribe (`OwnerListView`, propia o a cargo),
 │   │   │                            # formulario, pegar, nota y cumpleaños, quién la ve, tarjeta de lista
 │   │   │                            # recibida, sección de la ficha, «Lo que vas a regalar» y bloqueos
@@ -114,7 +119,7 @@ pickpal/
 
 ## Schema de base de datos (Convex)
 
-Veinte tablas. Casi todas llevan el `clerkUserId` de su dueño o autor
+Veintiuna tablas. Casi todas llevan el `clerkUserId` de su dueño o autor
 denormalizado para comprobar el acceso en cada función; `importantDates` cuelga
 de la persona y hereda de ella el control de acceso, y las siete de «Mi lista»
 llevan `ownerClerkUserId` (y `readerClerkUserId` las de permisos, marcas, bloqueos y avisos;
@@ -144,6 +149,7 @@ desincronice otra vez.
 | `listBlocks` | Quién no quiere recibir más listas de quién | `by_reader`, `by_reader_and_owner`, `by_owner` |
 | `listClaims` | Marcas de «Lo regalo yo»; el dueño de la lista propia nunca las ve | `by_item`, `by_reader`, `by_owner_list_reader` |
 | `listInviteEmails` | Cuándo se avisó por correo a un lector de una lista, para el tope de un aviso cada 30 días | `by_owner_and_reader`, `by_reader` |
+| `apiKeys` | Claves de API: nombre, hash SHA-256 (nunca la clave), permisos, listas, caducidad y último uso. Ver [`api.md`](api.md) y [`security.md`](security.md) §13 | `by_token_hash`, `by_user` |
 
 **Decisiones de diseño:**
 

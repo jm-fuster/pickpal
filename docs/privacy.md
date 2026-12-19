@@ -235,6 +235,39 @@ El registro de producción está en el modo **lista de espera** de Clerk (compro
 - **Información (art. 13):** se recoge en `/lista-de-espera`, cuyo pie enlaza a `/privacidad` (layout de `(auth)`).
 - **Aviso a los usuarios (§11):** no se ha preparado. El cambio no toca los datos de ninguna cuenta: afecta a quien aún no tiene, y a esa persona solo se le puede informar en la propia página.
 
+### 2.8 Acceso para otras apps (claves de API y MCP)
+
+Desde el 19-dic-2026 el usuario puede crear en Ajustes claves para que una
+herramienta suya (un script, un asistente de IA por MCP) lea o escriba en «Mi
+lista» y en las listas que lleva. Detalle técnico en
+[`api.md`](api.md) y [`security.md`](security.md) §13.
+
+- **Datos nuevos:** por clave, el nombre que le pone el usuario, el hash de la
+  clave (no la clave), el principio de la clave, los permisos, las listas, la
+  caducidad y la fecha del último uso (como mucho una escritura por minuto).
+  Más un contador diario de llamadas en `rateLimitBuckets`.
+- **Qué sale por la clave:** solo los elementos de las listas que el usuario
+  marcó, lo mismo que él ve en la app. Nada de las fichas de seres queridos
+  (tampoco datos de salud como alergias), de quién lee la lista ni de lo que
+  han marcado otros.
+- **Destinatario:** la herramienta que el usuario conecta y su proveedor, si
+  es un asistente de IA. No es un encargado de PickPal: PickPal no le manda
+  nada por su cuenta, lo pide el usuario con su clave, igual que cuando
+  descarga sus datos. Por eso no entra en §4.
+- **Listas a cargo:** si el usuario da una clave sobre la lista de un niño, lo
+  que esa lista contiene llega a la herramienta que él elige. La ficha del
+  niño no.
+- **Base legal:** ejecución de contrato; es una función que el usuario activa
+  y configura él mismo.
+- **Conservación:** hasta que el usuario la revoca o borra la cuenta. Una
+  clave caducada sigue en Ajustes (sin valer) hasta que la quita.
+- **Derechos:** sale en la exportación como `clavesDeApi` y se borra con la
+  cuenta.
+- _Revisar:_ si esto cuenta como «cambio sustancial» (§11). Hay un dato nuevo
+  pequeño (metadatos de la clave) que solo existe si el usuario crea una
+  clave, sin proveedor ni finalidad nuevos para PickPal. `/privacidad` no se
+  ha tocado todavía: decidirlo antes de desplegar.
+
 ---
 
 ## 3. Finalidades y bases legales

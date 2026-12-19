@@ -589,6 +589,230 @@ async function ownerItemView(ctx: QueryCtx | MutationCtx, i: Doc<"listItems">) {
   };
 }
 
+// ─── Núcleo de las funciones del dueño sobre elementos ──────────────────────
+//
+// Las mutations públicas de abajo (`myItems`, `addItem`, `importItems`,
+// `updateItem`, `setFavorite`, `removeItem`) sacan el usuario de la sesión y
+// llaman a estas. Las claves de API (`convex/apiAccess.ts`) llaman a las mismas
+// con el dueño de la clave, después de comprobar sus permisos: así la API no
+// tiene una validación, un tope ni un cupo distintos de los de la app.
+
+/** Lo que ve el dueño de una de sus listas (la propia o una que lleva). */
+export async function myItemsFor(
+  ctx: QueryCtx | MutationCtx,
+  clerkUserId: string,
+  listArg: ListaId,
+) {
+  const { listId } = await ownerList(ctx, clerkUserId, listArg);
+  const items = await ownerItems(ctx, clerkUserId, listId);
+  return Promise.all(items.map((i) => ownerItemView(ctx, i)));
+}
+
+export async function addItemFor(
+  ctx: MutationCtx,
+  clerkUserId: string,
+  listArg: ListaId,
+  { priceCents, ...args }: { title: string; url?: string; note?: string; priceCents?: number },
+): Promise<Id<"listItems">> {
+  const { listId, managed } = await ownerList(ctx, clerkUserId, listArg);
+  const item = normalizeItem(args);
+  validateListItemInput(item);
+  if (priceCents !== undefined) validateListItemPrice(priceCents);
+
+  const existing = await ownerItems(ctx, clerkUserId, listId);
+  if (existing.length >= MAX_ITEMS_PER_LIST) {
+    throw new ConvexError(
+      `${laLista(managed)} ya tiene ${MAX_ITEMS_PER_LIST} cosas, el máximo. Quita alguna para apuntar otra.`,
+    );
+  }
+
+  await checkAndIncrement(
+    ctx,
+    clerkUserId,
+    "create_list_item",
+    CREATE_ITEM_DAILY_LIMIT,
+  );
+
+  return ctx.db.insert("listItems", {
+    ownerClerkUserId: clerkUserId,
+    managedListId: listId,
+    ...item,
+    priceCents,
+  });
+}
+
+/**
+ * «Pegar una lista»: apunta de golpe lo que la página de pegar analizó en el
+ * navegador, en tu lista o en una que llevas (`listId`). Lo que llega del
+ * cliente no es de fiar, así que cada fila pasa la misma validación que
+ * `addItem`, y todas antes de insertar ninguna: si una falla, el error lleva
+ * su número para que la página la señale. Después el tope de esa lista y,
+ * solo si cabe todo, la unidad del cupo diario. Cualquier error deshace la
+ * mutation entera: nunca queda una importación a medias ni se cobra la unidad.
+ *
+ * Solo lee `listItems`. Lo importado llega sin estado (ni marcas ni `editedAt`
+ * ni «lo que más ilusión»), y los repetidos los avisa la vista previa: aquí no
+ * se quitan, igual que en `addItem`. `priceCents` por fila solo lo manda la API
+ * (la página de pegar no lo lee) y pasa por `validateListItemPrice`.
+ *
+ * Devuelve los ids en el orden en que llegaron las filas.
+ */
+export async function importItemsFor(
+  ctx: MutationCtx,
+  clerkUserId: string,
+  listArg: ListaId,
+  raws: { title: string; url?: string; note?: string; priceCents?: number }[],
+): Promise<{ inserted: number; ids: Id<"listItems">[] }> {
+  const { listId, managed } = await ownerList(ctx, clerkUserId, listArg);
+  if (raws.length === 0) {
+    throw new ConvexError("No hay nada que apuntar.");
+  }
+  if (raws.length > MAX_ITEMS_PER_LIST) {
+    throw new ConvexError("Son demasiadas cosas de una vez.");
+  }
+
+  const rows = raws.map(({ priceCents, ...raw }, i) => {
+    const item = normalizeItem(raw);
+    try {
+      validateListItemInput(item);
+      if (priceCents !== undefined) validateListItemPrice(priceCents);
+    } catch (err) {
+      if (err instanceof ConvexError && typeof err.data === "string") {
+        throw new ConvexError(`Fila ${i + 1}: ${err.data}`);
+      }
+      throw err;
+    }
+    return priceCents === undefined ? item : { ...item, priceCents };
+  });
+
+  const existing = await ownerItems(ctx, clerkUserId, listId);
+  const caben = MAX_ITEMS_PER_LIST - existing.length;
+  if (rows.length > caben) {
+    throw new ConvexError(
+      caben <= 0
+        ? `${laLista(managed)} ya tiene ${MAX_ITEMS_PER_LIST} cosas, el máximo. Quita alguna para apuntar otra.`
+        : `${caben === 1 ? "Cabe 1" : `Caben ${caben}`} más. Quítale la casilla a alguna o quita algo de ${managed ? "la lista" : "tu lista"}.`,
+    );
+  }
+
+  await checkAndIncrement(ctx, clerkUserId, "import_list", IMPORT_DAILY_LIMIT);
+
+  // Al revés, para que la primera línea pegada sea la más nueva y salga
+  // arriba (sin `position`, `ownerItems` pone lo más nuevo primero). En el
+  // deployment de desarrollo, 30 inserciones en una misma mutation salieron
+  // con `_creationTime` distintos y en orden: no hace falta desempatar.
+  const ids: Id<"listItems">[] = new Array(rows.length);
+  for (let i = rows.length - 1; i >= 0; i--) {
+    ids[i] = await ctx.db.insert("listItems", {
+      ownerClerkUserId: clerkUserId,
+      managedListId: listId,
+      ...rows[i],
+    });
+  }
+  return { inserted: rows.length, ids };
+}
+
+/**
+ * Edita un elemento. `priceCents` tiene tres estados: sin el campo se queda el
+ * precio guardado, `null` lo quita y un número lo cambia. Así una pestaña con
+ * el código de antes del precio, que no lo manda, no lo borra al guardar.
+ */
+export async function updateItemFor(
+  ctx: MutationCtx,
+  clerkUserId: string,
+  id: Id<"listItems">,
+  fields: { title: string; url?: string; note?: string },
+  priceCents: number | null | undefined,
+) {
+  const existing = await assertOwnItem(ctx, id, clerkUserId);
+  const item = normalizeItem(fields);
+  validateListItemInput(item);
+  if (typeof priceCents === "number") validateListItemPrice(priceCents);
+  // `undefined` = no tocarlo; `null` se guarda sin el campo.
+  const price = priceCents === undefined ? undefined : { priceCents: priceCents ?? undefined };
+
+  // Guardar sin cambiar nada no cuenta como edición: si no, quien lo había
+  // marcado vería «lo ha cambiado» sin que nada cambiara (decisión 15). El
+  // precio solo cuenta si ha llegado.
+  if (
+    item.title === existing.title &&
+    item.url === existing.url &&
+    item.note === existing.note &&
+    (price === undefined || price.priceCents === existing.priceCents)
+  ) {
+    return;
+  }
+  // `undefined` en un patch borra el campo: vaciar el enlace o la nota lo
+  // quita de verdad. Por eso el precio solo entra en el patch si ha llegado.
+  // `favorite` no está en `item`, así que editar no lo toca.
+  await ctx.db.patch(id, { ...item, ...price, editedAt: Date.now() });
+}
+
+/**
+ * Pasa un elemento a «Lo que más ilusión te haría», o lo saca. Va aparte de
+ * `updateItem` porque no es una edición: no pone `editedAt`, así que quien lo
+ * había marcado no ve «lo ha cambiado» (decisión 15). El tope se comprueba
+ * solo al pasarlo, pasar uno que ya lo es no cuenta, y es por lista: los 5 de
+ * Lucía no quitan sitio a los de Marta.
+ */
+export async function setFavoriteFor(
+  ctx: MutationCtx,
+  clerkUserId: string,
+  id: Id<"listItems">,
+  favorite: boolean,
+) {
+  const item = await assertOwnItem(ctx, id, clerkUserId);
+  if (favorite === (item.favorite === true)) return;
+
+  if (favorite) {
+    const items = await ownerItems(ctx, clerkUserId, item.managedListId);
+    if (items.filter((i) => i.favorite === true).length >= MAX_FAVORITES) {
+      throw new ConvexError(`Ya tienes ${MAX_FAVORITES}. Saca una para pasar esta.`);
+    }
+  }
+  // Al sacarlo se borra el campo en vez de guardar `false`.
+  await ctx.db.patch(id, { favorite: favorite ? true : undefined });
+}
+
+/**
+ * Borra un elemento. Si alguien lo había marcado, su marca se queda con una
+ * copia del elemento para que lo siga viendo como «Ya no está en su lista»
+ * (decisión 14), o como «Ya lo tiene» si el dueño lo quitó con «Ya lo tengo»
+ * (`reason: "got"`). Si ya lo había dado por regalado, la marca desaparece sin
+ * aviso, porque está cerrado (decisión 16). Al dueño no se le dice nada: no
+ * devuelve nada, haya marcas o no, con motivo o sin él. La foto se borra con
+ * el elemento: la copia de la marca no la guarda.
+ *
+ * En una lista a cargo, la marca de quien la lleva se va sin copia: lo ha
+ * quitado él mismo y no tiene que avisarse.
+ */
+export async function removeItemFor(
+  ctx: MutationCtx,
+  clerkUserId: string,
+  id: Id<"listItems">,
+  reason: "got" | undefined,
+) {
+  const item = await assertOwnItem(ctx, id, clerkUserId);
+
+  const claims = await ctx.db
+    .query("listClaims")
+    .withIndex("by_item", (q) => q.eq("itemId", id))
+    .collect();
+  for (const c of claims) {
+    if (c.status === "given" || c.readerClerkUserId === clerkUserId) {
+      await ctx.db.delete(c._id);
+    } else {
+      await ctx.db.patch(c._id, {
+        itemId: undefined,
+        // Sin motivo, `reason` se queda fuera de la copia.
+        snapshot: { title: item.title, url: item.url, note: item.note, reason },
+      });
+    }
+  }
+  if (item.photoStorageId) await deleteFileIfExists(ctx, item.photoStorageId);
+  await ctx.db.delete(id);
+}
+
 // ─── Listas a cargo ──────────────────────────────────────────────────────────
 
 /**
@@ -805,9 +1029,7 @@ export const myItems = query({
   args: { listId: v.optional(v.id("managedLists")) },
   handler: async (ctx, args) => {
     const clerkUserId = await requireUser(ctx);
-    const { listId } = await ownerList(ctx, clerkUserId, args.listId);
-    const items = await ownerItems(ctx, clerkUserId, listId);
-    return Promise.all(items.map((i) => ownerItemView(ctx, i)));
+    return myItemsFor(ctx, clerkUserId, args.listId);
   },
 });
 
@@ -938,49 +1160,13 @@ export const addItem = mutation({
     priceCents: v.optional(v.number()),
     listId: v.optional(v.id("managedLists")),
   },
-  handler: async (ctx, { priceCents, listId: listArg, ...args }) => {
+  handler: async (ctx, { listId, ...input }) => {
     const clerkUserId = await requireUser(ctx);
-    const { listId, managed } = await ownerList(ctx, clerkUserId, listArg);
-    const item = normalizeItem(args);
-    validateListItemInput(item);
-    if (priceCents !== undefined) validateListItemPrice(priceCents);
-
-    const existing = await ownerItems(ctx, clerkUserId, listId);
-    if (existing.length >= MAX_ITEMS_PER_LIST) {
-      throw new ConvexError(
-        `${laLista(managed)} ya tiene ${MAX_ITEMS_PER_LIST} cosas, el máximo. Quita alguna para apuntar otra.`,
-      );
-    }
-
-    await checkAndIncrement(
-      ctx,
-      clerkUserId,
-      "create_list_item",
-      CREATE_ITEM_DAILY_LIMIT,
-    );
-
-    return ctx.db.insert("listItems", {
-      ownerClerkUserId: clerkUserId,
-      managedListId: listId,
-      ...item,
-      priceCents,
-    });
+    return addItemFor(ctx, clerkUserId, listId, input);
   },
 });
 
-/**
- * «Pegar una lista»: apunta de golpe lo que la página de pegar analizó en el
- * navegador, en tu lista o en una que llevas (`listId`). Lo que llega del
- * cliente no es de fiar, así que cada fila pasa la misma validación que
- * `addItem`, y todas antes de insertar ninguna: si una falla, el error lleva
- * su número para que la página la señale. Después el tope de esa lista y,
- * solo si cabe todo, la unidad del cupo diario. Cualquier error deshace la
- * mutation entera: nunca queda una importación a medias ni se cobra la unidad.
- *
- * Solo lee `listItems`. Lo importado llega sin estado (ni marcas ni `editedAt`
- * ni «lo que más ilusión»), y los repetidos los avisa la vista previa: aquí no
- * se quitan, igual que en `addItem`.
- */
+/** «Pegar una lista». Ver `importItemsFor`. */
 export const importItems = mutation({
   args: {
     items: v.array(
@@ -994,59 +1180,12 @@ export const importItems = mutation({
   },
   handler: async (ctx, args) => {
     const clerkUserId = await requireUser(ctx);
-    const { listId, managed } = await ownerList(ctx, clerkUserId, args.listId);
-    if (args.items.length === 0) {
-      throw new ConvexError("No hay nada que apuntar.");
-    }
-    if (args.items.length > MAX_ITEMS_PER_LIST) {
-      throw new ConvexError("Son demasiadas cosas de una vez.");
-    }
-
-    const rows = args.items.map((raw, i) => {
-      const item = normalizeItem(raw);
-      try {
-        validateListItemInput(item);
-      } catch (err) {
-        if (err instanceof ConvexError && typeof err.data === "string") {
-          throw new ConvexError(`Fila ${i + 1}: ${err.data}`);
-        }
-        throw err;
-      }
-      return item;
-    });
-
-    const existing = await ownerItems(ctx, clerkUserId, listId);
-    const caben = MAX_ITEMS_PER_LIST - existing.length;
-    if (rows.length > caben) {
-      throw new ConvexError(
-        caben <= 0
-          ? `${laLista(managed)} ya tiene ${MAX_ITEMS_PER_LIST} cosas, el máximo. Quita alguna para apuntar otra.`
-          : `${caben === 1 ? "Cabe 1" : `Caben ${caben}`} más. Quítale la casilla a alguna o quita algo de ${managed ? "la lista" : "tu lista"}.`,
-      );
-    }
-
-    await checkAndIncrement(ctx, clerkUserId, "import_list", IMPORT_DAILY_LIMIT);
-
-    // Al revés, para que la primera línea pegada sea la más nueva y salga
-    // arriba (sin `position`, `ownerItems` pone lo más nuevo primero). En el
-    // deployment de desarrollo, 30 inserciones en una misma mutation salieron
-    // con `_creationTime` distintos y en orden: no hace falta desempatar.
-    for (let i = rows.length - 1; i >= 0; i--) {
-      await ctx.db.insert("listItems", {
-        ownerClerkUserId: clerkUserId,
-        managedListId: listId,
-        ...rows[i],
-      });
-    }
-    return { inserted: rows.length };
+    const { inserted } = await importItemsFor(ctx, clerkUserId, args.listId, args.items);
+    return { inserted };
   },
 });
 
-/**
- * Edita un elemento. `priceCents` tiene tres estados: sin el campo se queda el
- * precio guardado, `null` lo quita y un número lo cambia. Así una pestaña con
- * el código de antes del precio, que no lo manda, no lo borra al guardar.
- */
+/** Edita un elemento. Ver `updateItemFor` (los tres estados del precio). */
 export const updateItem = mutation({
   args: {
     id: v.id("listItems"),
@@ -1057,91 +1196,25 @@ export const updateItem = mutation({
   },
   handler: async (ctx, { id, priceCents, ...fields }) => {
     const clerkUserId = await requireUser(ctx);
-    const existing = await assertOwnItem(ctx, id, clerkUserId);
-    const item = normalizeItem(fields);
-    validateListItemInput(item);
-    if (typeof priceCents === "number") validateListItemPrice(priceCents);
-    // `undefined` = no tocarlo; `null` se guarda sin el campo.
-    const price = priceCents === undefined ? undefined : { priceCents: priceCents ?? undefined };
-
-    // Guardar sin cambiar nada no cuenta como edición: si no, quien lo había
-    // marcado vería «lo ha cambiado» sin que nada cambiara (decisión 15). El
-    // precio solo cuenta si ha llegado.
-    if (
-      item.title === existing.title &&
-      item.url === existing.url &&
-      item.note === existing.note &&
-      (price === undefined || price.priceCents === existing.priceCents)
-    ) {
-      return;
-    }
-    // `undefined` en un patch borra el campo: vaciar el enlace o la nota lo
-    // quita de verdad. Por eso el precio solo entra en el patch si ha llegado.
-    // `favorite` no está en `item`, así que editar no lo toca.
-    await ctx.db.patch(id, { ...item, ...price, editedAt: Date.now() });
+    await updateItemFor(ctx, clerkUserId, id, fields, priceCents);
   },
 });
 
-/**
- * Pasa un elemento a «Lo que más ilusión te haría», o lo saca. Va aparte de
- * `updateItem` porque no es una edición: no pone `editedAt`, así que quien lo
- * había marcado no ve «lo ha cambiado» (decisión 15). El tope se comprueba
- * solo al pasarlo, pasar uno que ya lo es no cuenta, y es por lista: los 5 de
- * Lucía no quitan sitio a los de Marta.
- */
+/** «Lo que más ilusión te haría». Ver `setFavoriteFor`. */
 export const setFavorite = mutation({
   args: { id: v.id("listItems"), favorite: v.boolean() },
   handler: async (ctx, { id, favorite }) => {
     const clerkUserId = await requireUser(ctx);
-    const item = await assertOwnItem(ctx, id, clerkUserId);
-    if (favorite === (item.favorite === true)) return;
-
-    if (favorite) {
-      const items = await ownerItems(ctx, clerkUserId, item.managedListId);
-      if (items.filter((i) => i.favorite === true).length >= MAX_FAVORITES) {
-        throw new ConvexError(`Ya tienes ${MAX_FAVORITES}. Saca una para pasar esta.`);
-      }
-    }
-    // Al sacarlo se borra el campo en vez de guardar `false`.
-    await ctx.db.patch(id, { favorite: favorite ? true : undefined });
+    await setFavoriteFor(ctx, clerkUserId, id, favorite);
   },
 });
 
-/**
- * Borra un elemento. Si alguien lo había marcado, su marca se queda con una
- * copia del elemento para que lo siga viendo como «Ya no está en su lista»
- * (decisión 14), o como «Ya lo tiene» si el dueño lo quitó con «Ya lo tengo»
- * (`reason: "got"`). Si ya lo había dado por regalado, la marca desaparece sin
- * aviso, porque está cerrado (decisión 16). Al dueño no se le dice nada: no
- * devuelve nada, haya marcas o no, con motivo o sin él. La foto se borra con
- * el elemento: la copia de la marca no la guarda.
- *
- * En una lista a cargo, la marca de quien la lleva se va sin copia: lo ha
- * quitado él mismo y no tiene que avisarse.
- */
+/** Borra un elemento. Ver `removeItemFor` (qué pasa con las marcas). */
 export const removeItem = mutation({
   args: { id: v.id("listItems"), reason: v.optional(v.literal("got")) },
   handler: async (ctx, { id, reason }) => {
     const clerkUserId = await requireUser(ctx);
-    const item = await assertOwnItem(ctx, id, clerkUserId);
-
-    const claims = await ctx.db
-      .query("listClaims")
-      .withIndex("by_item", (q) => q.eq("itemId", id))
-      .collect();
-    for (const c of claims) {
-      if (c.status === "given" || c.readerClerkUserId === clerkUserId) {
-        await ctx.db.delete(c._id);
-      } else {
-        await ctx.db.patch(c._id, {
-          itemId: undefined,
-          // Sin motivo, `reason` se queda fuera de la copia.
-          snapshot: { title: item.title, url: item.url, note: item.note, reason },
-        });
-      }
-    }
-    if (item.photoStorageId) await deleteFileIfExists(ctx, item.photoStorageId);
-    await ctx.db.delete(id);
+    await removeItemFor(ctx, clerkUserId, id, reason);
   },
 });
 

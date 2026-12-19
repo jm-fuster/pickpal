@@ -1,0 +1,457 @@
+import { ConvexError } from "convex/values";
+import { z } from "zod";
+import { httpAction, type ActionCtx } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { sha256Hex, TOKEN_PATTERN, type ApiScope } from "./apiKeys";
+
+/**
+ * La API pública y el servidor MCP de «Mi lista» (docs/api.md). Son HTTP
+ * actions de Convex, como `/baja`: no pasan por el proxy de Next ni por Clerk.
+ * Lo único que autoriza una llamada es la clave de API, que llega en
+ * `Authorization: Bearer …` y nunca en la dirección (las direcciones acaban en
+ * registros). Esta capa solo:
+ *
+ * 1. Rechaza lo que viene de un navegador (cabecera `Origin`): las claves son
+ *    para scripts y asistentes, no para guardarlas en una página. Sin cabeceras
+ *    CORS, además, un navegador no puede ni mandar la cabecera
+ *    `Authorization` a otro origen. Es también la defensa contra DNS rebinding
+ *    que pide la especificación de MCP.
+ * 2. Comprueba la forma de la clave y calcula su SHA-256. La clave en claro no
+ *    sale de aquí: a las mutations solo les llega el hash.
+ * 3. Valida la forma del cuerpo con zod y llama a `convex/apiAccess.ts`, que
+ *    comprueba permisos y listas y aplica las mismas validaciones y cupos que
+ *    la app.
+ * 4. Traduce los errores. Los de validación de la app ya están escritos para
+ *    el usuario (`ConvexError` con texto), así que se devuelven tal cual; los
+ *    demás salen como «Error interno» y el detalle va al log.
+ */
+
+const MAX_BODY_BYTES = 512 * 1024;
+const SECURITY_HEADERS = {
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+} as const;
+
+class Problem extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", ...SECURITY_HEADERS, ...headers },
+  });
+}
+
+const UNAUTHORIZED_HEADERS = { "WWW-Authenticate": 'Bearer realm="PickPal"' };
+
+function problemResponse(p: Problem): Response {
+  return json(
+    { error: { code: p.code, message: p.message } },
+    p.status,
+    p.status === 401 ? UNAUTHORIZED_HEADERS : {},
+  );
+}
+
+const unauthorized = () => new Problem(401, "unauthorized", "Clave de API no válida o caducada.");
+
+/** Un navegador siempre manda `Origin` en peticiones que no son GET, y en las CORS. */
+function fromBrowser(req: Request): boolean {
+  return req.headers.get("origin") !== null;
+}
+
+/** El hash de la clave del `Authorization`, o `null` si no hay o no tiene forma de clave. */
+async function bearerHash(req: Request): Promise<string | null> {
+  const match = /^Bearer[ ]+(\S+)$/i.exec(req.headers.get("authorization") ?? "");
+  if (!match || !TOKEN_PATTERN.test(match[1])) return null;
+  return sha256Hex(match[1]);
+}
+
+/**
+ * El cuerpo como JSON, con el tope en bytes: `Content-Length` puede faltar
+ * (cuerpo por trozos) o mentir, así que se mide lo que llega de verdad.
+ */
+async function readJson(req: Request): Promise<unknown> {
+  const tooLarge = () => new Problem(413, "payload_too_large", "El cuerpo es demasiado grande.");
+  if (Number(req.headers.get("content-length") ?? "0") > MAX_BODY_BYTES) throw tooLarge();
+  const bytes = await req.arrayBuffer();
+  if (bytes.byteLength > MAX_BODY_BYTES) throw tooLarge();
+  try {
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch {
+    throw new Problem(400, "invalid_json", "El cuerpo no es JSON válido.");
+  }
+}
+
+const NOT_FOUND_MESSAGES = new Set(["Lista no encontrada.", "Elemento no encontrado."]);
+
+/** De cualquier error a un `Problem` que se puede enseñar. */
+function toProblem(err: unknown): Problem {
+  if (err instanceof Problem) return err;
+  if (err instanceof ConvexError) {
+    const data: unknown = err.data;
+    if (data && typeof data === "object" && "code" in data && "message" in data) {
+      const { code, message } = data as { code: string; message: string };
+      const status = code === "unauthorized" ? 401 : code === "forbidden" ? 403 : 404;
+      return new Problem(status, code, message);
+    }
+    if (typeof data === "string") {
+      if (data.startsWith("Límite diario")) return new Problem(429, "rate_limited", data);
+      if (NOT_FOUND_MESSAGES.has(data)) return new Problem(404, "not_found", data);
+      return new Problem(400, "invalid_request", data);
+    }
+  }
+  console.error("[publicApi]", err);
+  return new Problem(500, "internal_error", "Error interno.");
+}
+
+// ─── Forma de las entradas ───────────────────────────────────────────────────
+// Solo tipos y un tope generoso de tamaño: los límites de verdad (120
+// caracteres de título, enlaces http/https, precio entero…) los aplica el
+// núcleo de `lists.ts`, con los mismos mensajes que la app.
+
+const listRef = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const itemRef = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const itemInput = z.strictObject({
+  title: z.string().max(1000),
+  url: z.string().max(4096).optional(),
+  note: z.string().max(4000).optional(),
+  priceCents: z.number().optional(),
+});
+const itemsInput = z.array(itemInput).min(1).max(100);
+const itemPatch = z.strictObject({
+  title: z.string().max(1000).optional(),
+  url: z.string().max(4096).nullable().optional(),
+  note: z.string().max(4000).nullable().optional(),
+  priceCents: z.number().nullable().optional(),
+  favorite: z.boolean().optional(),
+});
+
+function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+  const parsed = schema.safeParse(value);
+  // Sin los `issues` de zod: dicen la forma interna del schema (docs/security.md §5).
+  if (!parsed.success) throw new Problem(400, "invalid_request", "Parámetros inválidos.");
+  return parsed.data;
+}
+
+// ─── Operaciones (las comparten REST y MCP) ─────────────────────────────────
+
+// Cada llamada a REST y cada `tools/call` de MCP pasan antes por `meter`, que
+// gasta cupo en su propia transacción (ver convex/apiAccess.ts). El saludo de
+// MCP no.
+const meter = (ctx: ActionCtx, tokenHash: string) => ctx.runMutation(internal.apiAccess.meter, { tokenHash });
+
+const ops = {
+  whoami: (ctx: ActionCtx, tokenHash: string) => ctx.runQuery(internal.apiAccess.whoami, { tokenHash }),
+  listItems: (ctx: ActionCtx, tokenHash: string, list: string | undefined) =>
+    ctx.runQuery(internal.apiAccess.listItems, { tokenHash, list }),
+  addItems: (ctx: ActionCtx, tokenHash: string, list: string | undefined, items: z.infer<typeof itemsInput>) =>
+    ctx.runMutation(internal.apiAccess.addItems, { tokenHash, list, items }),
+  updateItem: (ctx: ActionCtx, tokenHash: string, itemId: string, patch: z.infer<typeof itemPatch>) =>
+    ctx.runMutation(internal.apiAccess.updateItem, { tokenHash, itemId, patch }),
+  deleteItem: (ctx: ActionCtx, tokenHash: string, itemId: string, reason: "got" | undefined) =>
+    ctx.runMutation(internal.apiAccess.deleteItem, { tokenHash, itemId, reason }),
+};
+
+// ─── REST: /api/v1/… ─────────────────────────────────────────────────────────
+
+export const API_PREFIX = "/api/v1/";
+
+export const restApi = httpAction(async (ctx, req) => {
+  try {
+    if (fromBrowser(req)) throw new Problem(403, "forbidden", "La API no acepta llamadas desde un navegador.");
+    const tokenHash = await bearerHash(req);
+    if (!tokenHash) throw unauthorized();
+    await meter(ctx, tokenHash);
+
+    const url = new URL(req.url);
+    const parts = url.pathname.slice(API_PREFIX.length).split("/").filter(Boolean);
+    const method = req.method;
+
+    if (parts.length === 1 && parts[0] === "me" && method === "GET") {
+      return json(await ops.whoami(ctx, tokenHash));
+    }
+
+    if (parts.length === 3 && parts[0] === "lists" && parts[2] === "items") {
+      const list = parse(listRef, parts[1]);
+      if (method === "GET") return json(await ops.listItems(ctx, tokenHash, list));
+      if (method === "POST") {
+        const body = await readJson(req);
+        // Uno suelto o `{ items: [...] }`.
+        const items =
+          body && typeof body === "object" && "items" in body
+            ? parse(itemsInput, (body as { items: unknown }).items)
+            : [parse(itemInput, body)];
+        return json(await ops.addItems(ctx, tokenHash, list, items), 201);
+      }
+    }
+
+    if (parts.length === 2 && parts[0] === "items") {
+      const itemId = parse(itemRef, parts[1]);
+      if (method === "PATCH") {
+        const patch = parse(itemPatch, await readJson(req));
+        return json(await ops.updateItem(ctx, tokenHash, itemId, patch));
+      }
+      if (method === "DELETE") {
+        const reason = url.searchParams.get("reason");
+        if (reason !== null && reason !== "got") throw new Problem(400, "invalid_request", "Parámetros inválidos.");
+        return json(await ops.deleteItem(ctx, tokenHash, itemId, reason ?? undefined));
+      }
+    }
+
+    throw new Problem(404, "not_found", "Ruta no encontrada.");
+  } catch (err) {
+    return problemResponse(toProblem(err));
+  }
+});
+
+// ─── MCP: /mcp ───────────────────────────────────────────────────────────────
+// Transporte Streamable HTTP sin estado: cada POST es un mensaje JSON-RPC y la
+// respuesta va en JSON, sin SSE ni sesión. GET y DELETE contestan 405, que es
+// lo que la especificación prevé para un servidor que no abre streams.
+
+const MCP_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const MCP_SERVER_INFO = { name: "pickpal", title: "PickPal · Mi lista", version: "1.0.0" };
+const MCP_INSTRUCTIONS =
+  "PickPal is a Spanish gift-planning app. These tools manage the user's wishlist " +
+  "(«Mi lista»: things they would like to receive) and, if the key allows it, lists " +
+  "they manage for someone without an account (e.g. a child). Call list_lists first " +
+  "to see which lists and permissions this key has. Before adding, call get_items to " +
+  "avoid duplicates. A list holds at most 100 items and 5 favorites. Adding several " +
+  "items in one add_items call is all-or-nothing and spends one of 5 bulk imports per " +
+  "day; single adds count against 100 per day. Errors come back in Spanish.";
+
+const LIST_PROP = {
+  type: "string",
+  description:
+    'Which list: "own" for the user\'s own list, or the id of a managed list from list_lists. ' +
+    "Can be omitted when the key covers a single list.",
+};
+const ITEM_FIELDS = {
+  title: { type: "string", maxLength: 120, description: "What the item is, as the user would write it." },
+  url: { type: "string", maxLength: 2048, description: "Optional http(s) link to the product." },
+  note: { type: "string", maxLength: 500, description: "Optional note: size, colour, model…" },
+  priceCents: {
+    type: "integer",
+    minimum: 1,
+    maximum: 1000000,
+    description: "Optional approximate price in euro cents (4000 = 40 €).",
+  },
+};
+
+interface McpTool {
+  name: string;
+  scope: ApiScope | null;
+  definition: Record<string, unknown>;
+  run: (ctx: ActionCtx, tokenHash: string, args: unknown) => Promise<unknown>;
+}
+
+const MCP_TOOLS: McpTool[] = [
+  {
+    name: "list_lists",
+    scope: null,
+    definition: {
+      title: "Lists and permissions",
+      description: "Which PickPal lists this API key can access, its permissions and when it expires.",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    run: (ctx, tokenHash) => ops.whoami(ctx, tokenHash),
+  },
+  {
+    name: "get_items",
+    scope: "list:read",
+    definition: {
+      title: "Get list items",
+      description: "All items of one list, in the order the user sees them.",
+      inputSchema: { type: "object", properties: { list: LIST_PROP }, additionalProperties: false },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    run: (ctx, tokenHash, args) => {
+      const { list } = parse(z.strictObject({ list: listRef.optional() }), args ?? {});
+      return ops.listItems(ctx, tokenHash, list);
+    },
+  },
+  {
+    name: "add_items",
+    scope: "list:write",
+    definition: {
+      title: "Add items",
+      description:
+        "Add 1 to 100 items to a list. Several items are added all-or-nothing: if one is invalid, " +
+        "nothing is added and the error says which row (1-based).",
+      inputSchema: {
+        type: "object",
+        properties: {
+          list: LIST_PROP,
+          items: {
+            type: "array",
+            minItems: 1,
+            maxItems: 100,
+            items: {
+              type: "object",
+              properties: ITEM_FIELDS,
+              required: ["title"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["items"],
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    run: (ctx, tokenHash, args) => {
+      const { list, items } = parse(z.strictObject({ list: listRef.optional(), items: itemsInput }), args ?? {});
+      return ops.addItems(ctx, tokenHash, list, items);
+    },
+  },
+  {
+    name: "update_item",
+    scope: "list:write",
+    definition: {
+      title: "Update an item",
+      description:
+        "Change some fields of an item; fields left out stay as they are. null in url, note or " +
+        "priceCents removes it. favorite marks it as one of the (at most 5) things the user wants most.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          itemId: { type: "string", description: "The item id from get_items or add_items." },
+          title: ITEM_FIELDS.title,
+          url: { ...ITEM_FIELDS.url, type: ["string", "null"] },
+          note: { ...ITEM_FIELDS.note, type: ["string", "null"] },
+          priceCents: { ...ITEM_FIELDS.priceCents, type: ["integer", "null"] },
+          favorite: { type: "boolean" },
+        },
+        required: ["itemId"],
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    run: (ctx, tokenHash, args) => {
+      const { itemId, ...patch } = parse(itemPatch.extend({ itemId: itemRef }), args ?? {});
+      return ops.updateItem(ctx, tokenHash, itemId, patch);
+    },
+  },
+  {
+    name: "delete_item",
+    scope: "list:delete",
+    definition: {
+      title: "Delete an item",
+      description:
+        'Remove an item from its list. reason "got" means the user already has it; people who had ' +
+        "planned to give it are told so instead of just seeing it disappear.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          itemId: { type: "string", description: "The item id from get_items." },
+          reason: { type: "string", enum: ["got"] },
+        },
+        required: ["itemId"],
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    },
+    run: (ctx, tokenHash, args) => {
+      const { itemId, reason } = parse(
+        z.strictObject({ itemId: itemRef, reason: z.literal("got").optional() }),
+        args ?? {},
+      );
+      return ops.deleteItem(ctx, tokenHash, itemId, reason);
+    },
+  },
+];
+
+type JsonRpcId = string | number | null;
+const rpcResult = (id: JsonRpcId, result: unknown) => json({ jsonrpc: "2.0", id, result });
+const rpcError = (id: JsonRpcId, code: number, message: string, status = 200) =>
+  json({ jsonrpc: "2.0", id, error: { code, message } }, status);
+
+const toolText = (value: unknown, isError = false) => ({
+  content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }],
+  ...(isError ? { isError: true } : { structuredContent: value }),
+});
+
+export const mcp = httpAction(async (ctx, req) => {
+  if (fromBrowser(req)) return problemResponse(new Problem(403, "forbidden", "El servidor MCP no acepta llamadas desde un navegador."));
+  const tokenHash = await bearerHash(req);
+  if (!tokenHash) return problemResponse(unauthorized());
+
+  let message: unknown;
+  try {
+    message = await readJson(req);
+  } catch (err) {
+    const p = toProblem(err);
+    return p.status === 413 ? problemResponse(p) : rpcError(null, -32700, "Parse error", 400);
+  }
+  if (Array.isArray(message)) return rpcError(null, -32600, "Batching is not supported", 400);
+  if (!message || typeof message !== "object") return rpcError(null, -32600, "Invalid request", 400);
+  const msg = message as { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
+  if (msg.jsonrpc !== "2.0") return rpcError(null, -32600, "Invalid request", 400);
+
+  // Notificaciones y respuestas del cliente: no llevan respuesta.
+  if (msg.id === undefined || typeof msg.method !== "string") return new Response(null, { status: 202, headers: SECURITY_HEADERS });
+  if (typeof msg.id !== "string" && typeof msg.id !== "number") return rpcError(null, -32600, "Invalid request", 400);
+  const id = msg.id;
+  const params = (msg.params && typeof msg.params === "object" ? msg.params : {}) as Record<string, unknown>;
+
+  try {
+    switch (msg.method) {
+      case "initialize": {
+        // Valida la clave ya al conectar, para que una mala se vea en seguida.
+        await ops.whoami(ctx, tokenHash);
+        const requested = typeof params.protocolVersion === "string" ? params.protocolVersion : "";
+        return rpcResult(id, {
+          protocolVersion: MCP_PROTOCOL_VERSIONS.includes(requested) ? requested : MCP_PROTOCOL_VERSIONS[0],
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: MCP_SERVER_INFO,
+          instructions: MCP_INSTRUCTIONS,
+        });
+      }
+      case "ping":
+        await ops.whoami(ctx, tokenHash);
+        return rpcResult(id, {});
+      case "tools/list": {
+        const { scopes } = await ops.whoami(ctx, tokenHash);
+        const tools = MCP_TOOLS.filter((t) => t.scope === null || scopes.includes(t.scope)).map((t) => ({
+          name: t.name,
+          ...t.definition,
+        }));
+        return rpcResult(id, { tools });
+      }
+      case "tools/call": {
+        const tool = MCP_TOOLS.find((t) => t.name === params.name);
+        if (!tool) return rpcError(id, -32602, `Unknown tool: ${String(params.name).slice(0, 64)}`);
+        try {
+          await meter(ctx, tokenHash);
+          return rpcResult(id, toolText(await tool.run(ctx, tokenHash, params.arguments)));
+        } catch (err) {
+          const p = toProblem(err);
+          if (p.status === 401) return problemResponse(p);
+          // Los fallos de la herramienta van en el resultado, para que el
+          // modelo los lea y corrija (no como error del protocolo).
+          return rpcResult(id, toolText(p.message, true));
+        }
+      }
+      default:
+        return rpcError(id, -32601, "Method not found");
+    }
+  } catch (err) {
+    const p = toProblem(err);
+    if (p.status === 401) return problemResponse(p);
+    return rpcError(id, p.status === 429 ? -32000 : -32603, p.message);
+  }
+});
+
+/** GET y DELETE en `/mcp`: sin stream ni sesión que abrir o cerrar. */
+export const mcpMethodNotAllowed = httpAction(async () =>
+  new Response(null, { status: 405, headers: { Allow: "POST", ...SECURITY_HEADERS } }),
+);
