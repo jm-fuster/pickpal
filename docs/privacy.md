@@ -353,6 +353,14 @@ Durante un tiempo este párrafo afirmaba que el aviso existía "en la app" cuand
 
 > **Todo lo que `/privacidad` dice de Google descansa en estas secciones de sus términos.** Si Google publica una versión nueva, o si se cambia de proveedor de IA, releerlas antes que nada y actualizar en el mismo commit esta sección, `/privacidad`, `/terminos` y el comentario de `AiNotesNotice`.
 
+### 4.1 bis Clave de IA propia (19-dic-2026)
+
+Opcional. Si el usuario pone su clave de API en Ajustes, la ficha de §4.1 va al proveedor que elija (Anthropic, OpenAI o Google) **con su cuenta**: ese tratamiento lo rigen las condiciones entre el usuario y su proveedor, no las de PickPal, y `/privacidad` le pide que las revise (algunos planes gratuitos permiten al proveedor usar lo que recibe). PickPal guarda la clave cifrada (no la puede leer quien tenga solo la base de datos), sus cuatro últimos caracteres, el proveedor y el modelo, los topes y el gasto estimado por mes (`aiKeys`, `aiSpend`). Base: ejecución del servicio que el usuario pide. Conservación: hasta que quita la clave (el gasto del mes se queda, para que el tope mensual no se salte quitándola y poniéndola) o borra la cuenta. Sale en la exportación sin la clave.
+
+**Solo fichas propias.** En una ficha compartida (§2.5) la clave del invitado no se usa: las notas las escribió el dueño, y elegir a qué proveedor van le toca a él. Ahí se genera con Gemini y la clave de PickPal, como antes. Lo comprueba `recommendationUsage.reserve` con la fila de la ficha.
+
+_Revisar:_ §11 cuenta un proveedor nuevo como cambio sustancial, con aviso por correo 15 días antes. A favor de que baste con la página: el proveedor lo elige cada usuario, solo para sus propias fichas. En contra: lo que va en la ficha es de un tercero, que no elige nada. Decidir si se manda un aviso (`NOTICES`).
+
 ### 4.2 Imágenes de terceros (Pexels, Brandfetch y DiceBear)
 
 **Créditos.** El estilo «dylan» de DiceBear es una adaptación de una obra de Natalia Spivak con licencia CC BY 4.0, que exige atribución: está en `/terminos` («Créditos») desde el 27-sep-2026, con autora, obra, licencia y enlaces. Antes solo figuraba en el README, que no ve quien usa la app. Las pautas de la API de Pexels piden un enlace visible a Pexels y dar crédito al fotógrafo cuando sea posible. El enlace está en esos mismos créditos y, desde el 27-sep-2026, también bajo la rejilla de ideas cuando alguna trae foto («Fotos de Pexels»). Va fuera de las cards porque el crédito en la cabecera visual se descartó por diseño (ver `design-system.md` · Cards). El nombre del fotógrafo no se muestra, porque las pautas lo piden «cuando sea posible»; se sigue guardando con cada foto por si se reintroduce.

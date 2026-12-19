@@ -16,7 +16,9 @@
     "token-map": "node scripts/token-map.mjs"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.125",
     "@ai-sdk/google": "^4.0.145",
+    "@ai-sdk/openai": "^4.0.141",
     "@base-ui/react": "^1.9.0",
     "@clerk/localizations": "^4.30.0",
     "@clerk/nextjs": "^7.15.2",

@@ -9,6 +9,8 @@
  */
 
 import type * as account from "../account.js";
+import type * as aiKeys from "../aiKeys.js";
+import type * as aiModels from "../aiModels.js";
 import type * as apiAccess from "../apiAccess.js";
 import type * as apiKeys from "../apiKeys.js";
 import type * as auth from "../auth.js";
@@ -54,6 +56,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   account: typeof account;
+  aiKeys: typeof aiKeys;
+  aiModels: typeof aiModels;
   apiAccess: typeof apiAccess;
   apiKeys: typeof apiKeys;
   auth: typeof auth;

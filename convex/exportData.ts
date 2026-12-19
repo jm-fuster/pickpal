@@ -375,7 +375,7 @@ export const mine = query({
       if (!(await ctx.db.get(s.personId))) huerfanas.push(s);
     }
 
-    const [ajustes, avisos, cuotaIA, cubosDeLimite, misClaves] = await Promise.all([
+    const [ajustes, avisos, cuotaIA, cubosDeLimite, misClaves, claveIA, gastoIA] = await Promise.all([
       ctx.db
         .query("userSettings")
         .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
@@ -395,6 +395,14 @@ export const mine = query({
       ctx.db
         .query("apiKeys")
         .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
+        .collect(),
+      ctx.db
+        .query("aiKeys")
+        .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
+        .unique(),
+      ctx.db
+        .query("aiSpend")
+        .withIndex("by_user_month", (q) => q.eq("clerkUserId", clerkUserId))
         .collect(),
     ]);
 
@@ -438,7 +446,11 @@ export const mine = query({
         "\"clavesDeApi\" son las claves que creaste para usar tu lista desde " +
         "otras herramientas: su nombre, el principio de la clave, qué permiten, " +
         "sobre qué listas, cuándo caducan y cuándo se usaron por última vez. La " +
-        "clave entera no se guarda en ningún sitio, así que tampoco sale aquí.",
+        "clave entera no se guarda en ningún sitio, así que tampoco sale aquí. " +
+        "\"claveDeIAPropia\" dice qué proveedor y modelo usas con tu clave, sus " +
+        "cuatro últimos caracteres y tus topes; la clave no va en el archivo, ni " +
+        "siquiera cifrada. Los importes de \"gastoEstimadoConTuClave\" y de los " +
+        "topes van en dólares y son una estimación de PickPal, no tu factura.",
       usuario: {
         // El identificador con el que se guarda todo lo de abajo.
         clerkUserId,
@@ -496,6 +508,23 @@ export const mine = query({
         generacionesDeIA: cuotaIA.map(limpiar),
         otrosLimites: cubosDeLimite.map(limpiar),
       },
+      claveDeIAPropia: claveIA
+        ? {
+            proveedor: claveIA.provider,
+            modelo: claveIA.model,
+            ultimosCaracteres: claveIA.last4,
+            guardada: claveIA.updatedAt,
+            topeMensualDolares: claveIA.monthlyLimitMicros === undefined ? null : claveIA.monthlyLimitMicros / 1_000_000,
+            topeTotalDolares: claveIA.totalLimitMicros === undefined ? null : claveIA.totalLimitMicros / 1_000_000,
+            gastoTotalDolares: claveIA.totalSpentMicros / 1_000_000,
+            gastoTotalDesde: claveIA.totalSince,
+          }
+        : null,
+      gastoEstimadoConTuClave: gastoIA.map((m) => ({
+        mes: m.month,
+        dolares: m.spentMicros / 1_000_000,
+        generaciones: m.generations,
+      })),
     };
   },
 });

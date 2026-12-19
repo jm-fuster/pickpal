@@ -180,6 +180,25 @@ export default function PrivacyPage() {
               con Google.
             </li>
             <li>
+              <span className="text-foreground">
+                Anthropic (Claude), OpenAI (ChatGPT) o Google (Gemini) con tu
+                propia clave
+              </span>{" "}
+              — solo si pones tu clave de API en Ajustes. Desde el 19 de
+              diciembre de 2026 puedes hacerlo, y entonces la ficha que se
+              describe arriba va al proveedor que elijas, con tu cuenta en vez
+              de la de PickPal. Solo con tus propias fichas: en las que te
+              comparten, las ideas se siguen generando con Gemini y la clave de
+              PickPal, porque sus notas las escribió otra persona. Lo que ese proveedor haga con ella lo rigen tus
+              condiciones con él, no las de PickPal: revísalas, porque en
+              algunos planes gratuitos el proveedor puede usar lo que recibe
+              para mejorar sus modelos. PickPal guarda tu clave cifrada, no la
+              enseña nunca (solo sus cuatro últimos caracteres), la usa solo
+              cuando pides ideas y la borra al quitarla o al borrar tu cuenta.
+              Guarda también tus topes de gasto y una estimación de lo que has
+              gastado cada mes.
+            </li>
+            <li>
               <span className="text-foreground">Resend</span> — envía los
               avisos de tus fechas y de las fichas que te han compartido, si
               activas las notificaciones, y el correo que te avisa de que

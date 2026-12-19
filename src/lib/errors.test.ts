@@ -133,3 +133,38 @@ describe("userErrorMessage", () => {
     );
   });
 });
+
+describe("classifyProviderError con clave propia", () => {
+  const anthropic = { label: "Claude (Anthropic)", keyConsole: "Claude Console" };
+
+  it("una clave rechazada manda a Ajustes, no a reintentar", () => {
+    const failure = classifyProviderError({ statusCode: 401, responseBody: '{"error":{"type":"authentication_error","message":"invalid x-api-key"}}' }, anthropic);
+    expect(failure.kind).toBe("ownKeyRejected");
+    expect(failure.error).toContain("Ajustes");
+  });
+
+  it("sin saldo se distingue de una ráfaga (OpenAI y Anthropic lo dicen distinto)", () => {
+    expect(classifyProviderError({ statusCode: 429, responseBody: '{"error":{"code":"insufficient_quota"}}' }, anthropic).kind).toBe("ownKeyNoCredit");
+    expect(classifyProviderError({ statusCode: 400, responseBody: "Your credit balance is too low" }, anthropic).kind).toBe("ownKeyNoCredit");
+    expect(classifyProviderError({ statusCode: 429, responseBody: "rate_limit_error" }, anthropic).kind).toBe("quotaRate");
+  });
+
+  it("el 429 corriente de Google (que menciona «billing») es una ráfaga, no falta de saldo", () => {
+    const google = { label: "Gemini (Google)", keyConsole: "Google AI Studio" };
+    const body = '{"error":{"code":429,"message":"You exceeded your current quota, please check your plan and billing details.","status":"RESOURCE_EXHAUSTED"}}';
+    expect(classifyProviderError({ statusCode: 429, responseBody: body }, google).kind).toBe("quotaRate");
+    expect(classifyProviderError({ statusCode: 429, responseBody: body + " GenerateRequestsPerDayPerProjectPerModel" }, google).kind).toBe("quotaDaily");
+  });
+
+  it("un 403 es falta de acceso al modelo, no una clave revocada", () => {
+    const failure = classifyProviderError({ statusCode: 403, responseBody: '{"error":{"type":"permission_error"}}' }, anthropic);
+    expect(failure.kind).toBe("ownKeyForbidden");
+    expect(failure.error).not.toContain("rechazado tu clave");
+  });
+
+  it("no promete que no se ha gastado dinero: un JSON que no valida se cobra", () => {
+    const { error } = classifyProviderError(new Error("No object generated"), anthropic);
+    expect(error).toContain("límite diario");
+    expect(error).not.toContain("no se ha consumido");
+  });
+});

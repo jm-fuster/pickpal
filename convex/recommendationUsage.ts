@@ -2,8 +2,19 @@ import { v, ConvexError } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./auth";
 import { checkAndIncrement } from "./rateLimit";
+import { ownKeyOf, reserveOwnKeySpend, type OwnKeyReservation } from "./aiKeys";
 
 const DAILY_LIMIT = 10;
+
+/**
+ * Con clave de IA propia (`convex/aiKeys.ts`) la IA la paga quien genera, pero
+ * cada tanda sigue gastando las fotos de Pexels y las marcas de Brandfetch de
+ * PickPal (9 búsquedas por tanda; Pexels da 200 por hora a toda la app). Por
+ * eso hay tope también aquí, más alto que el gratuito. Más allá de esto, el
+ * gasto lo acotan los topes de dinero de la propia clave.
+ */
+export const OWN_KEY_DAILY_LIMIT = 30;
+const OWN_KEY_ATTEMPT_DAILY_LIMIT = 60;
 
 /**
  * Intentos al día, cuenten o no. `refund` devuelve la unidad cuando la
@@ -73,12 +84,13 @@ export const check = query({
       )
       .unique();
     const count = existing?.count ?? 0;
-    if (count >= DAILY_LIMIT) {
+    const limit = (await ownKeyOf(ctx, clerkUserId)) ? OWN_KEY_DAILY_LIMIT : DAILY_LIMIT;
+    if (count >= limit) {
       throw new ConvexError(
-        `Has alcanzado el límite diario de ${DAILY_LIMIT} recomendaciones. Vuelve mañana.`,
+        `Has alcanzado el límite diario de ${limit} recomendaciones. Vuelve mañana.`,
       );
     }
-    return { count, limit: DAILY_LIMIT, remaining: DAILY_LIMIT - count };
+    return { count, limit, remaining: limit - count };
   },
 });
 
@@ -92,11 +104,26 @@ export const check = query({
  * Devuelve { count, limit, remaining } tras reservar.
  */
 export const reserve = mutation({
-  args: { secret: v.string() },
-  handler: async (ctx, { secret }) => {
+  // `inputTokens`: estimación del prompt (`estimateInputTokens`), para
+  // reservar el peor caso contra los topes de la clave propia. Sin clave no se usa.
+  //
+  // `personId`: la ficha para la que se genera. La clave propia solo se usa en
+  // fichas propias: en una compartida, las notas son del dueño, y mandarlas al
+  // proveedor y a la cuenta que haya elegido el invitado sería decidir por él.
+  // Ahí se genera con la versión gratuita, como siempre (docs/privacy.md §4.1 bis).
+  args: {
+    secret: v.string(),
+    inputTokens: v.optional(v.number()),
+    personId: v.optional(v.id("people")),
+  },
+  handler: async (ctx, { secret, inputTokens, personId }) => {
     const clerkUserId = await requireUser(ctx);
     assertServerCaller(secret);
     const day = todayUTC();
+    const storedKey = await ownKeyOf(ctx, clerkUserId);
+    const person = storedKey && personId ? await ctx.db.get(personId) : null;
+    const key = storedKey && person?.clerkUserId === clerkUserId ? storedKey : null;
+    const limit = key ? OWN_KEY_DAILY_LIMIT : DAILY_LIMIT;
 
     const existing = await ctx.db
       .query("recommendationUsage")
@@ -106,12 +133,27 @@ export const reserve = mutation({
       .unique();
 
     const count = existing?.count ?? 0;
-    if (count >= DAILY_LIMIT) {
+    if (count >= limit) {
       throw new ConvexError(
-        `Has alcanzado el límite diario de ${DAILY_LIMIT} recomendaciones. Vuelve mañana.`,
+        `Has alcanzado el límite diario de ${limit} recomendaciones. Vuelve mañana.`,
       );
     }
-    await checkAndIncrement(ctx, clerkUserId, "generate_ideas_attempt", ATTEMPT_DAILY_LIMIT);
+    await checkAndIncrement(
+      ctx,
+      clerkUserId,
+      "generate_ideas_attempt",
+      key ? OWN_KEY_ATTEMPT_DAILY_LIMIT : ATTEMPT_DAILY_LIMIT,
+    );
+
+    // Lanza si no cabe en los topes de dinero; la transacción entera se deshace.
+    let ownKey: OwnKeyReservation | null = null;
+    if (key) {
+      const tokens =
+        typeof inputTokens === "number" && Number.isFinite(inputTokens)
+          ? Math.min(Math.max(Math.ceil(inputTokens), 0), 200_000)
+          : 20_000;
+      ownKey = await reserveOwnKeySpend(ctx, key, tokens);
+    }
 
     if (existing) {
       await ctx.db.patch(existing._id, { count: count + 1 });
@@ -127,8 +169,12 @@ export const reserve = mutation({
       // fallo del proveedor cruza la medianoche UTC entre reservar y reembolsar.
       day,
       count: count + 1,
-      limit: DAILY_LIMIT,
-      remaining: DAILY_LIMIT - (count + 1),
+      limit,
+      remaining: limit - (count + 1),
+      // Con clave propia: proveedor, modelo, clave CIFRADA y la reserva de
+      // gasto, que la route liquida con `aiKeys.settle`. Esta mutation exige
+      // el secreto de servidor, así que el texto cifrado no llega al navegador.
+      ownKey,
     };
   },
 });

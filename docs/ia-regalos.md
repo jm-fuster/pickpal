@@ -500,6 +500,26 @@ Los números concretos de RPM/RPD del free tier **ya no aparecen en la doc de Go
 
 **Modelo actual:** `gemini-3.6-flash`, pedido por su nombre desde el 12-dic-2026. Del 20-sep al 12-dic se pedía `gemini-3.5-flash`, que Google retiró el 8-oct y desviaba sin avisar a `gemini-3.6-flash`; la medición del 21-nov de más arriba ya fue, por tanto, con 3.6. `gemini-4-hydrogen` (estable desde el 12-nov, también gratis) se midió el 12-dic y no se eligió por saturación y lentitud en la capa gratuita; los números están en el comentario de `route.ts`. `gemini-2.5-flash` y `gemini-2.0-flash` están retirados para API keys nuevas. El porqué de la elección está en el comentario de [`route.ts`](../src/app/api/recommendations/route.ts).
 
+## Clave propia (desde el 19-dic-2026)
+
+Por defecto todo va como arriba: Gemini 3.6 Flash con la clave de PickPal y 10 tandas al día. En **Ajustes → Inteligencia artificial** un usuario puede poner su clave de API de Anthropic, OpenAI o Google; desde entonces genera con su cuenta en **sus propias fichas**, hasta 30 tandas al día, y puede ponerse un tope de gasto al mes y otro total (mínimo 1 US$). En las fichas que le comparten sigue la versión gratuita: las notas son del dueño. Con clave propia no hay reintentos automáticos (`maxRetries: 0`), para que cada intento cobrado quede apuntado. La seguridad (cifrado, qué ve el navegador, topes) está en [`security.md`](security.md) §4.
+
+**Catálogo** ([`convex/aiModels.ts`](../convex/aiModels.ts)): dos modelos por proveedor, el primero es el recomendado. Precios de la tarifa estándar publicada, consultados el 19-dic-2026:
+
+| Proveedor | Recomendado | Mejor | Opciones (`ownKeyProviderOptions`) |
+|---|---|---|---|
+| Google | `gemini-3.6-flash` (1,50/7,50 $) | `gemini-4-hydrogen` (1,50/7,50 $) | Hydrogen con `thinkingLevel: "medium"` |
+| Anthropic | `claude-haiku-5-5` (0,10/0,50 $) | `claude-sonnet-5-5` (2/10 $) | `effort: "medium"` |
+| OpenAI | `gpt-6-luna` (0,10/0,50 $) | `gpt-6.2-sol` (2/10 $) | `reasoningEffort: "low"`, sin modo estricto |
+
+$ por millón de tokens de entrada / salida (el razonamiento se cobra como salida). Gemini 3.6 Flash cuesta 0,75/3,75 $ hasta el 1-ene-2027; se apunta ya el precio nuevo. Con ~4k de entrada y ~3,5k de salida, una tanda sale por unos 0,002 $ con Haiku o Luna, 0,04 $ con Sonnet o Sol y 0,03 $ con Gemini. Un modelo nuevo entra en el catálogo solo después de probarlo con el schema de las ideas; si un proveedor cambia un precio, se cambia ahí.
+
+**El schema.** Gemini recibe el de zod tal cual. Claude y OpenAI reciben una versión sin los límites que rechazan (`minItems` > 1, `maxItems`, longitudes, mínimos y máximos) y con `additionalProperties: false` en cada objeto ([`src/lib/aiSchema.ts`](../src/lib/aiSchema.ts)); la respuesta se valida después con el schema de zod completo, así que los límites siguen valiendo. OpenAI va sin `strictJsonSchema`, que exige que todos los campos sean obligatorios (`suggestedStores` es opcional).
+
+**Sin probar contra los proveedores todavía.** Claude y OpenAI no se han llamado nunca con el schema de verdad: no había claves en desarrollo. Antes de anunciarlo, generar unas cuantas tandas con cada modelo del catálogo y apuntar aquí cuánto tardan y cuántas validan, como se hizo con Gemini.
+
+**Errores.** Con clave propia `classifyProviderError` recibe el proveedor y distingue una clave rechazada (401/403: «cámbiala en Ajustes») de una cuenta sin saldo (`insufficient_quota`, «credit balance») y de una ráfaga. Los mensajes hablan del límite diario («no ha contado»), no de dinero: un JSON que no valida lo cobra el proveedor.
+
 ---
 
 ## Archivos clave
