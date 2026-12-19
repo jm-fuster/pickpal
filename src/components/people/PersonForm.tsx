@@ -64,6 +64,8 @@ export function PersonForm({
     }
   };
 
+  const clearBirthday = () => setBirth({ birthDay: undefined, birthMonth: undefined, birthYear: undefined });
+
   const submit = async (values: PersonFormValues) => {
     setSubmitting(true);
     try {
@@ -116,12 +118,12 @@ export function PersonForm({
           </fieldset>
 
           {/* Se guarda como la ocasión «Cumpleaños», anual. En el ordenador,
-              día, mes y año en línea, como el resto de fechas; en el móvil, el
-              botón que abre la rueda. */}
-          {/* Un grupo con su cabecera en fila, no un fieldset con «Quitar» en
-              absoluto: la leyenda va en el borde del fieldset, así que su
-              `top-0` cae debajo de ella, encima del campo (19-dic-2026). El
-              texto de «Quitar» no entra en el nombre del grupo. */}
+              día, mes y año en línea, como el resto de fechas, y «Quitar» en
+              la fila de la etiqueta; en el móvil, el botón que abre la rueda,
+              con «Quitar» dentro, a la derecha (19-dic-2026).
+              Un grupo, no un fieldset: la leyenda se dibuja en el borde del
+              fieldset, y un «Quitar» en `absolute top-0` caía debajo de ella,
+              montado sobre el borde del campo. */}
           <div
             role="group"
             aria-labelledby="birthday-label"
@@ -134,8 +136,8 @@ export function PersonForm({
               {hasBirthday && (
                 <button
                   type="button"
-                  onClick={() => setBirth({ birthDay: undefined, birthMonth: undefined, birthYear: undefined })}
-                  className="touch-target text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                  onClick={clearBirthday}
+                  className="hidden text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline md:inline"
                 >
                   Quitar
                 </button>
@@ -184,17 +186,33 @@ export function PersonForm({
               />
             </div>
 
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              className={cn(
-                "flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm press press-soft hover:bg-muted/50 active:bg-muted/50 pointer-coarse:h-11 md:hidden",
-                !(day && month) && "text-subtle-foreground",
+            {/* «Quitar» no puede ir dentro del botón de la rueda (un botón no
+                anida otro): los dos comparten caja y «Quitar» se superpone a
+                la derecha, a toda la altura del campo, que es su área táctil.
+                Sin `touch-target`, que en táctil lo pasa a `relative`. */}
+            <div data-slot="birthday-field" className="relative md:hidden">
+              <button
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                className={cn(
+                  "flex h-9 w-full items-center gap-2 rounded-md border border-input bg-background px-3 text-left text-sm press press-soft hover:bg-muted/50 active:bg-muted/50 pointer-coarse:h-11",
+                  !(day && month) && "text-subtle-foreground",
+                  hasBirthday && "pr-20",
+                )}
+              >
+                <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <span className="truncate">{day && month ? formatDate(day, month, year) : "Elegir el día"}</span>
+              </button>
+              {hasBirthday && (
+                <button
+                  type="button"
+                  onClick={clearBirthday}
+                  className="absolute inset-y-0 right-0 flex items-center rounded-r-md px-3 text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Quitar
+                </button>
               )}
-            >
-              <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
-              {day && month ? formatDate(day, month, year) : "Elegir el día"}
-            </button>
+            </div>
             <DatePickerDialog
               open={pickerOpen}
               day={day ?? 1}
