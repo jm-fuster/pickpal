@@ -1,14 +1,14 @@
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
-import { ActionCtx, internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { ActionCtx, internalAction, internalMutation, internalQuery, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
 import {
-  countToBuyByManager,
-  countToBuyByReader,
   countUnclaimedForManager,
   countUnclaimedForReader,
+  ownMarksOnPerson,
 } from "./lists";
+import { ideasGivenBy, MAX_IDEA_MARKS_READ } from "./ideaMarks";
 import { peopleWithAccess } from "./personShares";
 import { listUpdatesFor, type ListUpdate } from "./listUpdates";
 
@@ -95,13 +95,36 @@ export type EventToNotify = {
   day: number;
   daysUntil: number;
   /** Elementos sin marcar en las listas que el destinatario asoció a esta
-   * persona («Mi lista», decisión 18). Ausente si no hay ninguno. */
+   * persona («Mi lista», decisión 18). Ausente si no hay ninguno o si ya tiene
+   * regalo para esta ocasión. */
   listUnclaimed?: number;
   /** Elementos de esas mismas listas que el destinatario tiene marcados con
-   * «Lo regalo yo» y le faltan por comprar. Solo los suyos, nunca los
-   * de otros lectores. Ausente si no hay ninguno. */
+   * «Lo regalo yo» sin decir para qué ocasión y le faltan por comprar. Solo
+   * los suyos, nunca los de otros lectores. Ausente si no hay ninguno. */
   listMine?: number;
+  /** Regalos elegidos para esta ocasión que faltan por comprar; 0, ya los
+   * tiene. Ausente si no ha elegido ninguno. Nunca cuáles son ni con quién. */
+  giftsToBuy?: number;
 };
+
+/**
+ * Cómo va el destinatario con los regalos de una persona: lo que regala de sus
+ * listas y de las ideas de la ficha («Lo regalo yo» o «Me apunto»). Una idea a
+ * medias está comprada en cuanto la compra cualquiera de los que la regalan, y
+ * el tiempo juntos no se compra (como `canBuyIdea` en el cliente).
+ */
+async function giftsOnPerson(ctx: QueryCtx, personId: Id<"people">, clerkUserId: string) {
+  const marks = await ownMarksOnPerson(ctx, personId, clerkUserId);
+  const ideas = await ideasGivenBy(ctx, clerkUserId, MAX_IDEA_MARKS_READ, personId);
+  return [
+    ...marks.map((c) => ({ from: "list", dateId: c.importantDateId, toBuy: c.boughtAt === undefined })),
+    ...ideas.map((i) => ({
+      from: "idea",
+      dateId: i.importantDateId,
+      toBuy: i.boughtAt === undefined && i.giftType !== "tiempo-juntos",
+    })),
+  ];
+}
 
 export type UserToNotify = {
   clerkUserId: string;
@@ -233,6 +256,8 @@ export const findEventsForUser = internalQuery({
         .query("importantDates")
         .withIndex("by_person", (q) => q.eq("personId", person._id))
         .collect();
+      // Se lee como mucho una vez por ficha, y solo si algo sale hoy.
+      let gifts: Awaited<ReturnType<typeof giftsOnPerson>> | null = null;
       for (const date of dates) {
         const next = nextOccurrence(date);
         if (next === null) continue;
@@ -254,18 +279,25 @@ export const findEventsForUser = internalQuery({
           .first();
         if (already) continue;
 
+        gifts ??= await giftsOnPerson(ctx, person._id, s.clerkUserId);
+        const forThis = gifts.filter((g) => g.dateId === date._id);
+        const hasGift = forThis.length > 0;
+        const giftsToBuy = forThis.filter((g) => g.toBuy).length;
+        // Lo marcado de su lista sin ocasión (o con una que ya no existe).
+        const listMine = gifts.filter(
+          (g) => g.from === "list" && g.toBuy && !dates.some((d) => d._id === g.dateId),
+        ).length;
+
         // Solo las cifras, y solo de las listas que este usuario asoció a la
         // persona, cada una por su permiso: si la abuela guarda en la ficha
         // de Lucía la lista de Lucía, cuenta esa y no la propia de Marta.
         // Quien lleva una lista a cargo suma además la suya, la que asoció a
         // esa ficha (`managedLists.personId`). El correo nunca lleva títulos
-        // de la lista de nadie.
-        const listUnclaimed =
-          (await countUnclaimedForReader(ctx, person._id, s.clerkUserId)) +
-          (await countUnclaimedForManager(ctx, person._id, s.clerkUserId));
-        const listMine =
-          (await countToBuyByReader(ctx, person._id, s.clerkUserId)) +
-          (await countToBuyByManager(ctx, person._id, s.clerkUserId));
+        // de la lista de nadie. Con regalo elegido, lo que queda libre sobra.
+        const listUnclaimed = hasGift
+          ? 0
+          : (await countUnclaimedForReader(ctx, person._id, s.clerkUserId)) +
+            (await countUnclaimedForManager(ctx, person._id, s.clerkUserId));
 
         const on = occurrenceInYearUTC(next.occurrenceYear, date.month, date.day);
         events.push({
@@ -280,6 +312,7 @@ export const findEventsForUser = internalQuery({
           daysUntil: next.daysUntil,
           ...(listUnclaimed > 0 ? { listUnclaimed } : {}),
           ...(listMine > 0 ? { listMine } : {}),
+          ...(hasGift ? { giftsToBuy } : {}),
         });
       }
     }

@@ -4,6 +4,7 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { forEachUserToNotify, type EventToNotify } from "./notifications";
 import type { ListUpdate } from "./listUpdates";
+import { giftStatusText, ideasPath, occasionPath } from "./pushMessage";
 import { unsubscribeUrl } from "./unsubscribe";
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
 const DEFAULT_FROM = "PickPal <hola@pickpal.jorgemolinafuster.com>";
@@ -99,6 +100,15 @@ export function listLineHtml(
   return lineas.join("\n                ");
 }
 
+/** Cómo va el regalo de esa ocasión. Vacío si aún no ha elegido ninguno. */
+export function giftLineHtml({ giftsToBuy }: Pick<EventToNotify, "giftsToBuy">): string {
+  if (giftsToBuy === undefined) return "";
+  const listo = giftsToBuy === 0;
+  return `<div style="font-size:13px;color:${listo ? "#a8c0a0" : "#FBF7EE"};margin-top:6px;">${
+    listo ? "&#10003; " : ""
+  }${giftStatusText(giftsToBuy)}</div>`;
+}
+
 function formatEventCard(e: EventToNotify): string {
   const dd = String(e.day).padStart(2, "0");
   const mm = String(e.month).padStart(2, "0");
@@ -124,6 +134,7 @@ function formatEventCard(e: EventToNotify): string {
                 <div style="font-size:15px;font-weight:600;color:#FBF7EE;">${escapeHtml(e.personName)}</div>
                 <div style="font-size:13px;color:#a8c0a0;margin-top:2px;">${escapeHtml(e.label)} &middot; ${dd}/${mm}</div>
                 <div style="font-size:12px;font-weight:600;color:#F1704B;margin-top:2px;">${daysText}</div>
+                ${giftLineHtml(e)}
                 ${listLineHtml(e)}
               </td>
             </tr>
@@ -147,7 +158,9 @@ function buildSubject(events: EventToNotify[]): string {
   return `PickPal · ${events.length} ocasiones próximas`;
 }
 
-export function ctaHtml(href: string, label: string, withGiftIcon: boolean): string {
+export function ctaHtml(href: string, label: string, withGiftIcon: boolean, quiet = false): string {
+  // El discreto no lleva a hacer nada: solo borde, sin relleno coral.
+  const fill = quiet ? "border:1px solid #5a7a5e;color:#FBF7EE;" : "background-color:#F1704B;color:#ffffff;";
   const icon = withGiftIcon
     ? `<span aria-hidden="true"
           style="display:inline-block;width:16px;height:16px;background-image:url('${GIFT_ICON_DATA_URI}');
@@ -158,7 +171,7 @@ export function ctaHtml(href: string, label: string, withGiftIcon: boolean): str
   return `
     <div style="text-align:center;margin:28px 0 8px;">
       <a href="${href}"
-         style="display:inline-block;background-color:#F1704B;color:#ffffff;text-decoration:none;
+         style="display:inline-block;${fill}text-decoration:none;
                 font-size:14px;font-weight:600;padding:12px 24px;border-radius:8px;
                 letter-spacing:0.01em;white-space:nowrap;">
         ${icon}<span style="vertical-align:middle;">${label}</span>
@@ -166,13 +179,27 @@ export function ctaHtml(href: string, label: string, withGiftIcon: boolean): str
     </div>`;
 }
 
+/** El botón según cómo va el regalo. `label` sin escapar: lo comparten el HTML y el texto. */
+function reminderCta(events: EventToNotify[]): { href: string; label: string; gift: boolean; quiet: boolean } {
+  if (events.length !== 1) {
+    return { href: `${APP_BASE_URL}/seres-queridos`, label: "Ver próximas ocasiones", gift: true, quiet: false };
+  }
+  const e = events[0];
+  if (e.giftsToBuy === undefined) {
+    return { href: `${APP_BASE_URL}${ideasPath(e)}`, label: `Ideas para ${e.personName}`, gift: true, quiet: false };
+  }
+  const listo = e.giftsToBuy === 0;
+  return {
+    href: `${APP_BASE_URL}${occasionPath(e)}`,
+    label: listo ? "Ver su ficha" : e.giftsToBuy === 1 ? "Ver el regalo" : "Ver los regalos",
+    gift: false,
+    quiet: listo,
+  };
+}
+
 function buildCta(events: EventToNotify[]): string {
-  const href = ctaHref(events);
-  const label =
-    events.length === 1
-      ? `Ideas para ${escapeHtml(events[0].personName)}`
-      : "Ver próximas ocasiones";
-  return ctaHtml(href, label, true);
+  const { href, label, gift, quiet } = reminderCta(events);
+  return ctaHtml(href, escapeHtml(label), gift, quiet);
 }
 
 /**
@@ -252,12 +279,6 @@ export function emailShell({
 
 function whenText(daysUntil: number): string {
   return daysUntil === 0 ? "hoy" : daysUntil === 1 ? "mañana" : `en ${daysUntil} días`;
-}
-
-function ctaHref(events: EventToNotify[]): string {
-  return events.length === 1
-    ? `${APP_BASE_URL}/seres-queridos/${events[0].personId}/gifts?occasion=${encodeURIComponent(events[0].label)}`
-    : `${APP_BASE_URL}/seres-queridos`;
 }
 
 // ─── Lo nuevo en las listas que te comparten (convex/listUpdates.ts) ─────────
@@ -341,11 +362,13 @@ export function buildReminderText(
   unsubscribe: string | null,
   listUpdates: ListUpdateLine[] = [],
 ): string {
+  const cta = reminderCta(events);
   const lines = [events.length === 1 ? "Tienes una ocasión próxima:" : "Tienes varias ocasiones próximas:", ""];
   for (const e of events) {
     const dd = String(e.day).padStart(2, "0");
     const mm = String(e.month).padStart(2, "0");
     lines.push(`- ${e.personName}: ${e.label}, ${dd}/${mm} (${whenText(e.daysUntil)})`);
+    if (e.giftsToBuy !== undefined) lines.push(`  ${giftStatusText(e.giftsToBuy)}`);
     const libres = e.listUnclaimed ?? 0;
     const mias = e.listMine ?? 0;
     if (libres > 0) {
@@ -357,7 +380,7 @@ export function buildReminderText(
   }
   lines.push(
     "",
-    events.length === 1 ? `Ideas para ${events[0].personName}: ${ctaHref(events)}` : `Ver próximas ocasiones: ${ctaHref(events)}`,
+    `${cta.label}: ${cta.href}`,
     ...(listUpdates.length > 0 ? ["", "Y en las listas que te comparten:", ...listUpdatesTextLines(listUpdates)] : []),
     "",
     "--",
@@ -583,6 +606,7 @@ export const sendBatchedReminderEmail = internalAction({
         daysUntil: v.number(),
         listUnclaimed: v.optional(v.number()),
         listMine: v.optional(v.number()),
+        giftsToBuy: v.optional(v.number()),
       }),
     ),
     listUpdates: v.optional(
@@ -670,6 +694,7 @@ export const sendTestEmail = internalAction({
       month: 8,
       day: 12,
       daysUntil: 5,
+      giftsToBuy: 1,
     };
 
     // `daysUntil` 0 y 5 cubren dos de las tres redacciones de `daysText`
@@ -702,6 +727,8 @@ export const runDailyEmailNotifications = internalAction({
                 personName: e.personName,
                 label: e.label,
                 daysUntil: e.daysUntil,
+                dateId: e.dateId,
+                ...(e.giftsToBuy !== undefined ? { giftsToBuy: e.giftsToBuy } : {}),
               })),
               lists: user.listUpdates.map((u) => ({
                 ownerName: u.ownerName,

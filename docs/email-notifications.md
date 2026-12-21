@@ -210,7 +210,7 @@ El campo `personAvatarUrl` se propaga desde `person.avatarUrl` en `convex/notifi
 
 Si el destinatario guardó en la ficha de esa persona la lista que ella le compartió, la tarjeta añade debajo de la cuenta atrás «{nombre} tiene N cosas en su lista que nadie ha marcado todavía» (en singular con N = 1), enlazada a `/seres-queridos/{personId}#lista`, en `#FBF7EE` y subrayada a 12 px. Solo la cifra, nunca títulos: el correo pasa por Resend (decisión 18 de [`encargo-lista.md`](encargo-lista.md)). La cuenta la hace `lists.countUnclaimedForReader` dentro de `findEventsNeedingEmail`, solo para los eventos que van a enviarse, y viaja en `listUnclaimed`, opcional y ausente si es 0. El HTML lo pinta `listLineHtml`, con sus tests en `convex/emails.test.ts`. Desde el 16-oct-2026 el invitado de una ficha también recibe el aviso (ver «Fichas compartidas»), y su línea cuenta solo las listas que ese invitado guardó en esa ficha.
 
-**Segunda línea (12-oct-2026):** si quien recibe el correo marcó cosas de esa lista con «Lo regalo yo» y le faltan por comprar, debajo va «Te quedan N cosas de su lista por comprar» («Te queda 1 cosa…» con N = 1), con el mismo enlace. Hasta el 21-dic-2026 contaba todo lo marcado («Tienes N cosas de su lista marcadas para regalarle»); con todo comprado, no sale. La cifra la da `lists.countToBuyByReader` y viaja en `listMine`, también opcional y ausente si es 0. `listLineHtml` pinta las dos líneas por separado y devuelve vacío si ninguna llega. Las dos cifras cuentan también las listas que alguien lleva para otra persona sin cuenta, si quien recibe el correo las guardó en esa ficha. **Quien lleva la lista también las recibe** (12-oct-2026): si asoció una lista a cargo a una ficha suya (`managedLists.personId`), su recordatorio de esa ficha suma `lists.countUnclaimedForManager` (cosas sin ninguna marca) y `lists.countToBuyByManager` (las que marcó ella misma) a las cifras de lector. Quien lleva la lista no sale en `listShares`, por eso se cuenta aparte. Las marcas de los lectores no cuentan como suyas.
+**Segunda línea (12-oct-2026):** si quien recibe el correo marcó cosas de esa lista con «Lo regalo yo» y le faltan por comprar, debajo va «Te quedan N cosas de su lista por comprar» («Te queda 1 cosa…» con N = 1), con el mismo enlace. Desde el 21-dic-2026 cuenta solo lo marcado **sin ocasión**: lo que es para esa ocasión va en «Cómo va el regalo», y con regalo elegido tampoco sale la línea de lo que nadie ha marcado. Antes contaba todo lo marcado («Tienes N cosas de su lista marcadas para regalarle»); con todo comprado, no sale. La cifra sale de `lists.ownMarksOnPerson` y viaja en `listMine`, también opcional y ausente si es 0. `listLineHtml` pinta las dos líneas por separado y devuelve vacío si ninguna llega. Las dos cifras cuentan también las listas que alguien lleva para otra persona sin cuenta, si quien recibe el correo las guardó en esa ficha. **Quien lleva la lista también las recibe** (12-oct-2026): si asoció una lista a cargo a una ficha suya (`managedLists.personId`), su recordatorio de esa ficha suma `lists.countUnclaimedForManager` (cosas sin ninguna marca) y lo que marcó ella misma a las cifras de lector. Quien lleva la lista no sale en `listShares`, por eso se cuenta aparte. Las marcas de los lectores no cuentan como suyas.
 
 
 ### Aviso de lista compartida (10-oct-2026)
@@ -233,9 +233,25 @@ La defensa aplicada, de más a menos peso:
 
 **Verificado el 28-ago-2026** con `emails:sendTestEmail` en la app de Gmail en móvil con el modo oscuro del sistema activo: logo, icono y avatar intactos. Si algún cliente vuelve a distorsionar, el siguiente escalón es servir las imágenes con el fondo oscuro horneado en el propio PNG.
 
+### Cómo va el regalo (21-dic-2026)
+
+El correo y la notificación del móvil dicen cómo vas con el regalo de **esa ocasión**, sin decir nunca cuál es ni con quién lo haces: la notificación se ve en la pantalla bloqueada y el correo pasa por Resend.
+
+| Cómo va | Texto | Botón y enlace |
+|---|---|---|
+| Sin elegir | En el móvil, «Toca para ver ideas»; en el correo, nada | «Ideas para {nombre}», a las ideas |
+| Falta comprar | «Te falta comprar el regalo» («… comprar 2 regalos») | «Ver el regalo», a la ficha en esa ocasión |
+| Comprado | «Ya tienes el regalo» | «Ver su ficha», solo con borde |
+
+- **No se dice «aún no has elegido regalo»**: sale también en fechas en las que no pensabas regalar nada y suena a reproche (decisión de Jorge).
+- **Con todo comprado el aviso sale igual**: también sirve para acordarse de felicitar.
+- La cifra es `giftsToBuy` (`giftsOnPerson` en `convex/notifications.ts`): 0, ya los tienes; ausente, no has elegido ninguno. Cuenta lo tuyo de sus listas y de las ideas de la ficha («Lo regalo yo» y «Me apunto»). Una idea a medias está comprada en cuanto la compra cualquiera de los que la regaláis. El tiempo juntos no se compra.
+- Con varias fechas, cada tarjeta lleva su línea y la notificación suma: «Marta y Luis. Te falta comprar 1 regalo».
+- El asunto del correo no cambia. Los textos y los enlaces salen de `convex/pushMessage.ts`, para el correo y para el móvil.
+
 ### Botón CTA
 
-- **1 evento** → `🎁 Ideas para {personName}` → `…/seres-queridos/{personId}/gifts?occasion={label}`
+- **1 evento** → según cómo va el regalo (tabla de arriba); sin elegir, `🎁 Ideas para {personName}` → `…/seres-queridos/{personId}/gifts?occasion={label}`
 - **N eventos** → `🎁 Ver próximas ocasiones` → `…/seres-queridos`
 
 `white-space:nowrap` garantiza que el botón nunca parte en dos líneas en móvil.

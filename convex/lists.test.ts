@@ -1043,6 +1043,37 @@ describe("email de recordatorio", () => {
     await laura.mutation(api.lists.removeItem, { id: taza });
     expect(await evento()).not.toHaveProperty("listMine");
   });
+
+  test("lo marcado para esa ocasión pasa a ser su regalo y quita las otras cifras", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-10T08:00:00Z"));
+    const t = convexTest(schema, modules);
+    const { alex, vela, fichaDeAlex } = await escenario(t);
+    const cumple = await alex.mutation(api.importantDates.create, {
+      personId: fichaDeAlex, label: "Cumpleaños", month: 10, day: 17, recurring: true,
+    });
+    const santo = await alex.mutation(api.importantDates.create, {
+      personId: fichaDeAlex, label: "Santo", month: 5, day: 1, recurring: true,
+    });
+    await alex.mutation(api.settings.setMine, { emailNotificationsEnabled: true, emailNotifyDaysBefore: [7] });
+    const evento = async () =>
+      (await t.action(internal.notifications.findEventsNeedingEmail, {}))[0].events[0];
+
+    const claimId = await alex.mutation(api.lists.claim, { itemId: vela, importantDateId: cumple });
+    // Queda otra cosa libre en la lista, pero ya no se dice.
+    expect(await evento()).toMatchObject({ giftsToBuy: 1 });
+    expect(await evento()).not.toHaveProperty("listUnclaimed");
+    expect(await evento()).not.toHaveProperty("listMine");
+    await alex.mutation(api.lists.setClaimBought, { claimId, bought: true });
+    expect(await evento()).toMatchObject({ giftsToBuy: 0 });
+
+    // Para otra ocasión: ni es el regalo de esta ni se cuenta como pendiente.
+    await alex.mutation(api.lists.setClaimBought, { claimId, bought: false });
+    await alex.mutation(api.lists.setClaimOccasion, { claimId, importantDateId: santo });
+    expect(await evento()).toMatchObject({ listUnclaimed: 1 });
+    expect(await evento()).not.toHaveProperty("giftsToBuy");
+    expect(await evento()).not.toHaveProperty("listMine");
+  });
 });
 
 describe("aviso por correo al compartir", () => {

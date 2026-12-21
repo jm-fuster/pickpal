@@ -7,8 +7,8 @@
 // marca se va al irse de la ficha o al borrar la cuenta.
 
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { api, internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
@@ -560,5 +560,70 @@ describe("savedIdeas.give", () => {
       t.withIdentity(ALICE).mutation(api.savedIdeas.give, { id: ideaId, ...REGALADA, priceCents: -1 }),
     ).rejects.toThrow(/Precio inválido/);
     expect(await idea(t, ALICE, personId)).toBeDefined();
+  });
+});
+
+describe("el aviso de la fecha dice cómo va el regalo", () => {
+  afterEach(() => vi.useRealTimers());
+
+  /** La ficha de siempre, a 7 días del cumpleaños y con los avisos de los dos encendidos. */
+  async function conAvisos(t: T) {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-03-17T08:00:00Z"));
+    const base = await sembrar(t);
+    for (const who of [ALICE, BOB]) {
+      await t.withIdentity({ ...who, email: `${who.givenName}@example.com` }).mutation(api.settings.setMine, {
+        emailNotificationsEnabled: true,
+        emailNotifyDaysBefore: [7],
+      });
+    }
+    const evento = async (who: typeof ALICE) =>
+      (await t.action(internal.notifications.findEventsNeedingEmail, {})).find((u) => u.clerkUserId === who.subject)!
+        .events[0];
+    return { ...base, evento };
+  }
+
+  test("cada uno recibe lo suyo, y a medias vale que lo compre cualquiera", async () => {
+    const t = convexTest(schema, modules);
+    const { ideaId, evento } = await conAvisos(t);
+    const [alice, bob] = [t.withIdentity(ALICE), t.withIdentity(BOB)];
+    expect(await evento(ALICE)).not.toHaveProperty("giftsToBuy");
+
+    await alice.mutation(api.savedIdeas.claim, { id: ideaId });
+    expect(await evento(ALICE)).toMatchObject({ giftsToBuy: 1 });
+    expect(await evento(BOB)).not.toHaveProperty("giftsToBuy");
+
+    await bob.mutation(api.savedIdeas.claim, { id: ideaId });
+    await bob.mutation(api.savedIdeas.setBought, { id: ideaId, bought: true });
+    expect(await evento(ALICE)).toMatchObject({ giftsToBuy: 0 });
+    // Ni qué es ni con quién.
+    expect(JSON.stringify(await evento(ALICE))).not.toMatch(/Ferrante|Bob/);
+  });
+
+  test("con dos regalos cuenta el que falta, y el tiempo juntos no se compra", async () => {
+    const t = convexTest(schema, modules);
+    const { personId, cumple, ideaId, evento } = await conAvisos(t);
+    const alice = t.withIdentity(ALICE);
+    const cena = (await alice.mutation(api.savedIdeas.save, {
+      personId, importantDateId: cumple, ...SUGERENCIA, title: "Cena en casa", giftType: "tiempo-juntos",
+    })) as Id<"savedIdeas">;
+    await alice.mutation(api.savedIdeas.claim, { id: cena });
+    expect(await evento(ALICE)).toMatchObject({ giftsToBuy: 0 });
+    await alice.mutation(api.savedIdeas.claim, { id: ideaId });
+    expect(await evento(ALICE)).toMatchObject({ giftsToBuy: 1 });
+  });
+
+  test("lo elegido para otra ocasión no cuenta en esta", async () => {
+    const t = convexTest(schema, modules);
+    const { personId, evento } = await conAvisos(t);
+    const alice = t.withIdentity(ALICE);
+    const santo = await alice.mutation(api.importantDates.create, {
+      personId, label: "Santo", month: 7, day: 29, recurring: true,
+    });
+    const otra = (await alice.mutation(api.savedIdeas.save, {
+      personId, importantDateId: santo, ...SUGERENCIA, occasionLabel: "Santo", title: "Bufanda",
+    })) as Id<"savedIdeas">;
+    await alice.mutation(api.savedIdeas.claim, { id: otra });
+    expect(await evento(ALICE)).not.toHaveProperty("giftsToBuy");
   });
 });

@@ -627,9 +627,12 @@ a uno solo:
 - **El correo de la fecha lleva dos cifras y ningún título.** La tarjeta del
   evento puede llevar cuántas cosas de las listas que el destinatario asoció a
   esa persona no ha marcado nadie (`countUnclaimedForReader`) y cuántas de las
-  que marcó él mismo le quedan por comprar (`countToBuyByReader`). La segunda
+  que marcó él mismo le quedan por comprar (`ownMarksOnPerson`). La segunda
   solo cuenta sus propias marcas, nunca las de otros lectores; las de
   elementos que el dueño quitó no cuentan. Si las dos son 0 no sale nada.
+  Desde el 21-dic-2026 el correo y la notificación llevan además cuántos
+  regalos elegidos para esa ocasión faltan por comprar (`giftsToBuy`), nunca
+  cuáles ni con quién: la notificación se ve en la pantalla bloqueada.
   Cada lista cuenta por su permiso (dueño, lista, lector): la ficha de Lucía
   de la abuela cuenta la lista de Lucía, no la propia de Marta. Quien lleva
   una lista no tiene permiso sobre ella, así que su correo no la cuenta

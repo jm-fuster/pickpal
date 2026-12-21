@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Id } from "./_generated/dataModel";
-import { buildListInviteEmail, encodeCssUrl, listLineHtml } from "./emails";
+import { buildListInviteEmail, buildReminderText, encodeCssUrl, giftLineHtml, listLineHtml } from "./emails";
 
 describe("encodeCssUrl", () => {
   it("deja intacta la URL que genera el picker", () => {
@@ -101,6 +101,32 @@ describe("listLineHtml", () => {
     ]);
     expect(enlaces[0][1]).toBe(enlaces[1][1]);
     expect(enlaces[0][2]).toBe(enlaces[1][2]);
+  });
+});
+
+// Cómo va el regalo de esa ocasión (21-dic-2026): nunca cuál es.
+describe("cómo va el regalo", () => {
+  const evento = {
+    dateId: "d1" as Id<"importantDates">, personId: "p1" as Id<"people">, occurrenceYear: 2026,
+    label: "Cumpleaños", personName: "Marta", month: 12, day: 28, daysUntil: 7,
+  };
+
+  it("sin regalo elegido no añade nada; con regalo dice si falta comprarlo", () => {
+    expect(giftLineHtml({})).toBe("");
+    expect(giftLineHtml({ giftsToBuy: 1 })).toContain("Te falta comprar el regalo");
+    expect(giftLineHtml({ giftsToBuy: 0 })).toContain("&#10003; Ya tienes el regalo");
+  });
+
+  it("el texto plano lleva la misma línea y el enlace que toca", () => {
+    const sin = buildReminderText([evento], null);
+    expect(sin).toContain("Ideas para Marta: https://pickpal.jorgemolinafuster.com/seres-queridos/p1/gifts?occasion=Cumplea%C3%B1os");
+    expect(sin).not.toContain("regalo\n");
+    const falta = buildReminderText([{ ...evento, giftsToBuy: 1 }], null);
+    expect(falta).toContain("  Te falta comprar el regalo");
+    expect(falta).toContain("Ver el regalo: https://pickpal.jorgemolinafuster.com/seres-queridos/p1?ocasion=d1");
+    const listo = buildReminderText([{ ...evento, giftsToBuy: 0 }], null);
+    expect(listo).toContain("  Ya tienes el regalo");
+    expect(listo).toContain("Ver su ficha: ");
   });
 });
 

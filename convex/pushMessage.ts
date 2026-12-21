@@ -1,7 +1,15 @@
 // El texto de un aviso en el móvil (convex/push.ts). Función pura, sin nada
 // del servidor: la usan la action que envía y los tests.
 
-type PushEvent = { personId: string; personName: string; label: string; daysUntil: number };
+type PushEvent = {
+  personId: string;
+  personName: string;
+  label: string;
+  daysUntil: number;
+  dateId: string;
+  /** Ver `EventToNotify`: 0, ya los tiene; ausente, no ha elegido ninguno. */
+  giftsToBuy?: number;
+};
 
 export type PushMessage = { title: string; body: string; url: string };
 
@@ -13,6 +21,20 @@ const things = (n: number) => (n === 1 ? "1 cosa" : `${n} cosas`);
 const when = (days: number) =>
   days === 0 ? "Hoy" : days === 1 ? "Mañana" : `En ${days} días`;
 
+/** Cómo va el regalo de una ocasión, para el móvil y el correo. Sin decir cuál es. */
+export function giftStatusText(giftsToBuy: number): string {
+  if (giftsToBuy === 0) return "Ya tienes el regalo";
+  return giftsToBuy === 1 ? "Te falta comprar el regalo" : `Te falta comprar ${giftsToBuy} regalos`;
+}
+
+/** La ficha abierta en esa ocasión (`OCCASION_PARAM` en src/lib/options.ts). */
+export const occasionPath = (e: { personId: string; dateId: string }) =>
+  `/seres-queridos/${encodeURIComponent(e.personId)}?ocasion=${encodeURIComponent(e.dateId)}`;
+
+/** Las ideas de la IA para esa ocasión. */
+export const ideasPath = (e: { personId: string; label: string }) =>
+  `/seres-queridos/${encodeURIComponent(e.personId)}/gifts?occasion=${encodeURIComponent(e.label)}`;
+
 const firstName = (name: string) => name.trim().split(/\s+/)[0];
 
 function joinNames(names: string[]): string {
@@ -22,8 +44,9 @@ function joinNames(names: string[]): string {
 
 /**
  * Un aviso por día como mucho. Con una fecha: «Cumpleaños de Marta» y «En 7
- * días · Toca para ver ideas», que abre sus ideas para esa ocasión. Con
- * varias: «3 fechas en los próximos días» y sus nombres, que abre «Seres queridos».
+ * días · Toca para ver ideas», que abre sus ideas para esa ocasión; si ya hay
+ * regalo elegido dice cómo va y abre la ficha. Con varias: «3 fechas en los
+ * próximos días», sus nombres y lo que falta por comprar, y abre «Seres queridos».
  * La etiqueta es libre: si ya dice de quién es («Nacimiento de Leo»), el
  * nombre va entre paréntesis.
  */
@@ -53,14 +76,15 @@ export function buildPushMessage(events: PushEvent[], lists: PushList[] = []): P
     const title = /\sde\s/i.test(e.label) ? `${e.label} (${name})` : `${e.label} de ${name}`;
     return withLists({
       title,
-      body: `${when(e.daysUntil)} · Toca para ver ideas`,
-      url: `/seres-queridos/${encodeURIComponent(e.personId)}/gifts?occasion=${encodeURIComponent(e.label)}`,
+      body: `${when(e.daysUntil)} · ${e.giftsToBuy === undefined ? "Toca para ver ideas" : giftStatusText(e.giftsToBuy)}`,
+      url: e.giftsToBuy === undefined ? ideasPath(e) : occasionPath(e),
     });
   }
+  const toBuy = events.reduce((n, e) => n + (e.giftsToBuy ?? 0), 0);
   const names = [...new Set(events.map((e) => firstName(e.personName)))];
   return withLists({
     title: `${events.length} fechas en los próximos días`,
-    body: `${joinNames(names)}.`,
+    body: `${joinNames(names)}.${toBuy > 0 ? ` Te falta comprar ${toBuy === 1 ? "1 regalo" : `${toBuy} regalos`}` : ""}`,
     url: "/seres-queridos",
   });
 }

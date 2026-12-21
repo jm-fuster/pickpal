@@ -177,7 +177,9 @@ export default function PrivacyPage() {
               alguien te ha compartido su lista. Para los primeros recibe tu email, el nombre del ser querido, el evento y
               su fecha y, si esa persona te ha compartido su lista, cuántas
               cosas de ella no ha marcado nadie todavía y cuántas de las
-              que has marcado te quedan por comprar (las cifras, nunca cuáles son). Si alguien que
+              que has marcado te quedan por comprar. También si ya has elegido
+              regalo para esa fecha y cuántos te faltan por comprar. Son solo
+              cifras: nunca cuáles son ni con quién los haces. Si alguien que
             te comparte su lista apunta cosas nuevas, el aviso lleva también
             su nombre y cuántas son. Para el segundo, tu email y el nombre y el email de quien
               te la comparte.

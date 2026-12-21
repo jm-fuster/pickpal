@@ -2021,40 +2021,43 @@ export async function countUnclaimedForReader(
 }
 
 /**
- * Cuántas cosas de las listas que `readerClerkUserId` asoció a `personId` tiene
- * marcadas ese mismo lector y le faltan por comprar: ni compradas ni dadas por
- * regaladas. Es la segunda cifra
- * del email de recordatorio: cuenta solo sus propias marcas en cada una de
- * esas listas, nunca las de otros lectores ni las de otras listas del mismo
- * dueño, y sin títulos. Las de elementos que el dueño quitó no cuentan: ya no
- * hay nada que regalarle de ahí. Una lista oculta tampoco cuenta.
+ * Lo que `clerkUserId` tiene marcado con «Lo regalo yo», sin dar aún por
+ * regalado, en las listas que asoció a `personId`: las que le comparten y las
+ * que lleva. Solo sus propias marcas, nunca las de otros lectores ni las de
+ * otras listas del mismo dueño. Lo que el dueño quitó no sale: ya no hay nada
+ * que regalarle de ahí. Una lista oculta tampoco cuenta. Lo usa el aviso de una
+ * fecha (`notifications.findEventsForUser`), que solo saca cifras.
  */
-export async function countToBuyByReader(
+export async function ownMarksOnPerson(
   ctx: QueryCtx,
   personId: Id<"people">,
-  readerClerkUserId: string,
-): Promise<number> {
+  clerkUserId: string,
+): Promise<Doc<"listClaims">[]> {
   const shares = await ctx.db
     .query("listShares")
     .withIndex("by_person", (q) => q.eq("personId", personId))
     .collect();
-  let count = 0;
-  for (const share of shares) {
-    if (share.readerClerkUserId !== readerClerkUserId || share.hidden === true) continue;
+  const lists = [
+    ...shares
+      .filter((s) => s.readerClerkUserId === clerkUserId && s.hidden !== true)
+      .map((s) => ({ owner: s.ownerClerkUserId, listId: s.managedListId })),
+    // Quien lleva una lista no es lector de ella: no sale en `listShares`.
+    ...(await managedListsOnPerson(ctx, personId, clerkUserId)).map((l) => ({
+      owner: clerkUserId,
+      listId: l._id as Id<"managedLists"> | undefined,
+    })),
+  ];
+  const marks: Doc<"listClaims">[] = [];
+  for (const { owner, listId } of lists) {
     const claims = await ctx.db
       .query("listClaims")
       .withIndex("by_owner_list_reader", (q) =>
-        q
-          .eq("ownerClerkUserId", share.ownerClerkUserId)
-          .eq("managedListId", share.managedListId)
-          .eq("readerClerkUserId", readerClerkUserId),
+        q.eq("ownerClerkUserId", owner).eq("managedListId", listId).eq("readerClerkUserId", clerkUserId),
       )
       .collect();
-    for (const c of claims) {
-      if (c.itemId !== undefined && c.status === "marked" && c.boughtAt === undefined) count++;
-    }
+    marks.push(...claims.filter((c) => c.itemId !== undefined && c.status === "marked"));
   }
-  return count;
+  return marks;
 }
 
 /**
@@ -2088,34 +2091,6 @@ export async function countUnclaimedForManager(
   for (const list of await managedListsOnPerson(ctx, personId, managerClerkUserId)) {
     for (const item of await ownerItems(ctx, managerClerkUserId, list._id)) {
       if (!(await claimOf(ctx, item._id))) count++;
-    }
-  }
-  return count;
-}
-
-/**
- * Lo mismo que `countToBuyByReader`, para quien lleva la lista: cuántas cosas
- * de esas listas tiene marcadas ella misma con «Lo regalo yo» y le faltan
- * por comprar. Las de los lectores no cuentan: no son suyas.
- */
-export async function countToBuyByManager(
-  ctx: QueryCtx,
-  personId: Id<"people">,
-  managerClerkUserId: string,
-): Promise<number> {
-  let count = 0;
-  for (const list of await managedListsOnPerson(ctx, personId, managerClerkUserId)) {
-    const claims = await ctx.db
-      .query("listClaims")
-      .withIndex("by_owner_list_reader", (q) =>
-        q
-          .eq("ownerClerkUserId", managerClerkUserId)
-          .eq("managedListId", list._id)
-          .eq("readerClerkUserId", managerClerkUserId),
-      )
-      .collect();
-    for (const c of claims) {
-      if (c.itemId !== undefined && c.status === "marked" && c.boughtAt === undefined) count++;
     }
   }
   return count;

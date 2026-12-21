@@ -23,6 +23,8 @@ export const sendDatePush = internalAction({
         personName: v.string(),
         label: v.string(),
         daysUntil: v.number(),
+        dateId: v.string(),
+        giftsToBuy: v.optional(v.number()),
       }),
     ),
     lists: v.optional(
