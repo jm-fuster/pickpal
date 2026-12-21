@@ -17,6 +17,7 @@ export function SplitPrice({
   price,
   approx,
   parts,
+  min = 1,
   onParts,
   children,
 }: {
@@ -24,6 +25,8 @@ export function SplitPrice({
   /** Precio puesto a ojo («unos 90 €»), no una horquilla. */
   approx: boolean;
   parts: number | null;
+  /** Cuántos lo regaláis ya en PickPal: no se puede dividir entre menos. */
+  min?: number;
   onParts: (parts: number | null) => unknown;
   children?: ReactNode;
 }) {
@@ -61,7 +64,13 @@ export function SplitPrice({
       {split && (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <div role="group" aria-label="Entre cuántos se paga" className="inline-flex items-center rounded-lg border border-input">
-            <button type="button" aria-label="Uno menos" onClick={() => change(parts - 1)} className={STEP}>
+            <button
+              type="button"
+              aria-label="Uno menos"
+              aria-disabled={parts <= min || undefined}
+              onClick={() => parts > min && change(parts - 1)}
+              className={STEP}
+            >
               <Minus className="size-4" aria-hidden />
             </button>
             <span className="min-w-16 text-center text-sm font-medium tabular-nums">Entre {parts}</span>

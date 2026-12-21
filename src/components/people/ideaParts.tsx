@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ExternalLink, Gift, Lightbulb, NotebookPen, ShoppingBag, Trash2, Undo2, X } from "lucide-react";
+import { Check, ExternalLink, Gift, Lightbulb, NotebookPen, Plus, ShoppingBag, Trash2, Undo2, Users, X } from "lucide-react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import type { FunctionReturnType } from "convex/server";
@@ -12,10 +12,11 @@ import { FadeImg } from "@/components/layout/FadeImg";
 import type { MenuGroup } from "@/components/people/ActionMenu";
 import { matchFavoriteBrands } from "@/lib/brands";
 import { userErrorMessage } from "@/lib/errors";
+import { giversPill, joinPartsAfterLeaving, type Givers } from "@/lib/givers";
 import { giftImageFor, resolveGiftImage } from "@/lib/giftImages";
 import { listItemImageKey, listItemPhoto } from "@/lib/listItemImage";
 import type { GiftType } from "@/lib/gifts";
-import { formatApproxPrice, formatShare, shareCents } from "@/lib/price";
+import { formatApproxPrice, formatShare, givenCents, shareCents } from "@/lib/price";
 import { formatEventDate, moveDestinations } from "@/lib/savedIdeaGroups";
 import { generateCompareUrl, generateStoreSearchUrl, sanitizeFavoriteStores, STORE_ICONS, STORE_LABELS, type StoreId } from "@/lib/stores";
 import { cn } from "@/lib/utils";
@@ -84,10 +85,18 @@ export function ideaRange(idea: SavedIdea): { minCents: number; maxCents: number
   return { minCents: Math.round(idea.priceMinEuros * 100), maxCents: Math.round(idea.priceMaxEuros * 100) };
 }
 
-/** Lo que pones tú, para el historial: tu parte si se divide. Con horquilla, `null`. */
-export function ideaShareCents(idea: SavedIdea): number | null {
+/** Para el historial: lo que ponéis entre los que la regaláis. Con horquilla, `null`. */
+export function ideaGivenCents(idea: SavedIdea): number | null {
   const cents = ideaCents(idea);
-  return cents === null ? null : shareCents(cents, idea.parts);
+  return cents === null ? null : givenCents(cents, idea.parts, idea.otherGivers.length + 1);
+}
+
+/** «Me apunto» con lo que vas a poner: «Me apunto · unos 45 €». */
+export function joinLabel(idea: SavedIdea): string {
+  const range = ideaRange(idea);
+  return idea.joinParts !== null && range
+    ? `Me apunto · ${formatShare(range, idea.joinParts, isOwnIdea(idea))}`
+    : "Me apunto";
 }
 
 /** El precio de la tesela: «unos 90 €» o, a medias, «unos 30 € · entre 3». */
@@ -112,27 +121,28 @@ export const canBuyIdea = (idea: { giftType?: string | null }) => idea.giftType 
 
 /**
  * Quién va a regalar algo de «Lo que tienes pensado», sobre su foto: «Lo
- * regalas tú» en terracota, «Comprado» en verde cuando ya lo tienes, o «Lo
- * regala Ana» en discreto si es otra persona de la ficha. Sin marca, nada.
+ * regalas tú» o «Con Ana» en terracota, «Comprado» en verde cuando ya está, o
+ * «Lo regala Ana» en discreto si no participas. Sin marca, nada.
  */
 export function GiverPill({
   givenBy,
-  giverName,
+  otherGivers = [],
   bought = false,
   className,
 }: {
-  givenBy: "me" | "other" | null;
-  giverName?: string | null;
+  givenBy: Givers["givenBy"];
+  otherGivers?: Givers["otherGivers"];
   bought?: boolean;
   className?: string;
 }) {
-  if (givenBy === null) return null;
+  const text = giversPill({ givenBy, otherGivers });
+  if (text === null) return null;
   const mine = givenBy === "me";
-  const Icon = bought ? ShoppingBag : Check;
+  const Icon = bought ? ShoppingBag : otherGivers.length > 0 ? Users : Check;
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
+        "inline-flex max-w-[calc(100%-1rem)] items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
         !mine
           ? "bg-card/90 text-muted-foreground"
           : bought
@@ -142,7 +152,7 @@ export function GiverPill({
       )}
     >
       {mine && <Icon className="size-3 shrink-0" aria-hidden />}
-      {mine ? (bought ? "Comprado" : "Lo regalas tú") : `Lo regala ${giverName ?? "otra persona"}`}
+      <span className="truncate">{mine && bought ? "Comprado" : text}</span>
     </span>
   );
 }
@@ -294,26 +304,46 @@ function patchIdeas(
 }
 
 /**
- * «Lo regalo yo» y «Quitar tu marca» de una idea de la ficha. Como en su
- * lista, una idea la regala una sola persona: si la ha cogido otra con quien
- * compartes la ficha, no se ofrece.
+ * Lo que haces con una idea de la ficha que regalas: marcarla con «Lo regalo
+ * yo» o «Me apunto» (es la misma mutation), decir que está comprada, dividirla
+ * y quitar tu marca, que deja la de los demás.
  */
 export function useIdeaClaim(idea: SavedIdea) {
   const { personId } = idea;
   const claim = useMutation(api.savedIdeas.claim).withOptimisticUpdate((store, { id }) =>
     patchIdeas(store, personId, (ideas) =>
-      // Si ya la regala otra persona, el servidor lo rechaza: no se pisa aquí.
-      ideas.map((i) => (i._id === id && i.givenBy === null ? { ...i, givenBy: "me" as const, giverName: null } : i)),
+      // Al apuntarte aún no sabes si está comprada: lo dice el servidor.
+      ideas.map((i) =>
+        i._id === id && i.givenBy !== "me"
+          ? { ...i, givenBy: "me" as const, parts: i.joinParts, joinParts: null }
+          : i,
+      ),
     ),
   );
   const unclaim = useMutation(api.savedIdeas.unclaim).withOptimisticUpdate((store, { id }) =>
     patchIdeas(store, personId, (ideas) =>
-      ideas.map((i) => (i._id === id && i.givenBy === "me" ? { ...i, givenBy: null, giverName: null, bought: false, parts: null } : i)),
+      ideas.map((i) =>
+        i._id === id && i.givenBy === "me"
+          ? {
+              ...i,
+              givenBy: i.otherGivers.length > 0 ? ("other" as const) : null,
+              bought: false,
+              boughtBy: null,
+              buyerName: null,
+              parts: null,
+              joinParts: i.otherGivers.length > 0 ? joinPartsAfterLeaving(i.parts, i.otherGivers.length) : null,
+            }
+          : i,
+      ),
     ),
   );
   const setBought = useMutation(api.savedIdeas.setBought).withOptimisticUpdate((store, { id, bought }) =>
     patchIdeas(store, personId, (ideas) =>
-      ideas.map((i) => (i._id === id && i.givenBy === "me" ? { ...i, bought } : i)),
+      ideas.map((i) =>
+        i._id === id && i.givenBy === "me"
+          ? { ...i, bought, boughtBy: bought ? ("me" as const) : null, buyerName: null }
+          : i,
+      ),
     ),
   );
   const setParts = useMutation(api.savedIdeas.setParts).withOptimisticUpdate((store, { id, parts }) =>
@@ -411,7 +441,7 @@ export function useClaimBought() {
 
 /**
  * El «⋯» de una idea guardada, sugerida o tuya: «Lo regalo yo» si nadie la ha
- * cogido, «Ya lo he comprado» si la regalas tú, pasarla al historial, moverla a otra ocasión (las que vienen y «Sin
+ * cogido, «Me apunto» si la regala otra persona, «Ya lo he comprado» si la regalas tú, pasarla al historial, moverla a otra ocasión (las que vienen y «Sin
  * ocasión», nunca donde ya está), quitar tu marca y quitarla. El primer grupo
  * son las acciones que la hoja enseña como botones. Una idea comprada no se
  * quita de golpe: antes hay que quitar tu marca.
@@ -436,6 +466,7 @@ export function useIdeaMenu(
     {
       actions: [
         ...(idea.givenBy === null ? [{ label: "Lo regalo yo", icon: Gift, onSelect: claim }] : []),
+        ...(idea.joinParts !== null ? [{ label: "Me apunto", icon: Plus, onSelect: claim }] : []),
         ...(idea.givenBy === "me" && !idea.bought && canBuyIdea(idea)
           ? [{ label: "Ya lo he comprado", icon: ShoppingBag, onSelect: () => setBought(true) }]
           : []),
@@ -460,7 +491,13 @@ export function useIdeaMenu(
     {
       actions: [
         ...(idea.bought
-          ? [{ label: "Aún no lo he comprado", icon: Undo2, onSelect: () => setBought(false) }]
+          ? [
+              {
+                label: idea.otherGivers.length > 0 ? "Aún no está comprado" : "Aún no lo he comprado",
+                icon: Undo2,
+                onSelect: () => setBought(false),
+              },
+            ]
           : []),
         ...(idea.givenBy === "me"
           ? [{ label: "Quitar tu marca", icon: X, destructive: true, onSelect: unclaim }]

@@ -102,7 +102,7 @@ export function GiftAskCard({ className }: { className?: string }) {
 
 function GiftAskSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
   const create = useMutation(api.giftHistory.create);
-  const removeSavedIdea = useMutation(api.savedIdeas.remove);
+  const giveIdea = useMutation(api.savedIdeas.give);
   const [name, setName] = useState("");
   // La idea guardada elegida con un atajo: al guardar sale de las guardadas,
   // como con «Lo regalé». Escribir otra cosa la suelta.
@@ -122,16 +122,14 @@ function GiftAskSheet({ ask, onClose }: { ask: Ask; onClose: () => void }) {
     setError(null);
     setSaving(true);
     try {
-      await create({
-        personId: ask.personId,
-        giftName: name.trim(),
+      const entry = {
         occasionLabel: ask.label,
         year: ask.askYear,
         reaction,
         priceCents: priceCents ?? undefined,
-      });
-      // Si falla, el regalo ya está en el historial: la idea se quita a mano.
-      if (ideaId) await removeSavedIdea({ id: ideaId }).catch(() => {});
+      };
+      if (ideaId) await giveIdea({ id: ideaId, ...entry });
+      else await create({ personId: ask.personId, giftName: name.trim(), ...entry });
       toast.success("Guardado");
       onClose();
     } catch (err) {

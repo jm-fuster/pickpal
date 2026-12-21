@@ -1,4 +1,5 @@
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { v, ConvexError } from "convex/values";
 import { requireUser } from "./auth";
 import { assertPersonAccess, personHasAccess } from "./personShares";
@@ -40,58 +41,72 @@ export const getByPerson = query({
   },
 });
 
+/** Lo que se cuenta de un regalo, aparte de cuál fue y para quién. */
+export const historyFields = {
+  occasionLabel: v.string(),
+  year: v.optional(v.number()),
+  reaction: v.union(v.literal("loved"), v.literal("ok"), v.literal("bad")),
+  notes: v.optional(v.string()),
+  priceCents: v.optional(v.number()),
+};
+
+type HistoryEntry = {
+  personId: Id<"people">;
+  giftName: string;
+  occasionLabel: string;
+  year?: number;
+  reaction: (typeof ALLOWED_REACTIONS)[number];
+  notes?: string;
+  priceCents?: number;
+};
+
+/** Valida y apunta un regalo. Lo usan `create` y `savedIdeas.give`. */
+export async function addHistoryEntry(ctx: MutationCtx, clerkUserId: string, args: HistoryEntry) {
+  // Cualquiera con acceso a la ficha registra regalos, no solo el dueño;
+  // la fila queda con su clerkUserId como autoría.
+  await assertPersonAccess(ctx, args.personId, clerkUserId);
+
+  const name = args.giftName.trim();
+  if (name.length === 0) throw new ConvexError("El nombre del regalo es obligatorio.");
+  if (name.length > MAX_GIFT_NAME) throw new ConvexError("Nombre del regalo demasiado largo.");
+
+  const occasion = args.occasionLabel.trim();
+  if (occasion.length === 0) throw new ConvexError("La ocasión es obligatoria.");
+  if (occasion.length > MAX_OCCASION) throw new ConvexError("Ocasión demasiado larga.");
+
+  if (args.notes !== undefined && args.notes.length > MAX_NOTES) {
+    throw new ConvexError("Notas demasiado largas.");
+  }
+  if (args.year !== undefined) {
+    if (!Number.isInteger(args.year) || args.year < MIN_YEAR || args.year > MAX_YEAR) {
+      throw new ConvexError("Año inválido.");
+    }
+  }
+  if (!ALLOWED_REACTIONS.includes(args.reaction)) {
+    throw new ConvexError("Reacción inválida.");
+  }
+  assertValidPrice(args.priceCents);
+  // Después de validar, para que un error no gaste cupo. Sin tope, quien
+  // tiene una ficha compartida podía llenarla de filas hasta que ni su dueño
+  // pudiera abrirla ni borrarla.
+  await checkAndIncrement(ctx, clerkUserId, "create_gift_history", CREATE_GIFT_HISTORY_DAILY_LIMIT);
+
+  await ctx.db.insert("giftHistory", {
+    clerkUserId,
+    personId: args.personId,
+    giftName: name,
+    occasionLabel: occasion,
+    year: args.year,
+    reaction: args.reaction,
+    notes: args.notes,
+    priceCents: args.priceCents,
+  });
+}
+
 export const create = mutation({
-  args: {
-    personId: v.id("people"),
-    giftName: v.string(),
-    occasionLabel: v.string(),
-    year: v.optional(v.number()),
-    reaction: v.union(v.literal("loved"), v.literal("ok"), v.literal("bad")),
-    notes: v.optional(v.string()),
-    priceCents: v.optional(v.number()),
-  },
+  args: { personId: v.id("people"), giftName: v.string(), ...historyFields },
   handler: async (ctx, args) => {
-    const clerkUserId = await requireUser(ctx);
-
-    // Cualquiera con acceso a la ficha registra regalos, no solo el dueño;
-    // la fila queda con su clerkUserId como autoría.
-    await assertPersonAccess(ctx, args.personId, clerkUserId);
-
-    const name = args.giftName.trim();
-    if (name.length === 0) throw new ConvexError("El nombre del regalo es obligatorio.");
-    if (name.length > MAX_GIFT_NAME) throw new ConvexError("Nombre del regalo demasiado largo.");
-
-    const occasion = args.occasionLabel.trim();
-    if (occasion.length === 0) throw new ConvexError("La ocasión es obligatoria.");
-    if (occasion.length > MAX_OCCASION) throw new ConvexError("Ocasión demasiado larga.");
-
-    if (args.notes !== undefined && args.notes.length > MAX_NOTES) {
-      throw new ConvexError("Notas demasiado largas.");
-    }
-    if (args.year !== undefined) {
-      if (!Number.isInteger(args.year) || args.year < MIN_YEAR || args.year > MAX_YEAR) {
-        throw new ConvexError("Año inválido.");
-      }
-    }
-    if (!ALLOWED_REACTIONS.includes(args.reaction)) {
-      throw new ConvexError("Reacción inválida.");
-    }
-    assertValidPrice(args.priceCents);
-    // Después de validar, para que un error no gaste cupo. Sin tope, quien
-    // tiene una ficha compartida podía llenarla de filas hasta que ni su dueño
-    // pudiera abrirla ni borrarla.
-    await checkAndIncrement(ctx, clerkUserId, "create_gift_history", CREATE_GIFT_HISTORY_DAILY_LIMIT);
-
-    await ctx.db.insert("giftHistory", {
-      clerkUserId,
-      personId: args.personId,
-      giftName: name,
-      occasionLabel: occasion,
-      year: args.year,
-      reaction: args.reaction,
-      notes: args.notes,
-      priceCents: args.priceCents,
-    });
+    await addHistoryEntry(ctx, await requireUser(ctx), args);
   },
 });
 

@@ -1,6 +1,7 @@
 import { query, QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./auth";
+import { giftView, ideasGivenBy, withoutGiverFields } from "./ideaMarks";
 import { personHasAccess } from "./personShares";
 import { compareListItems } from "./lists";
 
@@ -45,8 +46,8 @@ const limpiar = <T extends Record<string, unknown>>(row: T) => {
  * exportado no llevaría a ninguna parte (docs/encargo-ocasiones.md). La foto
  * de una idea apuntada a mano, por su dirección (`fotoUrl`), como las de «Mi
  * lista»: el id del archivo fuera de la base de datos no sirve de nada.
- * `loRegalasTu` dice si la marcaste con «Lo regalo yo»; la marca de otra
- * persona (su id, su nombre, si ya la compró y entre cuántos) es suya y no sale.
+ * `loRegalasTu` dice si la regalas, sola o con otros; quién más la regala
+ * y quién la compró, si no fuiste tú, es cosa suya y no sale.
  */
 const conOcasion = async (
   ctx: QueryCtx,
@@ -54,19 +55,19 @@ const conOcasion = async (
   fechas: Doc<"importantDates">[],
   clerkUserId: string,
 ) => {
-  const { importantDateId, photoStorageId, giverClerkUserId, giverName, boughtAt, parts, ...resto } = limpiar(idea);
-  void giverName;
+  const { importantDateId, photoStorageId, ...resto } = limpiar(withoutGiverFields(idea));
   const ocasion = fechas.find((f) => f._id === importantDateId)?.label ?? "Sin ocasión";
   const fotoUrl = photoStorageId ? await ctx.storage.getUrl(photoStorageId) : null;
-  const loRegalasTu = giverClerkUserId === clerkUserId;
+  const regalo = await giftView(ctx, idea, clerkUserId);
   return {
     ...resto,
     ocasion,
     fotoUrl,
-    loRegalasTu,
-    comprado: loRegalasTu && boughtAt !== undefined,
+    loRegalasTu: regalo.givenBy === "me",
+    comprado: regalo.bought,
+    loCompraste: regalo.boughtBy === "me",
     // Entre cuántos se paga, contándote; `null` si no lo divides.
-    entreCuantos: loRegalasTu ? (parts ?? null) : null,
+    entreCuantos: regalo.parts,
   };
 };
 
@@ -135,10 +136,7 @@ export const mine = query({
       .collect();
     // Las ideas que dijiste que regalabas («Lo regalo yo»), para ponerlas en
     // su ficha compartida; las de tus fichas ya salen con `loRegalasTu`.
-    const ideasQueRegalas = await ctx.db
-      .query("savedIdeas")
-      .withIndex("by_giver", (q) => q.eq("giverClerkUserId", clerkUserId))
-      .take(1000);
+    const ideasQueRegalas = await ideasGivenBy(ctx, clerkUserId, 1000);
     const fichasQueTeComparten = await Promise.all(
       misAccesosCompartidos.map(async (s) => {
         const [persona, ideasGeneradas] = await Promise.all([
@@ -156,9 +154,21 @@ export const mine = query({
           // La relación que elegiste tú para ella; vacío, la de quien la creó.
           relacion: s.relationship ?? null,
           ideasGeneradasPorLaIA: ideasGeneradas.map(limpiar),
-          ideasQueVasARegalar: ideasQueRegalas
-            .filter((i) => i.personId === s.personId)
-            .map((i) => ({ titulo: i.title, precioMinEuros: i.priceMinEuros, precioMaxEuros: i.priceMaxEuros, comprado: i.boughtAt !== undefined, entreCuantos: i.parts ?? null })),
+          ideasQueVasARegalar: await Promise.all(
+            ideasQueRegalas
+              .filter((i) => i.personId === s.personId)
+              .map(async (i) => {
+                const regalo = await giftView(ctx, i, clerkUserId);
+                return {
+                  titulo: i.title,
+                  precioMinEuros: i.priceMinEuros,
+                  precioMaxEuros: i.priceMaxEuros,
+                  comprado: regalo.bought,
+                  loCompraste: regalo.boughtBy === "me",
+                  entreCuantos: regalo.parts,
+                };
+              }),
+          ),
         };
       }),
     );

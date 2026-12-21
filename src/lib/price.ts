@@ -187,6 +187,15 @@ export function shareCents(cents: number, parts: number | null): number {
   return parts === null ? cents : Math.max(1, Math.round(cents / parts));
 }
 
+/**
+ * Lo que ponéis entre los `givers` de la ficha, para el historial, que es de
+ * todos: 90 € entre 3 con dos en PickPal son 60 €. Si estáis todos, el precio
+ * entero, sin perder céntimos.
+ */
+export function givenCents(cents: number, parts: number | null, givers: number): number {
+  return parts === null ? cents : Math.max(1, Math.round((cents * Math.min(givers, parts)) / parts));
+}
+
 /** Lo mismo con una horquilla: 40–60 € entre 2 son 20–30 €. */
 export function sharePrice(price: PriceRange, parts: number | null): PriceRange {
   return { minCents: shareCents(price.minCents, parts), maxCents: shareCents(price.maxCents, parts) };

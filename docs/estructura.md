@@ -12,7 +12,7 @@
 ```
 pickpal/
 ├── convex/                          # backend: base de datos y lógica de servidor
-│   ├── schema.ts                    # las 17 tablas
+│   ├── schema.ts                    # las 20 tablas
 │   ├── auth.ts                      # requireUser(ctx) → identity.subject
 │   ├── auth.config.ts               # valida el JWT de Clerk (plantilla "convex")
 │   ├── validators.ts                # revalidación server-side; espeja los Zod de src/lib
@@ -114,7 +114,7 @@ pickpal/
 
 ## Schema de base de datos (Convex)
 
-Diecisiete tablas. Casi todas llevan el `clerkUserId` de su dueño o autor
+Veinte tablas. Casi todas llevan el `clerkUserId` de su dueño o autor
 denormalizado para comprobar el acceso en cada función; `importantDates` cuelga
 de la persona y hereda de ella el control de acceso, y las siete de «Mi lista»
 llevan `ownerClerkUserId` (y `readerClerkUserId` las de permisos, marcas, bloqueos y avisos;
@@ -134,6 +134,7 @@ desincronice otra vez.
 | `rateLimitBuckets` | Contador genérico por cubo y día: personas, fechas, ideas guardadas, invitaciones y «Mi lista». Las cifras, en [`security.md`](security.md) §4 | `by_user_day_bucket` |
 | `recommendations` | La tanda generada, cacheada por persona, ocasión y tipo | `by_user_person_occasion_type`, `by_person` |
 | `savedIdeas` | Ideas guardadas con el pulgar arriba | `by_person`, `by_user` |
+| `ideaGivers` | Quién regala cada idea: una fila por persona, con su nombre de pila («Lo regalo yo», «Me apunto») | `by_idea`, `by_user_person` |
 | `giftHistory` | Qué se regaló, en qué año y qué cara puso | `by_person` |
 | `personShares` | Con quién más se comparte una ficha | `by_person`, `by_person_and_user`, `by_user` |
 | `managedLists` | Una lista que alguien lleva para otra persona sin cuenta (casi siempre un niño): quién la lleva, para quién es y su ficha | `by_manager` |

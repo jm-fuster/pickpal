@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitsBudget, formatShare, shareCents, occasionBudget, formatApproxPrice, formatPrice, spendSummary, parsePriceInput, priceInputValue, splitTrailingPrice } from "./price";
+import { fitsBudget, formatShare, givenCents, shareCents, occasionBudget, formatApproxPrice, formatPrice, spendSummary, parsePriceInput, priceInputValue, splitTrailingPrice } from "./price";
 
 describe("splitTrailingPrice", () => {
   it("separa el importe con moneda del final", () => {
@@ -154,6 +154,12 @@ describe("a medias", () => {
     expect(shareCents(10000, 3)).toBe(3333);
     expect(shareCents(9000, null)).toBe(9000);
     expect(shareCents(1, 20)).toBe(1);
+  });
+
+  it("lo que ponéis entre los de la ficha", () => {
+    expect(givenCents(9000, 3, 2)).toBe(6000);
+    expect(givenCents(10000, 3, 3)).toBe(10000);
+    expect(givenCents(9000, null, 1)).toBe(9000);
   });
 
   it("escrita: a ojo, exacta y con horquilla", () => {

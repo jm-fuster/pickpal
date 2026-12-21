@@ -125,33 +125,48 @@ la tienda.
 **«Lo regalo yo» en las ideas (`savedIdeas.claim`, 12-dic-2026).** Marcar,
 desmarcar y poner precio a una idea pasan por `assertPersonAccess` con la
 ficha de la idea (`ideaWithAccess`), con el mismo «No autorizado» si no
-existe. Una idea la marca una sola persona: `claim` rechaza la de otra y
-`unclaim` solo quita la propia. Se guarda `giverClerkUserId` y el nombre
-de pila del JWT (`giverName`, como `personShares.ownerName`), pero
-`getByPerson` nunca devuelve el id: lo convierte en `givenBy` («me» /
-«other») y el nombre. `setPrice` valida con `validateListItemPrice` y deja
+existe. Desde el 21-dic-2026 una idea la pueden regalar varias personas
+(«Me apunto»): una fila de `ideaGivers` por cada una, con su `clerkUserId` y
+el nombre de pila del JWT, hasta 20. `claim` y `unclaim` solo tocan la fila
+propia. Los ids no salen nunca: `giftView` (`convex/ideaMarks.ts`) devuelve
+`givenBy` («me» / «other») y nombres de pila, y es la única forma de sacar
+estos datos. `setPrice` valida con `validateListItemPrice` y deja
 el precio cerrado (mínimo = máximo). `savedIdeas.myGifts` lee por el índice
-`by_giver` con la sesión y vuelve a comprobar el acceso a cada ficha. La
+`by_user_person` con la sesión y vuelve a comprobar el acceso a cada ficha. La
 marca se quita con `clearIdeaMarks` (`convex/ideaMarks.ts`) al irse de la
 ficha (`personShares.leave`) y al borrar la cuenta, antes de la cascada. En
 la exportación, cada idea lleva `loRegalasTu` y las fichas que te comparten
 `ideasQueVasARegalar`; la marca de otra persona no sale.
 
+**Las marcas antiguas.** Hasta el 21-dic-2026 la marca vivía en la propia idea
+(`giverClerkUserId`, `giverName`). `giversOf` lee de los dos sitios y toda
+mutation la pasa a su fila; `migrations:moveIdeaMarks` mueve el resto (admite
+`dryRun`). Código nuevo: siempre por `ideaMarks.ts`, nunca leyendo esos
+campos. Se retiran cuando la migración dé 0 en producción.
+
+**«Ya se lo he regalado» en una idea (`savedIdeas.give`, 21-dic-2026).**
+Apunta en el historial y borra la idea en la misma transacción. Con varias
+personas regalando lo mismo, dos toques a la vez dejarían el regalo dos veces
+en el historial; así el segundo falla porque la idea ya no está.
+
 **«Ya lo he comprado» (`savedIdeas.setBought` y `lists.setClaimBought`,
-21-dic-2026).** Lo pone y lo quita solo quien tiene la marca
-(`giverClerkUserId` tras `ideaWithAccess`; `assertOwnClaim` y sin dar por
-regalada). Es un `boughtAt` en la propia marca y **solo lo ve esa persona**:
-`getByPerson` quita el campo y devuelve `bought` cierto solo en la tuya;
-`forPerson` y `managedItems`, igual. El dueño de la lista no lo recibe ni en
-su exportación. Se va con la marca (`NO_MARK` en `ideaMarks.ts` lo limpia todo
-junto: un campo nuevo de la marca se añade ahí). Sin cubo: reescribe una fila
+21-dic-2026).** En una lista lo pone y lo quita solo quien tiene la marca
+(`assertOwnClaim` y sin dar por regalada), es un `boughtAt` en la marca y
+**solo lo ve esa persona** (`forPerson`, `managedItems`). En una idea va en la
+idea (`boughtAt`, `boughtByClerkUserId`): lo pone o lo quita cualquiera de
+quienes la regalan y lo ven solo ellos, con el nombre de quien la compró; el
+resto de la ficha recibe `bought: false`. El dueño de la lista no lo recibe ni en
+su exportación. En la idea se borra si se va quien
+la compró o si ya no la regala nadie (`NO_GIFT` en `ideaMarks.ts`: un campo
+nuevo del regalo se añade ahí). Sin cubo: reescribe una fila
 tuya, como `setClaimPrice`.
 
 **Entre cuántos se paga (`savedIdeas.setParts` y `lists.setClaimParts`,
-21-dic-2026).** Mismas reglas que «Ya lo he comprado»: lo cambia solo quien
-tiene la marca, lo ve solo esa persona (`parts` es `null` para los demás) y se
-va con ella. `validateParts` admite enteros de 2 a 20; `null` deja de dividir.
-No se guarda con quién. Sin cubo, por lo mismo.
+21-dic-2026).** Mismas reglas que «Ya lo he comprado». `validateParts` admite
+enteros de 2 a 20; `null` deja de dividir, y en una idea nunca puede ser menos
+que las personas apuntadas. Quien no participa recibe `parts: null` y
+`joinParts`, entre cuántos quedaría si se apunta: lo necesita para saber
+cuánto pondría. Sin cubo, por lo mismo.
 
 **Precio propio de una marca de lista (`lists.setClaimPrice`, 12-dic-2026).**
 Solo quien marcó (`assertOwnClaim`) y solo mientras no la ha dado por

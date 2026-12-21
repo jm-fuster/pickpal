@@ -206,31 +206,43 @@ export default defineSchema({
     // (nunca descargada de la tienda), con las mismas reglas que las de «Mi
     // lista». Se borra con la idea, con la ficha y con la cuenta.
     photoStorageId: v.optional(v.id("_storage")),
-    // «Lo regalo yo» en una idea de la ficha (12-dic-2026): quién la va a
-    // regalar, como mucho una persona. Lo escriben solo `savedIdeas.claim` y
-    // `savedIdeas.unclaim`; nunca sale tal cual: `getByPerson` lo convierte
-    // en `givenBy` («me» / «other»). Se borra al irse de la ficha y con la
-    // cuenta (`clearIdeaMarks`).
+    // Marca antigua de «Lo regalo yo», de cuando una idea la regalaba una sola
+    // persona (12 a 21-dic-2026). Ahora van en `ideaGivers`: no se escriben
+    // más, y se retiran cuando `migrations:moveIdeaMarks` haya corrido en
+    // producción.
     giverClerkUserId: v.optional(v.string()),
-    // Su nombre de pila, del JWT al marcar, para «Lo regala Ana» en las
-    // fichas compartidas: Convex no guarda nombres.
     giverName: v.optional(v.string()),
-    // «Ya lo he comprado» (21-dic-2026): cuándo lo dijo quien la regala. Solo
-    // lo escribe `savedIdeas.setBought`, solo lo ve esa persona y se va con la
-    // marca.
+    // «Ya lo he comprado»: cuándo y quién de los que la regalan. Los escribe
+    // solo `savedIdeas.setBought`, lo ven solo ellos (con el nombre, nunca el
+    // id) y se borran cuando ya no la regala nadie o se sale quien la compró.
     boughtAt: v.optional(v.number()),
-    // Entre cuántos se paga, contándole (`savedIdeas.setParts`): de 2 a 20;
-    // vacío, sin dividir. Mismo trato que `boughtAt`.
+    boughtByClerkUserId: v.optional(v.string()),
+    // Entre cuántos se paga: de 2 a 20 y nunca menos que los que la regalan;
+    // vacío, sin dividir. Puede haber más partes que filas en `ideaGivers`:
+    // alguno puede no usar PickPal.
     parts: v.optional(v.number()),
   })
     .index("by_person", ["personId"])
     .index("by_user", ["clerkUserId"])
-    // «Lo que vas a regalar»: las ideas que has marcado, en todas tus fichas.
+    // Solo para la marca antigua (ver `giverClerkUserId`).
     .index("by_giver", ["giverClerkUserId"])
     // Para que borrar un evento encuentre sus ideas sin recorrer la ficha.
     .index("by_important_date", ["importantDateId"])
     // Para que el barrido de fotos huérfanas no borre la de una idea.
     .index("by_photo", ["photoStorageId"]),
+
+  // Quién regala cada idea de una ficha («Lo regalo yo» y «Me apunto»,
+  // convex/ideaMarks.ts). El nombre de pila sale del JWT al apuntarse, porque
+  // Convex no guarda nombres; el id no sale nunca del servidor. Se borran con
+  // la idea, al irse de la ficha y con la cuenta.
+  ideaGivers: defineTable({
+    ideaId: v.id("savedIdeas"),
+    personId: v.id("people"),
+    clerkUserId: v.string(),
+    name: v.optional(v.string()),
+  })
+    .index("by_idea", ["ideaId"])
+    .index("by_user_person", ["clerkUserId", "personId"]),
 
   giftHistory: defineTable({
     // Quién lo registró, no necesariamente quién es dueño de la persona:

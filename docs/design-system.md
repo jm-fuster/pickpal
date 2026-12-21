@@ -2251,7 +2251,7 @@ La pestaña «Regalos» mezclaba dos criterios: arriba, la próxima ocasión con
 
 Hasta hoy solo se podía decir «Lo regalo yo» de lo que venía de su lista; una idea tuya o una sugerencia guardada solo tenía «Ya se lo he regalado». Con cinco ideas para un cumpleaños no había forma de decir «es esta». Maqueta HTML aprobada por Jorge.
 
-- **Marca sobre la foto** (`GiverPill` en `ideaParts.tsx`, arriba a la izquierda): «✓ Lo regalas tú» en `bg-brand-secondary` (texto `primary-foreground`; en oscuro `secondary-foreground`, que la terracota clara no aguanta el blanco) y la tesela con `border-brand-secondary/50`. Si la ha cogido otra persona de la ficha, «Lo regala Ana» en `bg-card/90 text-muted-foreground`. Lo que marcaste de su lista lleva la misma marca: en «Lo que tienes pensado» ya conviven candidatas y elegidas.
+- **Marca sobre la foto** (`GiverPill` en `ideaParts.tsx`, arriba a la izquierda): «✓ Lo regalas tú» en `bg-brand-secondary` (texto `primary-foreground`; en oscuro `secondary-foreground`, que la terracota clara no aguanta el blanco) y la tesela con `border-brand-secondary/50`. Si la ha cogido otra persona de la ficha (y desde el 21-dic puedes apuntarte, ver «Me apunto»), «Lo regala Ana» en `bg-card/90 text-muted-foreground`. Lo que marcaste de su lista lleva la misma marca: en «Lo que tienes pensado» ya conviven candidatas y elegidas.
 - **Orden:** lo de su lista, luego tus ideas marcadas, luego el resto de más a menos seguro (`byOriginThenNewest`).
 - **Hoja:** sin marcar, «Lo regalo yo» (primario, `lg`) encima de «Ya se lo he regalado» (`outline lg`, ahora con `Check`). Marcada por ti, «✓ Lo regalas tú» (`text-brand-secondary`) bajo el precio, y el precio se cambia tocándolo (`PriceEditor`: botón con `PencilLine` que pasa a un campo en euros; Enter o salir guarda, Escape no). En lo de su lista, vaciarlo vuelve al precio que puso ella. Marcada por otro, «Lo regala Ana» en `muted`.
 - **«⋯»:** «Lo regalo yo» si nadie la tiene; «Quitar tu marca» (destructivo) junto a «Quitar idea» si es tuya.
@@ -2274,13 +2274,25 @@ El paso entre «Lo regalo yo» y «Ya se lo he regalado»: saber si el regalo ya
 
 ### Dividir el precio (21-dic-2026)
 
-Lo que marcas con «Lo regalo yo» se puede pagar entre varios. Maqueta HTML aprobada por Jorge. No pregunta con quién: un nombre suelto no haría nada en la app y sería un dato más de alguien sin cuenta.
+Lo que marcas con «Lo regalo yo» se puede pagar entre varios. Maqueta HTML aprobada por Jorge. No pregunta con quién: un nombre suelto no haría nada en la app y sería un dato más de alguien sin cuenta. Si la otra persona tiene la ficha, se apunta ella (ver «Me apunto»).
 
 - **Hoja (`SplitPrice`):** «Dividir» (`ghost sm`) junto al precio. Al tocarlo pasa a un contador debajo, `− Entre 3 +`, con lo que pone cada uno a la derecha («unos 30 € cada uno», `text-sm font-medium`). Empieza en 2, el tope es 20 y bajar de 2 vuelve a no dividir. Botones de 36 × 40, 44 en táctil, con `Minus` y `Plus`. El foco pasa al botón que ocupa el lugar del que desaparece.
 - **El precio de arriba es siempre el del regalo entero**, y el lápiz cambia ese. Con horquilla se divide la horquilla: 40–60 € entre 2 son 20–30 €. Sin precio no sale «Dividir».
 - **Tesela:** tu parte, «unos 30 € · entre 3» (`ideaTilePrice`, `itemTilePrice`).
 - **«Lo que vas a regalar» y su total** cuentan tu parte. **«Ya se lo he regalado»** la propone como precio, así que el gasto por persona es lo que has puesto tú.
 - Vale en las ideas, en la lista de otra persona y en una lista que llevas tú. El reparto está en `shareCents` y `formatShare` (`src/lib/price.ts`): partes iguales, al céntimo.
+
+### Me apunto (21-dic-2026)
+
+En una ficha compartida, varias personas pueden regalar la misma idea. Maqueta HTML aprobada por Jorge. Solo en las ideas: apuntarse a algo de la lista de otra persona queda fuera.
+
+- **Hoja, si la regala otra persona:** «Lo regala Ana» en `muted` y el botón principal «Me apunto · unos 45 €» (`Plus`), con lo que pondrías tú. Sin precio, «Me apunto» a secas. También en el «⋯».
+- **Hoja, ya apuntado:** «Lo regaláis Ana y tú» con `Users` en `text-brand-secondary` y, si está comprado, otra línea «Lo ha comprado Ana» con `ShoppingBag` en `text-brand`. El botón principal sigue siendo el paso siguiente.
+- **Tesela (`GiverPill`):** «Con Ana» (`Users`) en el mismo relleno terracota que «Lo regalas tú»; con más gente, «Con Ana y 1 más». «Comprado» sigue mandando sobre las dos. Si no participas, «Lo regalan Ana y Luis» en `muted`.
+- **Reparto:** quien se apunta ocupa una parte libre («Entre 3» y solo erais uno) o añade otra. El contador no baja del número de apuntados. Al salir alguien hay una parte menos; si era quien lo compró, deja de constar como comprado.
+- **Comprado** lo pone y lo quita cualquiera de los que regalan («Aún no está comprado» en el «⋯» si sois varios).
+- **«Ya se lo he regalado»** lo apunta uno por todos. El precio se titula «Precio, entre Ana y tú (opcional)» y propone lo que ponéis entre los apuntados: el regalo entero, o 60 € de 90 € si va entre 3 y en la app sois dos.
+- Los nombres se juntan con `joinNames` (`src/lib/givers.ts`).
 
 ### Una forma por acción (coherencia de la ficha, 14-oct-2026)
 

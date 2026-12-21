@@ -31,11 +31,12 @@ import { TheirListsCard } from "@/components/people/TheirListsCard";
 import { CareCard, TastesCard, type AboutFields, type BlockEditing } from "@/components/people/AboutPersonCard";
 import { BirthProfileOffer, loadImportantDateForm } from "@/components/people/OccasionForms";
 import { GiftHistoryCard, loadGiftHistoryForm } from "@/components/people/GiftHistoryCard";
-import { ideaShareCents, type GiveTarget, type SharedList } from "@/components/people/ideaParts";
+import { ideaGivenCents, type GiveTarget, type SharedList } from "@/components/people/ideaParts";
 import { cn } from "@/lib/utils";
 import { JUST_CREATED_PARAM, NEW_OCCASION, OCCASION_PARAM } from "@/lib/options";
 import { closestOccasionLabel } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
+import { joinNames } from "@/lib/givers";
 import { occasionChips, selectedChip, type OccasionKey } from "@/lib/occasions";
 import { ALL_STORES, sanitizeFavoriteStores, type StoreId } from "@/lib/stores";
 import { showsInProfile } from "../../../../../convex/birth";
@@ -66,7 +67,7 @@ function PersonDetailContent({
   person,
   dates,
   giftHistory,
-  savedIdeas,
+  savedIdeas: currentIdeas,
   lists,
   people,
   favoriteStores,
@@ -92,7 +93,7 @@ function PersonDetailContent({
   const updatePerson = useMutation(api.people.update);
   const removePerson = useMutation(api.people.remove);
   const removeDate = useMutation(api.importantDates.remove);
-  const removeSavedIdea = useMutation(api.savedIdeas.remove);
+  const giveIdea = useMutation(api.savedIdeas.give);
   const createHistoryEntry = useMutation(api.giftHistory.create);
   const markGiven = useMutation(api.lists.markGiven);
 
@@ -126,6 +127,11 @@ function PersonDetailContent({
   const [giving, setGiving] = useState<GiveTarget | null>(null);
   // La tesela que acaba de pasar al historial lleva el sello hasta que sale.
   const [stamped, setStamped] = useState<string | null>(null);
+  // La idea que acaba de pasar al historial: el servidor ya la ha quitado, pero
+  // su tesela sigue un segundo en su sitio con el sello.
+  const [leaving, setLeaving] = useState<SavedIdeas[number] | null>(null);
+  const savedIdeas =
+    leaving && !currentIdeas.some((s) => s._id === leaving._id) ? [...currentIdeas, leaving] : currentIdeas;
   const [historyFresh, setHistoryFresh] = useState(0);
   const [tab, setTab] = useState<Tab>(justCreated && isOwner ? "sobre" : "regalos");
   const panels = useSwapIn<HTMLDivElement>(tab);
@@ -181,28 +187,38 @@ function PersonDetailContent({
   // ideas; algo de su lista pasa al historial y queda marcado como regalado.
   const handleGiven = async (values: HistoryValues) => {
     if (!giving) return;
-    const title = giving.kind === "idea" ? giving.idea.title : giving.title;
-    await createHistoryEntry({
-      personId: id,
-      giftName: title,
-      occasionLabel: values.occasionLabel,
-      year: values.year,
-      reaction: values.reaction,
-      notes: values.notes,
-      priceCents: values.priceCents,
-    });
+    if (giving.kind === "idea") {
+      const { idea } = giving;
+      // Antes de llamar: al contestar el servidor, la idea ya no está.
+      setLeaving(idea);
+      try {
+        // Historial e idea a la vez: si otra persona la ha pasado ya, falla en
+        // lugar de apuntarla dos veces.
+        await giveIdea({ id: idea._id, ...values });
+      } catch (err) {
+        setLeaving(null);
+        throw err;
+      }
+      setStamped(idea._id);
+      setTimeout(() => {
+        setLeaving(null);
+        setStamped(null);
+        setHistoryFresh((n) => n + 1);
+      }, STAMP_MS);
+      return;
+    }
+    await createHistoryEntry({ personId: id, giftName: giving.title, ...values });
     // Ya está en el historial y el diálogo se cierra. La tesela se queda un
     // segundo con el sello «Regalado» y después sale de lo que tienes pensado.
     const target = giving;
-    setStamped(target.kind === "idea" ? target.idea._id : target.claimId);
+    setStamped(target.claimId);
     void (async () => {
       await new Promise((r) => setTimeout(r, STAMP_MS));
       try {
-        if (target.kind === "idea") await removeSavedIdea({ id: target.idea._id });
-        else await markGiven({ claimId: target.claimId });
+        await markGiven({ claimId: target.claimId });
         setHistoryFresh((n) => n + 1);
       } catch {
-        toast.error("Está en el historial, pero no se pudo quitar de tus ideas");
+        toast.error("Está en el historial, pero no se pudo marcar como regalado");
       } finally {
         setStamped(null);
       }
@@ -427,7 +443,12 @@ function PersonDetailContent({
           giving?.kind === "idea" ? dates.find((d) => d._id === giving.idea.importantDateId)?.label : undefined
         }
         defaultOccasion={(giving?.kind === "claim" && giving.occasionLabel) || closestOccasionLabel(dates)}
-        defaultPriceCents={giving?.kind === "idea" ? ideaShareCents(giving.idea) : giving?.priceCents}
+        defaultPriceCents={giving?.kind === "idea" ? ideaGivenCents(giving.idea) : giving?.priceCents}
+        priceFrom={
+          giving?.kind === "idea" && giving.idea.givenBy === "me" && giving.idea.otherGivers.length > 0
+            ? joinNames(giving.idea.otherGivers, "tú")
+            : undefined
+        }
         onClose={() => setGiving(null)}
         onConfirm={handleGiven}
       />

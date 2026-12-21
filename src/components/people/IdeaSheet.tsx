@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { Check, Gift, PencilLine, ShoppingBag } from "lucide-react";
+import { Check, Gift, PencilLine, Plus, ShoppingBag, Users } from "lucide-react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
@@ -25,6 +25,7 @@ import {
   ideaVisual,
   isOwnIdea,
   itemVisual,
+  joinLabel,
   OriginLabel,
   useClaimBought,
   useClaimMenu,
@@ -39,6 +40,7 @@ import {
   type Visual,
 } from "@/components/people/ideaParts";
 import { SplitPrice } from "@/components/people/SplitPrice";
+import { buyerLine, giversLine } from "@/lib/givers";
 import { linkHostname } from "@/lib/links";
 import { userErrorMessage } from "@/lib/errors";
 import { formatApproxPrice, parsePriceInput, priceInputValue } from "@/lib/price";
@@ -152,6 +154,28 @@ function MineLine({ bought }: { bought: boolean }) {
       <Icon className="size-4 shrink-0" aria-hidden />
       {bought ? "Comprado" : "Lo regalas tú"}
     </p>
+  );
+}
+
+/** Quién la regala y, si la regaláis varios, quién la ha comprado. */
+function GiftLines({ idea }: { idea: SavedIdea }) {
+  const line = giversLine(idea);
+  if (line === null) return null;
+  if (idea.givenBy === "other") return <p className="text-sm text-muted-foreground">{line}</p>;
+  if (idea.otherGivers.length === 0) return <MineLine bought={idea.bought} />;
+  return (
+    <div role="status" className="space-y-1 text-sm font-medium">
+      <p className="flex items-start gap-1.5 text-brand-secondary">
+        <Users className="mt-0.5 size-4 shrink-0" aria-hidden />
+        {line}
+      </p>
+      {idea.bought && (
+        <p className="flex items-start gap-1.5 text-brand">
+          <ShoppingBag className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {buyerLine(idea)}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -302,7 +326,7 @@ export function IdeaSheet({
       title={idea.title}
       price={
         idea.givenBy === "me" ? (
-          <SplitPrice price={ideaRange(idea)} approx={isOwnIdea(idea)} parts={idea.parts} onParts={setParts}>
+          <SplitPrice price={ideaRange(idea)} approx={isOwnIdea(idea)} parts={idea.parts} min={idea.otherGivers.length + 1} onParts={setParts}>
             <PriceEditor
               text={price}
               cents={cents}
@@ -313,18 +337,17 @@ export function IdeaSheet({
           price
         )
       }
-      status={
-        idea.givenBy === "me" ? (
-          <MineLine bought={idea.bought} />
-        ) : idea.givenBy === "other" ? (
-          <p className="text-sm text-muted-foreground">Lo regala {idea.giverName ?? "otra persona"}</p>
-        ) : null
-      }
+      status={idea.givenBy !== null && <GiftLines idea={idea} />}
       nextAction={
         idea.givenBy === null ? (
           <Button size="lg" className="w-full" onClick={() => void claim()}>
             <Gift aria-hidden />
             Lo regalo yo
+          </Button>
+        ) : idea.joinParts !== null ? (
+          <Button size="lg" className="w-full" onClick={() => void claim()}>
+            <Plus aria-hidden />
+            {joinLabel(idea)}
           </Button>
         ) : idea.givenBy === "me" && !idea.bought && canBuyIdea(idea) ? (
           <BuyButton onBuy={() => setBought(true)} />

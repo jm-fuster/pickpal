@@ -3,6 +3,7 @@ import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./auth";
 import { assertPersonAccess, peopleWithAccess } from "./personShares";
+import { ideasGivenBy, MAX_IDEA_MARKS_READ } from "./ideaMarks";
 import { isBirthEvent } from "./birth";
 import { sameOccasion } from "./giftAskRules";
 
@@ -25,14 +26,15 @@ const SAVED_IDEAS_PER_ASK = 3;
 /** Cuántas se leen por ocasión para elegir esas tres. */
 const SAVED_IDEAS_READ = 50;
 
-const certainty = (i: Doc<"savedIdeas">, clerkUserId: string) =>
-  i.giverClerkUserId !== clerkUserId ? 0 : i.boughtAt !== undefined ? 2 : 1;
+const certainty = (i: Doc<"savedIdeas">, given: ReadonlySet<Id<"savedIdeas">>) =>
+  !given.has(i._id) ? 0 : i.boughtAt !== undefined ? 2 : 1;
 
 export const pending = query({
   args: {},
   handler: async (ctx) => {
     const clerkUserId = await requireUser(ctx);
     const people = await peopleWithAccess(ctx, clerkUserId);
+    const given = new Set((await ideasGivenBy(ctx, clerkUserId, MAX_IDEA_MARKS_READ)).map((i) => i._id));
     const out = [];
     for (const person of people) {
       const dates = (
@@ -68,7 +70,7 @@ export const pending = query({
             .take(SAVED_IDEAS_READ)
         )
           // Lo que compraste, luego lo que dijiste que regalabas y luego el resto.
-          .sort((a, b) => certainty(b, clerkUserId) - certainty(a, clerkUserId))
+          .sort((a, b) => certainty(b, given) - certainty(a, given))
           .slice(0, SAVED_IDEAS_PER_ASK)
           .map((i) => ({ id: i._id, title: i.title }));
         out.push({

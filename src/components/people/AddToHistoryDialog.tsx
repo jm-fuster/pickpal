@@ -50,6 +50,7 @@ export function AddToHistoryDialog({
   fixedOccasion,
   defaultOccasion = "",
   defaultPriceCents,
+  priceFrom,
   onClose,
   onConfirm,
 }: {
@@ -60,6 +61,8 @@ export function AddToHistoryDialog({
   defaultOccasion?: string;
   /** Lo que ibas a gastar, si era un precio y no una horquilla: sale relleno. */
   defaultPriceCents?: number | null;
+  /** De quiénes es ese precio, si lo regaláis varios: «Ana y tú». */
+  priceFrom?: string;
   onClose: () => void;
   onConfirm: (values: HistoryValues) => Promise<void>;
 }) {
@@ -158,7 +161,7 @@ export function AddToHistoryDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="history-price">Precio (opcional)</Label>
+            <Label htmlFor="history-price">Precio{priceFrom ? `, entre ${priceFrom}` : ""} (opcional)</Label>
             <PriceInput id="history-price" value={price} onChange={(e) => setPrice(e.target.value)} />
           </div>
           <div className="space-y-2">

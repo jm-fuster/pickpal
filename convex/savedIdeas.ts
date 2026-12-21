@@ -5,7 +5,17 @@ import { requireUser } from "./auth";
 import { checkAndIncrement } from "./rateLimit";
 import { validateListItemPrice, validateOwnIdeaInput, validateParts, validateSavedIdeaInput } from "./validators";
 import { assertPersonAccess, callerFirstName, personHasAccess } from "./personShares";
-import { givenByFor, MAX_IDEA_MARKS_READ, NO_MARK } from "./ideaMarks";
+import {
+  addGiver,
+  giftView,
+  giversOf,
+  ideasGivenBy,
+  MAX_IDEA_MARKS_READ,
+  removeGiver,
+  settleLegacyMark,
+  withoutGiverFields,
+} from "./ideaMarks";
+import { addHistoryEntry, historyFields } from "./giftHistory";
 import { findEventByLabel } from "./eventLabels";
 import { deleteSavedIdea, IDEA_PHOTO_REJECTED, ideaPhotoUrl, isUsablePhoto } from "./ideaPhotos";
 
@@ -74,17 +84,13 @@ export const getByPerson = query({
       .take(200);
     // `photoUrl`: la foto que pegaste en una idea propia, o `null`. El id del
     // archivo no sale: lo ve todo el que tiene la ficha, y no le sirve a nadie
-    // más que para intentar reutilizarlo (`isUsablePhoto`). Tampoco el de quien
-    // la va a regalar: `givenBy` dice si eres tú o es otra persona.
+    // más que para intentar reutilizarlo (`isUsablePhoto`). Tampoco los de
+    // quien la va a regalar: salen sus nombres de pila (`giftView`).
     return Promise.all(
       ideas.map(async (idea) => {
-        const { photoStorageId, giverClerkUserId, giverName, boughtAt, parts, ...rest } = idea;
+        const { photoStorageId, ...rest } = withoutGiverFields(idea);
         void photoStorageId;
-        void giverClerkUserId;
-        void giverName;
-        void boughtAt;
-        void parts;
-        return { ...rest, ...givenByFor(idea, clerkUserId), photoUrl: await ideaPhotoUrl(ctx, idea) };
+        return { ...rest, ...(await giftView(ctx, idea, clerkUserId)), photoUrl: await ideaPhotoUrl(ctx, idea) };
       }),
     );
   },
@@ -277,67 +283,97 @@ async function ideaWithAccess(ctx: MutationCtx, id: Id<"savedIdeas">, clerkUserI
   return idea;
 }
 
+/** Lo mismo, y además quien llama la regala: solo así se compra o se divide. */
+async function ideaGivenByCaller(ctx: MutationCtx, id: Id<"savedIdeas">, clerkUserId: string) {
+  const idea = await ideaWithAccess(ctx, id, clerkUserId);
+  const givers = await giversOf(ctx, idea);
+  if (!givers.some((g) => g.clerkUserId === clerkUserId)) {
+    throw new ConvexError("Márcalo antes con «Lo regalo yo».");
+  }
+  await settleLegacyMark(ctx, idea);
+  return { idea, givers };
+}
+
 /**
- * «Lo regalo yo» en una idea de la ficha, tuya o sugerida (12-dic-2026). Como
- * en su lista, la regala una sola persona: si ya la ha cogido otra con quien
- * compartes la ficha, no se pisa. Marcarla otra vez no hace nada.
+ * «Lo regalo yo» en una idea de la ficha, tuya o sugerida, y «Me apunto» si ya
+ * la regala alguien con quien la compartes (21-dic-2026). Sin invitar ni
+ * aceptar: quien tiene la ficha ya puede editarla entera. Marcarla otra vez no
+ * hace nada.
  */
 export const claim = mutation({
   args: { id: v.id("savedIdeas") },
   handler: async (ctx, { id }) => {
     const clerkUserId = await requireUser(ctx);
     const idea = await ideaWithAccess(ctx, id, clerkUserId);
-    if (idea.giverClerkUserId === clerkUserId) return;
-    if (idea.giverClerkUserId !== undefined) {
-      throw new ConvexError("Ya la regala otra persona.");
+    if ((await addGiver(ctx, idea, clerkUserId, await callerFirstName(ctx))) === "full") {
+      throw new ConvexError("Ya no cabe nadie más en este regalo.");
     }
-    await ctx.db.patch(id, { giverClerkUserId: clerkUserId, giverName: await callerFirstName(ctx) });
   },
 });
 
-/** Quitar tu «Lo regalo yo». La marca de otra persona no se toca. */
+/** Quitar tu «Lo regalo yo». Los demás que la regalan siguen. */
 export const unclaim = mutation({
   args: { id: v.id("savedIdeas") },
   handler: async (ctx, { id }) => {
     const clerkUserId = await requireUser(ctx);
-    const idea = await ideaWithAccess(ctx, id, clerkUserId);
-    if (idea.giverClerkUserId !== clerkUserId) return;
-    await ctx.db.patch(id, NO_MARK);
+    await removeGiver(ctx, await ideaWithAccess(ctx, id, clerkUserId), clerkUserId);
   },
 });
 
 /**
- * «Ya lo he comprado» y «Aún no lo he comprado», en una idea que regalas tú.
- * Los demás de la ficha siguen viendo solo que la regalas.
+ * «Ya lo he comprado» y su vuelta atrás, en una idea que regalas. Lo ven todos
+ * los que la regalan, con quién la compró, y lo deshace cualquiera de ellos.
+ * El resto de la ficha sigue viendo solo quién la regala.
  */
 export const setBought = mutation({
   args: { id: v.id("savedIdeas"), bought: v.boolean() },
   handler: async (ctx, { id, bought }) => {
     const clerkUserId = await requireUser(ctx);
-    const idea = await ideaWithAccess(ctx, id, clerkUserId);
-    if (idea.giverClerkUserId !== clerkUserId) {
-      throw new ConvexError("Márcalo antes con «Lo regalo yo».");
-    }
+    const { idea } = await ideaGivenByCaller(ctx, id, clerkUserId);
+    // Si dos la dan por comprada a la vez, consta la primera.
     if (bought === (idea.boughtAt !== undefined)) return;
-    await ctx.db.patch(id, { boughtAt: bought ? Date.now() : undefined });
+    await ctx.db.patch(id, {
+      boughtAt: bought ? Date.now() : undefined,
+      boughtByClerkUserId: bought ? clerkUserId : undefined,
+    });
   },
 });
 
 /**
- * Entre cuántos se paga una idea que regalas tú, contándote, o `null` para no
- * dividirla. El precio de la idea sigue siendo el del regalo entero. Los demás
- * de la ficha no lo ven.
+ * Entre cuántos se paga una idea que regalas, contándote, o `null` para no
+ * dividirla. Nunca menos de los que la regaláis en PickPal. El precio de la
+ * idea sigue siendo el del regalo entero.
  */
 export const setParts = mutation({
   args: { id: v.id("savedIdeas"), parts: v.union(v.number(), v.null()) },
   handler: async (ctx, { id, parts }) => {
     const clerkUserId = await requireUser(ctx);
-    const idea = await ideaWithAccess(ctx, id, clerkUserId);
-    if (idea.giverClerkUserId !== clerkUserId) {
-      throw new ConvexError("Márcalo antes con «Lo regalo yo».");
-    }
+    const { givers } = await ideaGivenByCaller(ctx, id, clerkUserId);
     if (parts !== null) validateParts(parts);
+    if ((parts ?? 1) < givers.length) {
+      throw new ConvexError(`Ya sois ${givers.length} en este regalo.`);
+    }
     await ctx.db.patch(id, { parts: parts ?? undefined });
+  },
+});
+
+/**
+ * «Ya se lo he regalado»: la apunta en el historial y la quita de las ideas,
+ * todo a la vez. Vale para todos los que la regalan. Si dos la dan por regalada
+ * a la vez, la segunda falla en vez de repetirla en el historial.
+ */
+export const give = mutation({
+  args: { id: v.id("savedIdeas"), ...historyFields },
+  handler: async (ctx, { id, ...fields }) => {
+    const clerkUserId = await requireUser(ctx);
+    const idea = await ctx.db.get(id);
+    // El mismo mensaje si no existe que si no es tuya (docs/security.md §5).
+    const person = idea && (await ctx.db.get(idea.personId));
+    if (!idea || !(await personHasAccess(ctx, person, clerkUserId))) {
+      throw new ConvexError("Esta idea ya no está. Mira si otra persona la ha pasado al historial.");
+    }
+    await addHistoryEntry(ctx, clerkUserId, { ...fields, personId: idea.personId, giftName: idea.title });
+    await deleteSavedIdea(ctx, idea);
   },
 });
 
@@ -360,7 +396,7 @@ export const setPrice = mutation({
 
 /**
  * «Lo que vas a regalar», la parte de las ideas: las que has marcado con «Lo
- * regalo yo» en las fichas que ves, con su persona, su ocasión y su precio.
+ * regalo yo» o «Me apunto» en las fichas que ves, con su persona, su ocasión y su precio.
  * Lo de las listas sale de `lists.myGifts`. Si ya no ves la ficha, no sale
  * (irse de ella quita la marca, pero no se fía todo a eso).
  */
@@ -368,11 +404,7 @@ export const myGifts = query({
   args: {},
   handler: async (ctx) => {
     const clerkUserId = await requireUser(ctx);
-    const marked = await ctx.db
-      .query("savedIdeas")
-      .withIndex("by_giver", (q) => q.eq("giverClerkUserId", clerkUserId))
-      .order("desc")
-      .take(MAX_IDEA_MARKS_READ);
+    const marked = await ideasGivenBy(ctx, clerkUserId, MAX_IDEA_MARKS_READ);
     const people = new Map<Id<"people">, Doc<"people"> | null>();
     const gifts = [];
     for (const idea of marked) {

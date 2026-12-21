@@ -1,14 +1,14 @@
 /// <reference types="vite/client" />
 // @vitest-environment edge-runtime
 
-// «Lo regalo yo» en las ideas de la ficha (12-dic-2026): una idea la regala
-// una sola persona, solo quien tiene la ficha puede marcarla, nadie ve el id
+// «Lo regalo yo» y «Me apunto» en las ideas de la ficha (12 y 21-dic-2026):
+// una idea la pueden regalar varias personas, solo quien tiene la ficha puede marcarla, nadie ve el id
 // de quien la marcó, «Lo que vas a regalar» la recoge con su precio, y la
 // marca se va al irse de la ficha o al borrar la cuenta.
 
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
-import { api } from "./_generated/api";
+import { api, internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
@@ -16,6 +16,7 @@ const modules = import.meta.glob("./**/*.ts");
 
 const ALICE = { subject: "user_alice", issuer: "https://test.clerk.dev", givenName: "Alicia" };
 const BOB = { subject: "user_bob", issuer: "https://test.clerk.dev", givenName: "Bob" };
+const LUIS = { subject: "user_luis", issuer: "https://test.clerk.dev", givenName: "Luis" };
 const EVE = { subject: "user_eve", issuer: "https://test.clerk.dev" };
 
 type T = ReturnType<typeof convexTest>;
@@ -55,7 +56,7 @@ async function sembrar(t: T) {
   return { personId, cumple, ideaId };
 }
 
-const idea = async (t: T, who: typeof ALICE | typeof BOB, personId: Id<"people">) =>
+const idea = async (t: T, who: typeof ALICE, personId: Id<"people">) =>
   (await t.withIdentity(who).query(api.savedIdeas.getByPerson, { personId }))[0];
 
 describe("savedIdeas.claim", () => {
@@ -63,25 +64,23 @@ describe("savedIdeas.claim", () => {
     const t = convexTest(schema, modules);
     const { personId, ideaId } = await sembrar(t);
 
-    expect(await idea(t, ALICE, personId)).toMatchObject({ givenBy: null, giverName: null });
+    expect(await idea(t, ALICE, personId)).toMatchObject({ givenBy: null, otherGivers: [] });
     await t.withIdentity(BOB).mutation(api.savedIdeas.claim, { id: ideaId });
 
     expect(await idea(t, BOB, personId)).toMatchObject({ givenBy: "me" });
-    expect(await idea(t, ALICE, personId)).toMatchObject({ givenBy: "other", giverName: "Bob" });
+    expect(await idea(t, ALICE, personId)).toMatchObject({ givenBy: "other", otherGivers: ["Bob"] });
     // El id de quien la marcó no sale nunca.
     expect(JSON.stringify(await idea(t, ALICE, personId))).not.toContain(BOB.subject);
   });
 
-  test("una sola persona: la segunda no la pisa, y marcarla otra vez no hace nada", async () => {
+  test("marcarla otra vez no hace nada, y nadie quita la marca de otro", async () => {
     const t = convexTest(schema, modules);
     const { personId, ideaId } = await sembrar(t);
     await t.withIdentity(BOB).mutation(api.savedIdeas.claim, { id: ideaId });
     await t.withIdentity(BOB).mutation(api.savedIdeas.claim, { id: ideaId });
 
-    await expect(t.withIdentity(ALICE).mutation(api.savedIdeas.claim, { id: ideaId })).rejects.toThrow(
-      /otra persona/,
-    );
-    // Alicia tampoco puede quitarle la marca a Bob.
+    expect(await idea(t, BOB, personId)).toMatchObject({ otherGivers: [], parts: null });
+    // Alicia no puede quitarle la marca a Bob.
     await t.withIdentity(ALICE).mutation(api.savedIdeas.unclaim, { id: ideaId });
     expect(await idea(t, BOB, personId)).toMatchObject({ givenBy: "me" });
 
@@ -156,7 +155,7 @@ describe("la marca se va con quien la puso", () => {
     await t.withIdentity(BOB).mutation(api.savedIdeas.claim, { id: ideaId });
     await t.withIdentity(BOB).mutation(api.personShares.leave, { personId });
 
-    expect(await idea(t, ALICE, personId)).toMatchObject({ givenBy: null, giverName: null });
+    expect(await idea(t, ALICE, personId)).toMatchObject({ givenBy: null, otherGivers: [] });
     expect(await t.withIdentity(BOB).query(api.savedIdeas.myGifts, {})).toEqual([]);
   });
 
@@ -167,8 +166,8 @@ describe("la marca se va con quien la puso", () => {
     await t.withIdentity(BOB).mutation(api.account.deleteMyAccount, {});
 
     const doc = await t.run((ctx) => ctx.db.get(ideaId));
-    expect(doc?.giverClerkUserId).toBeUndefined();
-    expect(doc?.giverName).toBeUndefined();
+    expect(doc).not.toBeNull();
+    expect(await t.run((ctx) => ctx.db.query("ideaGivers").collect())).toEqual([]);
     expect(await idea(t, ALICE, personId)).toMatchObject({ givenBy: null });
   });
 
@@ -186,7 +185,7 @@ describe("la marca se va con quien la puso", () => {
 
     const deBob = await t.withIdentity(BOB).query(api.exportData.mine, {});
     expect(deBob.fichasQueTeComparten[0].ideasQueVasARegalar).toEqual([
-      { titulo: "Novela de Elena Ferrante", precioMinEuros: 20, precioMaxEuros: 25, comprado: false, entreCuantos: null },
+      { titulo: "Novela de Elena Ferrante", precioMinEuros: 20, precioMaxEuros: 25, comprado: false, loCompraste: false, entreCuantos: null },
     ]);
   });
 });
@@ -383,5 +382,228 @@ describe("lists.setClaimPrice", () => {
 
     await alex.mutation(api.lists.setClaimPrice, { claimId: regalo.claimId, priceCents: null });
     expect((await alex.query(api.lists.myGifts, {}))[0]).toMatchObject({ priceCents: 3500 });
+  });
+});
+
+describe("«Me apunto»: el mismo regalo entre varios", () => {
+  /** La ficha de siempre, compartida también con Luis, y la idea a 90 €. */
+  async function aMedias(t: T) {
+    const base = await sembrar(t);
+    await t.withIdentity(ALICE).mutation(api.personShares.invite, {
+      personId: base.personId,
+      clerkUserId: LUIS.subject,
+    });
+    await t.withIdentity(ALICE).mutation(api.savedIdeas.setPrice, { id: base.ideaId, priceCents: 9000 });
+    const args = { id: base.ideaId };
+    return {
+      ...base,
+      apuntar: (quien: typeof ALICE) => t.withIdentity(quien).mutation(api.savedIdeas.claim, args),
+      salir: (quien: typeof ALICE) => t.withIdentity(quien).mutation(api.savedIdeas.unclaim, args),
+      comprar: (quien: typeof ALICE, bought = true) =>
+        t.withIdentity(quien).mutation(api.savedIdeas.setBought, { ...args, bought }),
+      dividir: (quien: typeof ALICE, parts: number | null) =>
+        t.withIdentity(quien).mutation(api.savedIdeas.setParts, { ...args, parts }),
+      ve: (quien: typeof ALICE) => idea(t, quien, base.personId),
+    };
+  }
+
+  test("cada uno ve a los demás por su nombre, y nadie ve un id", async () => {
+    const t = convexTest(schema, modules);
+    const { apuntar, ve } = await aMedias(t);
+    await apuntar(BOB);
+    expect(await ve(LUIS)).toMatchObject({ givenBy: "other", otherGivers: ["Bob"], parts: null, joinParts: 2 });
+    await apuntar(ALICE);
+
+    expect(await ve(BOB)).toMatchObject({ givenBy: "me", otherGivers: ["Alicia"], parts: 2, joinParts: null });
+    expect(await ve(ALICE)).toMatchObject({ givenBy: "me", otherGivers: ["Bob"], parts: 2 });
+    expect(await ve(LUIS)).toMatchObject({ givenBy: "other", otherGivers: ["Bob", "Alicia"], parts: null, joinParts: 3 });
+    // Los dos lo tienen en «Lo que vas a regalar»; Luis, no.
+    for (const quien of [ALICE, BOB]) {
+      expect(await t.withIdentity(quien).query(api.savedIdeas.myGifts, {})).toMatchObject([{ parts: 2 }]);
+    }
+    expect(await t.withIdentity(LUIS).query(api.savedIdeas.myGifts, {})).toEqual([]);
+    for (const [quien, ajenos] of [[LUIS, [ALICE, BOB]], [BOB, [ALICE]]] as const) {
+      // `clerkUserId` es la autoría de la idea, que ya se veía: fuera de la cuenta.
+      const vista = JSON.stringify({ ...(await ve(quien)), clerkUserId: null });
+      for (const ajeno of ajenos) expect(vista).not.toContain(ajeno.subject);
+    }
+  });
+
+  test("entre cuántos: se entra en una parte libre, y si no la hay, en una más", async () => {
+    for (const [antes, despues] of [[null, 2], [2, 2], [3, 3]] as const) {
+      const t = convexTest(schema, modules);
+      const { apuntar, dividir, ve } = await aMedias(t);
+      await apuntar(BOB);
+      await dividir(BOB, antes);
+      expect((await ve(ALICE)).joinParts).toBe(despues);
+      await apuntar(ALICE);
+      expect((await ve(ALICE)).parts).toBe(despues);
+    }
+  });
+
+  test("salirse resta una parte y deja a los demás", async () => {
+    const t = convexTest(schema, modules);
+    const { apuntar, dividir, salir, ve } = await aMedias(t);
+    await apuntar(BOB);
+    await apuntar(ALICE);
+    await apuntar(LUIS);
+    await dividir(LUIS, 5);
+    await salir(LUIS);
+    expect(await ve(BOB)).toMatchObject({ otherGivers: ["Alicia"], parts: 4 });
+    await dividir(BOB, 2);
+    await salir(BOB);
+    expect(await ve(ALICE)).toMatchObject({ givenBy: "me", otherGivers: [], parts: null });
+    await salir(ALICE);
+    expect(await ve(BOB)).toMatchObject({ givenBy: null, joinParts: null });
+  });
+
+  test("no se divide entre menos de los que sois", async () => {
+    const t = convexTest(schema, modules);
+    const { apuntar, dividir } = await aMedias(t);
+    await apuntar(BOB);
+    await apuntar(ALICE);
+    await expect(dividir(BOB, null)).rejects.toThrow(/Ya sois 2/);
+    await apuntar(LUIS);
+    await expect(dividir(BOB, 2)).rejects.toThrow(/Ya sois 3/);
+    await dividir(BOB, 3);
+  });
+
+  test("lo compra uno, lo ven los que lo regalan y lo deshace cualquiera de ellos", async () => {
+    const t = convexTest(schema, modules);
+    const { apuntar, comprar, salir, ve } = await aMedias(t);
+    await apuntar(BOB);
+    await apuntar(ALICE);
+    await comprar(BOB);
+    expect(await ve(BOB)).toMatchObject({ bought: true, boughtBy: "me", buyerName: null });
+    expect(await ve(ALICE)).toMatchObject({ bought: true, boughtBy: "other", buyerName: "Bob" });
+    expect(await ve(LUIS)).toMatchObject({ bought: false, boughtBy: null, buyerName: null });
+    await expect(comprar(LUIS)).rejects.toThrow(/Lo regalo yo/);
+    // Otra vez, desde el otro móvil: sigue constando el primero.
+    await comprar(ALICE);
+    expect(await ve(BOB)).toMatchObject({ boughtBy: "me" });
+
+    await comprar(ALICE, false);
+    expect(await ve(BOB)).toMatchObject({ bought: false });
+
+    // Si se va otro, sigue comprado; si se va quien lo compró, no.
+    await apuntar(LUIS);
+    await comprar(BOB);
+    await salir(LUIS);
+    expect(await ve(ALICE)).toMatchObject({ bought: true });
+    await salir(BOB);
+    expect(await ve(ALICE)).toMatchObject({ bought: false, boughtBy: null });
+  });
+
+  test("irse de la ficha y cerrar la cuenta quitan solo a esa persona", async () => {
+    const t = convexTest(schema, modules);
+    const { personId, apuntar, comprar, ve } = await aMedias(t);
+    for (const quien of [ALICE, BOB, LUIS]) await apuntar(quien);
+    await comprar(BOB);
+    await t.withIdentity(BOB).mutation(api.personShares.leave, { personId });
+    expect(await ve(ALICE)).toMatchObject({ otherGivers: ["Luis"], parts: 2, bought: false });
+    // Alicia creó la ficha: pasa a Luis, que se queda con el regalo.
+    await t.withIdentity(ALICE).mutation(api.account.deleteMyAccount, {});
+    expect(await ve(LUIS)).toMatchObject({ givenBy: "me", otherGivers: [], parts: null });
+    const filas = await t.run((ctx) => ctx.db.query("ideaGivers").collect());
+    expect(filas.map((g) => g.clerkUserId)).toEqual([LUIS.subject]);
+  });
+
+  test("sin la ficha no te apuntas, y borrar la idea borra quién la regalaba", async () => {
+    const t = convexTest(schema, modules);
+    const { ideaId, personId, apuntar } = await aMedias(t);
+    await apuntar(BOB);
+    await expect(apuntar(EVE as typeof ALICE)).rejects.toThrow(/No autorizado/);
+    expect(await t.withIdentity(EVE).query(api.savedIdeas.getByPerson, { personId })).toEqual([]);
+    await t.withIdentity(ALICE).mutation(api.savedIdeas.remove, { id: ideaId });
+    expect(await t.run((ctx) => ctx.db.query("ideaGivers").collect())).toEqual([]);
+  });
+
+  test("la exportación dice que participas y si lo compraste, sin nombrar a los demás", async () => {
+    const t = convexTest(schema, modules);
+    const { apuntar, comprar } = await aMedias(t);
+    await apuntar(ALICE);
+    await apuntar(BOB);
+    await comprar(BOB);
+    const [deAlicia] = (await t.withIdentity(ALICE).query(api.exportData.mine, {})).seresQueridos[0].ideasGuardadas;
+    expect(deAlicia).toMatchObject({ loRegalasTu: true, comprado: true, loCompraste: false, entreCuantos: 2 });
+    expect(JSON.stringify(deAlicia)).not.toMatch(/Bob|user_bob/);
+    const deBob = (await t.withIdentity(BOB).query(api.exportData.mine, {})).fichasQueTeComparten[0];
+    expect(deBob.ideasQueVasARegalar).toMatchObject([{ comprado: true, loCompraste: true, entreCuantos: 2 }]);
+    expect(JSON.stringify(deBob.ideasQueVasARegalar)).not.toMatch(/Alicia|user_alice/);
+  });
+});
+
+describe("savedIdeas.give", () => {
+  const REGALADA = { occasionLabel: "Cumpleaños", reaction: "loved" as const, priceCents: 6000 };
+
+  test("dos a la vez dejan una sola entrada en el historial", async () => {
+    const t = convexTest(schema, modules);
+    const { personId, ideaId } = await sembrar(t);
+    const dar = (quien: typeof ALICE) =>
+      t.withIdentity(quien).mutation(api.savedIdeas.give, { id: ideaId, ...REGALADA });
+    await t.withIdentity(BOB).mutation(api.savedIdeas.claim, { id: ideaId });
+    const res = await Promise.allSettled([dar(ALICE), dar(BOB)]);
+    expect(res.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
+    const historial = await t.withIdentity(ALICE).query(api.giftHistory.getByPerson, { personId });
+    expect(historial).toMatchObject([{ giftName: SUGERENCIA.title, priceCents: 6000 }]);
+    expect(await t.withIdentity(ALICE).query(api.savedIdeas.getByPerson, { personId })).toEqual([]);
+    expect(await t.run((ctx) => ctx.db.query("ideaGivers").collect())).toEqual([]);
+  });
+
+  test("sin la ficha, el mismo error que si no existe; y un dato malo no borra la idea", async () => {
+    const t = convexTest(schema, modules);
+    const { personId, ideaId } = await sembrar(t);
+    await expect(
+      t.withIdentity(EVE).mutation(api.savedIdeas.give, { id: ideaId, ...REGALADA }),
+    ).rejects.toThrow(/ya no está/);
+    await expect(
+      t.withIdentity(ALICE).mutation(api.savedIdeas.give, { id: ideaId, ...REGALADA, priceCents: -1 }),
+    ).rejects.toThrow(/Precio inválido/);
+    expect(await idea(t, ALICE, personId)).toBeDefined();
+  });
+});
+
+describe("marcas de antes de «Me apunto»", () => {
+  /** La marca como la guardaba la versión anterior: en la propia idea. */
+  async function antigua(t: T) {
+    const base = await sembrar(t);
+    await t.run((ctx) =>
+      ctx.db.patch(base.ideaId, { giverClerkUserId: BOB.subject, giverName: "Bob", boughtAt: 1, parts: 3 }),
+    );
+    return base;
+  }
+  const migrar = (t: T, dryRun: boolean) => t.mutation(internal.migrations.moveIdeaMarks, { dryRun });
+
+  test("se leen igual sin haber migrado, también al apuntarse otra persona o irse", async () => {
+    const t = convexTest(schema, modules);
+    const { personId, ideaId } = await antigua(t);
+    expect(await idea(t, BOB, personId)).toMatchObject({ givenBy: "me", bought: true, boughtBy: "me", parts: 3 });
+    expect(await t.withIdentity(BOB).query(api.savedIdeas.myGifts, {})).toHaveLength(1);
+
+    await t.withIdentity(ALICE).mutation(api.savedIdeas.claim, { id: ideaId });
+    expect(await idea(t, ALICE, personId)).toMatchObject({
+      otherGivers: ["Bob"],
+      boughtBy: "other",
+      buyerName: "Bob",
+      parts: 3,
+    });
+    await t.withIdentity(BOB).mutation(api.personShares.leave, { personId });
+    expect(await idea(t, ALICE, personId)).toMatchObject({ otherGivers: [], bought: false, parts: 2 });
+  });
+
+  test("la migración las pasa sin perder nada, y repetirla no hace nada", async () => {
+    const t = convexTest(schema, modules);
+    const { personId, ideaId } = await antigua(t);
+    const antes = await idea(t, BOB, personId);
+    expect(await migrar(t, true)).toMatchObject({ moved: 1, isDone: true });
+    expect((await t.run((ctx) => ctx.db.get(ideaId)))?.giverClerkUserId).toBe(BOB.subject);
+
+    expect(await migrar(t, false)).toMatchObject({ moved: 1 });
+    expect(await idea(t, BOB, personId)).toEqual(antes);
+    const doc = await t.run((ctx) => ctx.db.get(ideaId));
+    expect(doc).not.toHaveProperty("giverClerkUserId");
+    expect(doc).not.toHaveProperty("giverName");
+    expect(await migrar(t, false)).toMatchObject({ moved: 0 });
+    expect(await t.run((ctx) => ctx.db.query("ideaGivers").collect())).toHaveLength(1);
   });
 });

@@ -548,7 +548,7 @@ export function validateListItemPrice(priceCents: number) {
 }
 
 // Espejo de MAX_PARTS en src/lib/price.ts.
-const MAX_PARTS = 20;
+export const MAX_PARTS = 20;
 
 /** Entre cuántos se paga un regalo, contándote: sin dividir no se guarda nada. */
 export function validateParts(parts: number) {

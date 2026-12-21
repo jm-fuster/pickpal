@@ -591,7 +591,7 @@ function IdeaTile({
     <article className={cn(TILE_OPENS, idea.givenBy === "me" && (idea.bought ? TILE_BOUGHT : TILE_MINE))} aria-label={idea.title}>
       <div className="relative">
         <VisualBox visual={ideaVisual(idea)} className="h-24 w-full @2xl:h-28" />
-        <GiverPill givenBy={idea.givenBy} giverName={idea.giverName} bought={idea.bought} className="absolute top-2 left-2" />
+        <GiverPill givenBy={idea.givenBy} otherGivers={idea.otherGivers} bought={idea.bought} className="absolute top-2 left-2" />
         {stamped && <GivenSeal />}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3 pt-2">

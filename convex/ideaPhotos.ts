@@ -1,5 +1,6 @@
 import { MutationCtx, QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
+import { deleteIdeaGivers } from "./ideaMarks";
 import { isAllowedListPhoto } from "./validators";
 
 /**
@@ -38,7 +39,7 @@ export async function ideaPhotoUrl(ctx: QueryCtx, idea: Doc<"savedIdeas">): Prom
 }
 
 /**
- * Borra una idea guardada y, si tenía foto, el archivo. Es el único camino
+ * Borra una idea guardada, quién la regala y, si tenía foto, el archivo. Es el único camino
  * para borrar ideas: lo usan quitar una idea, pasarla al historial, borrar la
  * ficha y borrar la cuenta.
  */
@@ -46,5 +47,6 @@ export async function deleteSavedIdea(ctx: MutationCtx, idea: Doc<"savedIdeas">)
   if (idea.photoStorageId && (await ctx.db.system.get("_storage", idea.photoStorageId))) {
     await ctx.storage.delete(idea.photoStorageId);
   }
+  await deleteIdeaGivers(ctx, idea._id);
   await ctx.db.delete(idea._id);
 }

@@ -38,7 +38,7 @@ import { clearIdeaMarks } from "./ideaMarks";
  *   `lists.deleteListDataForUser`: tu lista entera, sin transferirla a nadie,
  *   y los permisos y marcas que tenías en listas de otros.
  * - Tus «Lo regalo yo» en ideas de fichas que siguen vivas
- *   (`savedIdeas.giverClerkUserId` y `giverName`): se quitan antes de nada,
+ *   (`ideaGivers`): se quitan antes de nada,
  *   con `clearIdeaMarks`, para que nadie siga viendo «Lo regala Ana».
  * - `giftAskDismissals` («Ahora no» a «¿Qué le regalaste?»), también los de
  *   fichas ajenas.
