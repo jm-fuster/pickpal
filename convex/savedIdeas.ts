@@ -3,7 +3,7 @@ import { v, ConvexError } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./auth";
 import { checkAndIncrement } from "./rateLimit";
-import { validateListItemPrice, validateOwnIdeaInput, validateSavedIdeaInput } from "./validators";
+import { validateListItemPrice, validateOwnIdeaInput, validateParts, validateSavedIdeaInput } from "./validators";
 import { assertPersonAccess, callerFirstName, personHasAccess } from "./personShares";
 import { givenByFor, MAX_IDEA_MARKS_READ, NO_MARK } from "./ideaMarks";
 import { findEventByLabel } from "./eventLabels";
@@ -78,11 +78,12 @@ export const getByPerson = query({
     // la va a regalar: `givenBy` dice si eres tú o es otra persona.
     return Promise.all(
       ideas.map(async (idea) => {
-        const { photoStorageId, giverClerkUserId, giverName, boughtAt, ...rest } = idea;
+        const { photoStorageId, giverClerkUserId, giverName, boughtAt, parts, ...rest } = idea;
         void photoStorageId;
         void giverClerkUserId;
         void giverName;
         void boughtAt;
+        void parts;
         return { ...rest, ...givenByFor(idea, clerkUserId), photoUrl: await ideaPhotoUrl(ctx, idea) };
       }),
     );
@@ -323,6 +324,24 @@ export const setBought = mutation({
 });
 
 /**
+ * Entre cuántos se paga una idea que regalas tú, contándote, o `null` para no
+ * dividirla. El precio de la idea sigue siendo el del regalo entero. Los demás
+ * de la ficha no lo ven.
+ */
+export const setParts = mutation({
+  args: { id: v.id("savedIdeas"), parts: v.union(v.number(), v.null()) },
+  handler: async (ctx, { id, parts }) => {
+    const clerkUserId = await requireUser(ctx);
+    const idea = await ideaWithAccess(ctx, id, clerkUserId);
+    if (idea.giverClerkUserId !== clerkUserId) {
+      throw new ConvexError("Márcalo antes con «Lo regalo yo».");
+    }
+    if (parts !== null) validateParts(parts);
+    await ctx.db.patch(id, { parts: parts ?? undefined });
+  },
+});
+
+/**
  * Lo que va a costar una idea, en céntimos (`validateListItemPrice`, hasta
  * 10.000 €). Es un dato de la idea, como su ocasión: lo cambia quien tiene la
  * ficha. Se guarda como precio cerrado (mínimo = máximo), también en una
@@ -378,6 +397,7 @@ export const myGifts = query({
         priceMinCents: hasPrice ? Math.round(idea.priceMinEuros * 100) : null,
         priceMaxCents: hasPrice ? Math.round(idea.priceMaxEuros * 100) : null,
         bought: idea.boughtAt !== undefined,
+        parts: idea.parts ?? null,
         source: idea.source ?? null,
         giftType: idea.giftType ?? null,
         imageKey: idea.imageKey ?? null,

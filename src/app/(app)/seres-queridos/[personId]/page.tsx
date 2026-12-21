@@ -31,7 +31,7 @@ import { TheirListsCard } from "@/components/people/TheirListsCard";
 import { CareCard, TastesCard, type AboutFields, type BlockEditing } from "@/components/people/AboutPersonCard";
 import { BirthProfileOffer, loadImportantDateForm } from "@/components/people/OccasionForms";
 import { GiftHistoryCard, loadGiftHistoryForm } from "@/components/people/GiftHistoryCard";
-import { ideaCents, type GiveTarget, type SharedList } from "@/components/people/ideaParts";
+import { ideaShareCents, type GiveTarget, type SharedList } from "@/components/people/ideaParts";
 import { cn } from "@/lib/utils";
 import { JUST_CREATED_PARAM, NEW_OCCASION, OCCASION_PARAM } from "@/lib/options";
 import { closestOccasionLabel } from "@/lib/dates";
@@ -427,7 +427,7 @@ function PersonDetailContent({
           giving?.kind === "idea" ? dates.find((d) => d._id === giving.idea.importantDateId)?.label : undefined
         }
         defaultOccasion={(giving?.kind === "claim" && giving.occasionLabel) || closestOccasionLabel(dates)}
-        defaultPriceCents={giving?.kind === "idea" ? ideaCents(giving.idea) : giving?.priceCents}
+        defaultPriceCents={giving?.kind === "idea" ? ideaShareCents(giving.idea) : giving?.priceCents}
         onClose={() => setGiving(null)}
         onConfirm={handleGiven}
       />

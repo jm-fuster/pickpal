@@ -124,8 +124,9 @@ son **del propio usuario**, no de un tercero.
   desde el 11-oct-2026); a quién se le ha dado acceso, con el nombre de pila y el email
   del dueño copiados de su JWT al compartir (`listShares`); y las marcas de
   «Lo regalo yo» de cada lector (`listClaims`), con lo que solo ve él: para
-  qué fecha es, cuánto le cuesta y, desde el 21-dic-2026, cuándo dijo que ya lo
-  había comprado (`boughtAt`).
+  qué fecha es, cuánto cuesta y, desde el 21-dic-2026, cuándo dijo que ya lo
+  había comprado (`boughtAt`) y entre cuántos se paga (`parts`, solo el número,
+  nunca con quién).
 - **Quién ve qué:** el lector ve los elementos y el nombre y email del dueño,
   pero no quién más la lee ni quién ha marcado cada cosa. El dueño ve sus
   elementos y a quién la ha compartido, nunca las marcas. El acceso se

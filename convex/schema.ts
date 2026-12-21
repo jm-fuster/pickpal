@@ -219,6 +219,9 @@ export default defineSchema({
     // lo escribe `savedIdeas.setBought`, solo lo ve esa persona y se va con la
     // marca.
     boughtAt: v.optional(v.number()),
+    // Entre cuántos se paga, contándole (`savedIdeas.setParts`): de 2 a 20;
+    // vacío, sin dividir. Mismo trato que `boughtAt`.
+    parts: v.optional(v.number()),
   })
     .index("by_person", ["personId"])
     .index("by_user", ["clerkUserId"])
@@ -460,7 +463,7 @@ export default defineSchema({
     // guarda. Solo la escribe y la lee quien marcó; se resuelve al leer, y si
     // la fecha se borró o el lector ya no ve la ficha, sale como sin ocasión.
     importantDateId: v.optional(v.id("importantDates")),
-    // Lo que te va a costar a ti, en céntimos (`validateListItemPrice`):
+    // Lo que cuesta de verdad, en céntimos (`validateListItemPrice`):
     // pisa el precio que puso el dueño solo para quien marcó, en su hoja y en
     // el total de «Lo que vas a regalar». Vacío, el del elemento.
     priceCents: v.optional(v.number()),
@@ -468,6 +471,10 @@ export default defineSchema({
     // `status` a propósito: lo comprado sigue siendo una marca sin regalar. Ni
     // el dueño ni los demás lectores lo ven.
     boughtAt: v.optional(v.number()),
+    // Entre cuántos se paga, contándote (`lists.setClaimParts`): de 2 a 20;
+    // vacío, sin dividir. El precio, propio o del dueño, sigue siendo el del
+    // regalo entero. Solo lo ve quien marcó.
+    parts: v.optional(v.number()),
   })
     .index("by_item", ["itemId"])
     .index("by_reader", ["readerClerkUserId"])

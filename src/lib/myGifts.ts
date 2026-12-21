@@ -1,3 +1,5 @@
+import { sharePrice } from "./price";
+
 /**
  * «Lo que vas a regalar» junta dos cosas que viven en tablas distintas: lo que
  * marcaste de las listas que te comparten (`lists.myGifts`) y las ideas de tus
@@ -12,6 +14,7 @@ export type ClaimGift = {
   bought: boolean;
   reason: "got" | null;
   priceCents: number | null;
+  parts: number | null;
   personId: string | null;
   personName: string | null;
   forName: string | null;
@@ -30,6 +33,7 @@ export type IdeaGift = {
   occasionLabel: string | null;
   priceMinCents: number | null;
   priceMaxCents: number | null;
+  parts: number | null;
   source: string | null;
   giftType: string | null;
   bought: boolean;
@@ -42,7 +46,9 @@ export type GiftRow<C extends ClaimGift = ClaimGift, I extends IdeaGift = IdeaGi
   personId: string | null;
   importantDateId: string | null;
   occasionLabel: string | null;
+  /** Lo que pones tú: si se paga entre varios, tu parte. */
   price: { minCents: number; maxCents: number } | null;
+  parts: number | null;
   /** Precio que puso alguien a ojo («unos 40 €»), no una horquilla de la IA. */
   approx: boolean;
   removed: boolean;
@@ -67,7 +73,8 @@ export function mergeGifts<C extends ClaimGift, I extends IdeaGift>(
       personId: c.personId,
       importantDateId: c.importantDateId,
       occasionLabel: c.occasionLabel,
-      price: c.priceCents !== null ? { minCents: c.priceCents, maxCents: c.priceCents } : null,
+      price: c.priceCents !== null ? sharePrice({ minCents: c.priceCents, maxCents: c.priceCents }, c.parts) : null,
+      parts: c.parts,
       approx: true,
       removed: c.removed,
       reason: c.reason,
@@ -85,8 +92,9 @@ export function mergeGifts<C extends ClaimGift, I extends IdeaGift>(
       occasionLabel: i.occasionLabel,
       price:
         i.priceMinCents !== null && i.priceMaxCents !== null
-          ? { minCents: i.priceMinCents, maxCents: i.priceMaxCents }
+          ? sharePrice({ minCents: i.priceMinCents, maxCents: i.priceMaxCents }, i.parts)
           : null,
+      parts: i.parts,
       approx: i.source === "own",
       removed: false,
       reason: null,

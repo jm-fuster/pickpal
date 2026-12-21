@@ -2272,6 +2272,16 @@ El paso entre «Lo regalo yo» y «Ya se lo he regalado»: saber si el regalo ya
 - **«¿Qué le regalaste?»** propone primero lo comprado y luego lo marcado.
 - Vale igual en la lista de otra persona, en una lista que llevas tú y en lo que ya quitó de su lista.
 
+### Dividir el precio (21-dic-2026)
+
+Lo que marcas con «Lo regalo yo» se puede pagar entre varios. Maqueta HTML aprobada por Jorge. No pregunta con quién: un nombre suelto no haría nada en la app y sería un dato más de alguien sin cuenta.
+
+- **Hoja (`SplitPrice`):** «Dividir» (`ghost sm`) junto al precio. Al tocarlo pasa a un contador debajo, `− Entre 3 +`, con lo que pone cada uno a la derecha («unos 30 € cada uno», `text-sm font-medium`). Empieza en 2, el tope es 20 y bajar de 2 vuelve a no dividir. Botones de 36 × 40, 44 en táctil, con `Minus` y `Plus`. El foco pasa al botón que ocupa el lugar del que desaparece.
+- **El precio de arriba es siempre el del regalo entero**, y el lápiz cambia ese. Con horquilla se divide la horquilla: 40–60 € entre 2 son 20–30 €. Sin precio no sale «Dividir».
+- **Tesela:** tu parte, «unos 30 € · entre 3» (`ideaTilePrice`, `itemTilePrice`).
+- **«Lo que vas a regalar» y su total** cuentan tu parte. **«Ya se lo he regalado»** la propone como precio, así que el gasto por persona es lo que has puesto tú.
+- Vale en las ideas, en la lista de otra persona y en una lista que llevas tú. El reparto está en `shareCents` y `formatShare` (`src/lib/price.ts`): partes iguales, al céntimo.
+
 ### Una forma por acción (coherencia de la ficha, 14-oct-2026)
 
 Probado en el Playground del Figma (sección `Playground · Person profile · Consistent actions`, v2) porque la ficha tenía cinco maneras de hacer lo mismo: campos que se guardaban con Enter, otros que se editaban pasando el ratón y pulsando, chips con su propio «Editar», «+» sueltos, una `X` en unas filas y un «⋯» en otras. Cuatro reglas:

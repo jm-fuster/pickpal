@@ -15,7 +15,7 @@ import { userErrorMessage } from "@/lib/errors";
 import { giftImageFor, resolveGiftImage } from "@/lib/giftImages";
 import { listItemImageKey, listItemPhoto } from "@/lib/listItemImage";
 import type { GiftType } from "@/lib/gifts";
-import { formatApproxPrice } from "@/lib/price";
+import { formatApproxPrice, formatShare, shareCents } from "@/lib/price";
 import { formatEventDate, moveDestinations } from "@/lib/savedIdeaGroups";
 import { generateCompareUrl, generateStoreSearchUrl, sanitizeFavoriteStores, STORE_ICONS, STORE_LABELS, type StoreId } from "@/lib/stores";
 import { cn } from "@/lib/utils";
@@ -76,6 +76,35 @@ export function ideaPrice(idea: SavedIdea): string | null {
 export function ideaCents(idea: SavedIdea): number | null {
   const max = Math.round(idea.priceMaxEuros * 100);
   return max > 0 && Math.round(idea.priceMinEuros * 100) === max ? max : null;
+}
+
+/** El precio de una idea como horquilla en céntimos; `null` si no tiene. */
+export function ideaRange(idea: SavedIdea): { minCents: number; maxCents: number } | null {
+  if (idea.priceMaxEuros <= 0) return null;
+  return { minCents: Math.round(idea.priceMinEuros * 100), maxCents: Math.round(idea.priceMaxEuros * 100) };
+}
+
+/** Lo que pones tú, para el historial: tu parte si se divide. Con horquilla, `null`. */
+export function ideaShareCents(idea: SavedIdea): number | null {
+  const cents = ideaCents(idea);
+  return cents === null ? null : shareCents(cents, idea.parts);
+}
+
+/** El precio de la tesela: «unos 90 €» o, a medias, «unos 30 € · entre 3». */
+export function ideaTilePrice(idea: SavedIdea): string | null {
+  const range = ideaRange(idea);
+  return idea.parts !== null && range
+    ? `${formatShare(range, idea.parts, isOwnIdea(idea))} · entre ${idea.parts}`
+    : ideaPrice(idea);
+}
+
+/** Lo mismo en algo de su lista. */
+export function itemTilePrice(item: Pick<SharedItem, "priceCents" | "myPriceCents" | "parts">): string | null {
+  const cents = item.myPriceCents ?? item.priceCents;
+  if (cents === null) return null;
+  return item.parts !== null
+    ? `${formatShare({ minCents: cents, maxCents: cents }, item.parts, true)} · entre ${item.parts}`
+    : formatApproxPrice(cents);
 }
 
 /** El tiempo juntos no se compra: en esas ideas no sale «Ya lo he comprado». */
@@ -279,7 +308,7 @@ export function useIdeaClaim(idea: SavedIdea) {
   );
   const unclaim = useMutation(api.savedIdeas.unclaim).withOptimisticUpdate((store, { id }) =>
     patchIdeas(store, personId, (ideas) =>
-      ideas.map((i) => (i._id === id && i.givenBy === "me" ? { ...i, givenBy: null, giverName: null, bought: false } : i)),
+      ideas.map((i) => (i._id === id && i.givenBy === "me" ? { ...i, givenBy: null, giverName: null, bought: false, parts: null } : i)),
     ),
   );
   const setBought = useMutation(api.savedIdeas.setBought).withOptimisticUpdate((store, { id, bought }) =>
@@ -287,7 +316,19 @@ export function useIdeaClaim(idea: SavedIdea) {
       ideas.map((i) => (i._id === id && i.givenBy === "me" ? { ...i, bought } : i)),
     ),
   );
+  const setParts = useMutation(api.savedIdeas.setParts).withOptimisticUpdate((store, { id, parts }) =>
+    patchIdeas(store, personId, (ideas) =>
+      ideas.map((i) => (i._id === id && i.givenBy === "me" ? { ...i, parts } : i)),
+    ),
+  );
   return {
+    setParts: async (parts: number | null) => {
+      try {
+        await setParts({ id: idea._id, parts });
+      } catch (err) {
+        toast.error(userErrorMessage(err, "No se pudo guardar"));
+      }
+    },
     setBought: async (bought: boolean) => {
       try {
         await setBought({ id: idea._id, bought });
@@ -312,26 +353,53 @@ export function useIdeaClaim(idea: SavedIdea) {
   };
 }
 
-/**
- * «Ya lo he comprado» y «Aún no lo he comprado» de algo que marcaste de su
- * lista. Cambia al tocar en la ficha (`lists.forPerson`); en una lista que
- * llevas tú, cuando contesta el servidor.
- */
-export function useClaimBought() {
-  const setBought = useMutation(api.lists.setClaimBought).withOptimisticUpdate((store, { claimId, bought }) => {
-    for (const { args, value } of store.getAllQueries(api.lists.forPerson)) {
-      if (!value) continue;
-      store.setQuery(
-        api.lists.forPerson,
-        args,
-        value.map((l) => ({
-          ...l,
-          items: l.items.map((i) => (i.claimId === claimId ? { ...i, bought } : i)),
-          removed: l.removed.map((r) => (r.claimId === claimId ? { ...r, bought } : r)),
-        })),
-      );
+/** Cambia una marca tuya en las listas cargadas, en la ficha y en las que llevas. */
+function patchClaim(
+  store: OptimisticLocalStore,
+  claimId: Id<"listClaims">,
+  change: { bought?: boolean; parts?: number | null },
+) {
+  for (const { args, value } of store.getAllQueries(api.lists.forPerson)) {
+    if (!value) continue;
+    store.setQuery(
+      api.lists.forPerson,
+      args,
+      value.map((l) => ({
+        ...l,
+        items: l.items.map((i) => (i.claimId === claimId ? { ...i, ...change } : i)),
+        removed: l.removed.map((r) => (r.claimId === claimId ? { ...r, ...change } : r)),
+      })),
+    );
+  }
+  for (const { args, value } of store.getAllQueries(api.lists.managedItems)) {
+    if (!value) continue;
+    store.setQuery(
+      api.lists.managedItems,
+      args,
+      value.map((i) => (i.claimId === claimId ? { ...i, ...change } : i)),
+    );
+  }
+}
+
+/** Entre cuántos se paga algo que marcaste de su lista. */
+export function useClaimParts() {
+  const setParts = useMutation(api.lists.setClaimParts).withOptimisticUpdate((store, { claimId, parts }) =>
+    patchClaim(store, claimId, { parts }),
+  );
+  return async (claimId: Id<"listClaims">, parts: number | null) => {
+    try {
+      await setParts({ claimId, parts });
+    } catch (err) {
+      toast.error(userErrorMessage(err, "No se pudo guardar"));
     }
-  });
+  };
+}
+
+/** «Ya lo he comprado» y «Aún no lo he comprado» de algo que marcaste de su lista. */
+export function useClaimBought() {
+  const setBought = useMutation(api.lists.setClaimBought).withOptimisticUpdate((store, { claimId, bought }) =>
+    patchClaim(store, claimId, { bought }),
+  );
   return async (claimId: Id<"listClaims">, bought: boolean) => {
     try {
       await setBought({ claimId, bought });
@@ -425,7 +493,9 @@ export type ClaimedItem = {
   occasionId: Id<"importantDates"> | null;
   occasionLabel: string | null;
   bought: boolean;
+  /** El del regalo entero; lo que pones tú sale de dividirlo entre `parts`. */
   priceCents: number | null;
+  parts: number | null;
 };
 
 /** Lo mismo desde un elemento de la lista; el precio, el tuyo si lo cambiaste. */
@@ -436,6 +506,7 @@ export const claimedItem = (item: SharedItem & { claimId: Id<"listClaims"> }): C
   occasionLabel: item.occasionLabel,
   bought: item.bought,
   priceCents: item.myPriceCents ?? item.priceCents,
+  parts: item.parts,
 });
 
 export const giveClaim = (item: ClaimedItem): GiveTarget => ({
@@ -443,7 +514,7 @@ export const giveClaim = (item: ClaimedItem): GiveTarget => ({
   claimId: item.claimId,
   title: item.title,
   occasionLabel: item.occasionLabel,
-  priceCents: item.priceCents,
+  priceCents: item.priceCents === null ? null : shareCents(item.priceCents, item.parts),
 });
 
 /**

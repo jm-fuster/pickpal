@@ -547,6 +547,16 @@ export function validateListItemPrice(priceCents: number) {
   }
 }
 
+// Espejo de MAX_PARTS en src/lib/price.ts.
+const MAX_PARTS = 20;
+
+/** Entre cuántos se paga un regalo, contándote: sin dividir no se guarda nada. */
+export function validateParts(parts: number) {
+  if (!Number.isInteger(parts) || parts < 2 || parts > MAX_PARTS) {
+    throw new ConvexError("Se puede dividir entre 2 y 20 personas.");
+  }
+}
+
 export function validateListItemInput(input: {
   title: string;
   url?: string;

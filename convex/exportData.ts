@@ -46,7 +46,7 @@ const limpiar = <T extends Record<string, unknown>>(row: T) => {
  * de una idea apuntada a mano, por su dirección (`fotoUrl`), como las de «Mi
  * lista»: el id del archivo fuera de la base de datos no sirve de nada.
  * `loRegalasTu` dice si la marcaste con «Lo regalo yo»; la marca de otra
- * persona (su id, su nombre y si ya la compró) es suya y no sale.
+ * persona (su id, su nombre, si ya la compró y entre cuántos) es suya y no sale.
  */
 const conOcasion = async (
   ctx: QueryCtx,
@@ -54,12 +54,20 @@ const conOcasion = async (
   fechas: Doc<"importantDates">[],
   clerkUserId: string,
 ) => {
-  const { importantDateId, photoStorageId, giverClerkUserId, giverName, boughtAt, ...resto } = limpiar(idea);
+  const { importantDateId, photoStorageId, giverClerkUserId, giverName, boughtAt, parts, ...resto } = limpiar(idea);
   void giverName;
   const ocasion = fechas.find((f) => f._id === importantDateId)?.label ?? "Sin ocasión";
   const fotoUrl = photoStorageId ? await ctx.storage.getUrl(photoStorageId) : null;
   const loRegalasTu = giverClerkUserId === clerkUserId;
-  return { ...resto, ocasion, fotoUrl, loRegalasTu, comprado: loRegalasTu && boughtAt !== undefined };
+  return {
+    ...resto,
+    ocasion,
+    fotoUrl,
+    loRegalasTu,
+    comprado: loRegalasTu && boughtAt !== undefined,
+    // Entre cuántos se paga, contándote; `null` si no lo divides.
+    entreCuantos: loRegalasTu ? (parts ?? null) : null,
+  };
 };
 
 export const mine = query({
@@ -150,7 +158,7 @@ export const mine = query({
           ideasGeneradasPorLaIA: ideasGeneradas.map(limpiar),
           ideasQueVasARegalar: ideasQueRegalas
             .filter((i) => i.personId === s.personId)
-            .map((i) => ({ titulo: i.title, precioMinEuros: i.priceMinEuros, precioMaxEuros: i.priceMaxEuros, comprado: i.boughtAt !== undefined })),
+            .map((i) => ({ titulo: i.title, precioMinEuros: i.priceMinEuros, precioMaxEuros: i.priceMaxEuros, comprado: i.boughtAt !== undefined, entreCuantos: i.parts ?? null })),
         };
       }),
     );
@@ -331,6 +339,7 @@ export const mine = query({
           elemento: elemento?.title ?? c.snapshot?.title ?? null,
           estado: c.status === "given" ? "regalado" : "lo regalo yo",
           comprado: c.boughtAt !== undefined,
+          entreCuantos: c.parts ?? null,
           sigueEnSuLista: c.itemId !== undefined,
           // Lo quitó de su lista con «Ya lo tengo».
           yaLoTiene: c.snapshot?.reason === "got",

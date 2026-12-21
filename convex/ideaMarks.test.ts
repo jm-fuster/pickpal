@@ -186,7 +186,7 @@ describe("la marca se va con quien la puso", () => {
 
     const deBob = await t.withIdentity(BOB).query(api.exportData.mine, {});
     expect(deBob.fichasQueTeComparten[0].ideasQueVasARegalar).toEqual([
-      { titulo: "Novela de Elena Ferrante", precioMinEuros: 20, precioMaxEuros: 25, comprado: false },
+      { titulo: "Novela de Elena Ferrante", precioMinEuros: 20, precioMaxEuros: 25, comprado: false, entreCuantos: null },
     ]);
   });
 });
@@ -246,6 +246,46 @@ describe("savedIdeas.setBought", () => {
   });
 });
 
+describe("savedIdeas.setParts", () => {
+  test("de 2 a 20, solo quien la regala, y se va con la marca", async () => {
+    const t = convexTest(schema, modules);
+    const { personId, ideaId } = await sembrar(t);
+    const bob = t.withIdentity(BOB);
+    const alice = t.withIdentity(ALICE);
+    const dividir = (quien: typeof bob, parts: number | null) =>
+      quien.mutation(api.savedIdeas.setParts, { id: ideaId, parts });
+    await expect(dividir(bob, 2)).rejects.toThrow(/Lo regalo yo/);
+    await bob.mutation(api.savedIdeas.claim, { id: ideaId });
+    await expect(dividir(alice, 2)).rejects.toThrow(/Lo regalo yo/);
+    await expect(dividir(t.withIdentity(EVE), 2)).rejects.toThrow(/No autorizado/);
+    for (const mal of [0, 1, 21, 2.5, -3, NaN]) await expect(dividir(bob, mal)).rejects.toThrow(/entre 2 y 20/);
+
+    await dividir(bob, 3);
+    expect(await idea(t, BOB, personId)).toMatchObject({ parts: 3 });
+    // El precio del regalo no se toca.
+    expect((await bob.query(api.savedIdeas.myGifts, {}))[0]).toMatchObject({
+      parts: 3,
+      priceMinCents: 2000,
+      priceMaxCents: 2500,
+    });
+    expect((await bob.query(api.exportData.mine, {})).fichasQueTeComparten[0].ideasQueVasARegalar[0]).toMatchObject({
+      entreCuantos: 3,
+    });
+    // Alicia no se entera, ni en la ficha ni en su exportación.
+    expect(await idea(t, ALICE, personId)).toMatchObject({ givenBy: "other", parts: null });
+    const [exportada] = (await alice.query(api.exportData.mine, {})).seresQueridos[0].ideasGuardadas;
+    expect(exportada).toMatchObject({ entreCuantos: null });
+    expect(exportada).not.toHaveProperty("parts");
+
+    await dividir(bob, null);
+    expect(await idea(t, BOB, personId)).toMatchObject({ givenBy: "me", parts: null });
+    await dividir(bob, 4);
+    await bob.mutation(api.savedIdeas.unclaim, { id: ideaId });
+    await bob.mutation(api.savedIdeas.claim, { id: ideaId });
+    expect(await idea(t, BOB, personId)).toMatchObject({ givenBy: "me", parts: null });
+  });
+});
+
 describe("lists.setClaimBought", () => {
   test("lo ve quien marcó, nunca la dueña ni otra lectora, y sobrevive a que lo quite de su lista", async () => {
     const t = convexTest(schema, modules);
@@ -284,15 +324,23 @@ describe("lists.setClaimBought", () => {
       /Marca no encontrada/,
     );
     await alex.mutation(api.lists.setClaimBought, { claimId, bought: true });
+    // Dividirlo sigue la misma regla.
+    await expect(bob.mutation(api.lists.setClaimParts, { claimId, parts: 3 })).rejects.toThrow(/Marca no encontrada/);
+    await expect(laura.mutation(api.lists.setClaimParts, { claimId, parts: 3 })).rejects.toThrow(/Marca no encontrada/);
+    await alex.mutation(api.lists.setClaimParts, { claimId, parts: 3 });
 
     expect([await deLaura(), await deBob()]).toEqual(antes);
     const [lista] = await alex.query(api.lists.forPerson, { personId: fichas[0] });
-    expect(lista.items[0]).toMatchObject({ state: "mine", bought: true });
-    expect((await alex.query(api.exportData.mine, {})).marcasEnListasDeOtros[0]).toMatchObject({ comprado: true });
+    expect(lista.items[0]).toMatchObject({ state: "mine", bought: true, parts: 3 });
+    expect((await alex.query(api.lists.myGifts, {}))[0]).toMatchObject({ parts: 3 });
+    expect((await alex.query(api.exportData.mine, {})).marcasEnListasDeOtros[0]).toMatchObject({
+      comprado: true,
+      entreCuantos: 3,
+    });
 
     await laura.mutation(api.lists.removeItem, { id: itemId, reason: "got" });
     const [despues] = await alex.query(api.lists.forPerson, { personId: fichas[0] });
-    expect(despues.removed[0]).toMatchObject({ reason: "got", bought: true });
+    expect(despues.removed[0]).toMatchObject({ reason: "got", bought: true, parts: 3 });
   });
 
   test("ya regalado no se cambia", async () => {
@@ -306,6 +354,7 @@ describe("lists.setClaimBought", () => {
     const claimId = await alex.mutation(api.lists.claim, { itemId });
     await alex.mutation(api.lists.markGiven, { claimId });
     await expect(alex.mutation(api.lists.setClaimBought, { claimId, bought: true })).rejects.toThrow(/por regalado/);
+    await expect(alex.mutation(api.lists.setClaimParts, { claimId, parts: 2 })).rejects.toThrow(/por regalado/);
   });
 });
 

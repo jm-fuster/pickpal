@@ -147,6 +147,12 @@ su exportación. Se va con la marca (`NO_MARK` en `ideaMarks.ts` lo limpia todo
 junto: un campo nuevo de la marca se añade ahí). Sin cubo: reescribe una fila
 tuya, como `setClaimPrice`.
 
+**Entre cuántos se paga (`savedIdeas.setParts` y `lists.setClaimParts`,
+21-dic-2026).** Mismas reglas que «Ya lo he comprado»: lo cambia solo quien
+tiene la marca, lo ve solo esa persona (`parts` es `null` para los demás) y se
+va con ella. `validateParts` admite enteros de 2 a 20; `null` deja de dividir.
+No se guarda con quién. Sin cubo, por lo mismo.
+
 **Precio propio de una marca de lista (`lists.setClaimPrice`, 12-dic-2026).**
 Solo quien marcó (`assertOwnClaim`) y solo mientras no la ha dado por
 regalada; `null` vuelve al precio del dueño. Se guarda en la propia marca

@@ -22,8 +22,9 @@ import {
   claimedItem,
   GiverPill,
   ideaOriginKind,
-  ideaPrice,
+  ideaTilePrice,
   ideaVisual,
+  itemTilePrice,
   itemVisual,
   OriginLabel,
   useClaimMenu,
@@ -38,7 +39,6 @@ import { formatOccurrence } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
 import { formatBudget, occasionWhen, URGENT_DAYS } from "@/lib/nextOccasion";
 import { lastGiftFor, type OccasionChip } from "@/lib/occasions";
-import { formatApproxPrice } from "@/lib/price";
 import { byOriginThenNewest, formatEventDate } from "@/lib/savedIdeaGroups";
 import type { StoreId } from "@/lib/stores";
 import { cn } from "@/lib/utils";
@@ -516,6 +516,7 @@ function ItemTile({
     dates,
     onGive,
   );
+  const price = itemTilePrice(item);
   return (
     <article className={cn(TILE_OPENS, item.bought ? TILE_BOUGHT : TILE_MINE)} aria-label={item.title}>
       {/* Su cara sobre la foto: lo que pidió se distingue sin leer. La etiqueta
@@ -535,9 +536,7 @@ function ItemTile({
           menu={<ActionMenu label={`Más acciones para ${item.title}`} groups={groups} className="relative z-10" />}
         />
         <TileTitle title={item.title} onOpen={onOpen} />
-        {(item.myPriceCents ?? item.priceCents) !== null && (
-          <p className="text-sm text-muted-foreground">{formatApproxPrice((item.myPriceCents ?? item.priceCents)!)}</p>
-        )}
+        {price && <p className="text-sm text-muted-foreground">{price}</p>}
         {item.editedSinceMark && (
           <p className="mt-auto pt-1 text-xs text-brand-secondary">{personName} lo ha cambiado</p>
         )}
@@ -587,7 +586,7 @@ function IdeaTile({
   onOpen: () => void;
 }) {
   const groups = useIdeaMenu(idea, dates, onGive);
-  const price = ideaPrice(idea);
+  const price = ideaTilePrice(idea);
   return (
     <article className={cn(TILE_OPENS, idea.givenBy === "me" && (idea.bought ? TILE_BOUGHT : TILE_MINE))} aria-label={idea.title}>
       <div className="relative">

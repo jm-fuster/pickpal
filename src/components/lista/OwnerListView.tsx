@@ -36,7 +36,8 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { useFlip } from "@/components/layout/useFlip";
 import { ActionMenu, type MenuGroup } from "@/components/people/ActionMenu";
 import { AddToHistoryDialog, type HistoryValues } from "@/components/people/AddToHistoryDialog";
-import { itemVisual, useClaimBought } from "@/components/people/ideaParts";
+import { itemVisual, useClaimBought, useClaimParts } from "@/components/people/ideaParts";
+import { SplitPrice } from "@/components/people/SplitPrice";
 import { ListReaders } from "@/components/lista/ListReaders";
 import { AboutNote } from "@/components/lista/AboutNote";
 import { OwnerBirthday } from "@/components/lista/OwnerBirthday";
@@ -52,7 +53,7 @@ import {
 import { usePhotoUpload } from "@/components/lista/usePhotoUpload";
 import { closestOccasionLabel, formatDayMonth } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
-import { formatPrice } from "@/lib/price";
+import { formatPrice, shareCents } from "@/lib/price";
 import { ITEMS_COUNTER_FROM, MAX_LIST_FAVORITES, MAX_LIST_ITEMS } from "@/lib/listLimits";
 
 // El formulario (react-hook-form + zod) solo aparece al editar algo; lo nuevo
@@ -64,7 +65,7 @@ const ListItemForm = dynamic(() => loadListItemForm().then((m) => m.ListItemForm
 
 type OwnItem = FunctionReturnType<typeof api.lists.myItems>[number];
 type ManagedItem = FunctionReturnType<typeof api.lists.managedItems>[number];
-type Item = OwnItem & Partial<Pick<ManagedItem, "state" | "claimId" | "bought" | "myPriceCents">>;
+type Item = OwnItem & Partial<Pick<ManagedItem, "state" | "claimId" | "bought" | "parts" | "myPriceCents">>;
 type RemoveReason = "got" | undefined;
 
 // Lo que dura el aviso con «Deshacer» antes de borrar de verdad.
@@ -133,6 +134,7 @@ export function OwnerListView({
   const unclaim = useMutation(api.lists.unclaim);
   const markGiven = useMutation(api.lists.markGiven);
   const setBought = useClaimBought();
+  const setParts = useClaimParts();
   const createHistoryEntry = useMutation(api.giftHistory.create);
   const { upload, uploading } = usePhotoUpload();
   // Un solo selector de archivos para toda la vista; recuerda para qué fila se abrió.
@@ -373,6 +375,7 @@ export function OwnerListView({
   const open = (id: Id<"listItems">) => setSheet({ id, open: true });
   const closeSheet = () => setSheet((s) => (s ? { ...s, open: false } : s));
   const sheetItem = sheet ? items?.find((i) => i._id === sheet.id) : undefined;
+  const sheetPrice = sheetItem ? (sheetItem.myPriceCents ?? sheetItem.priceCents) : null;
 
   const sheetGroup = sheetItem ? (sheetItem.favorite ? favorites : rest) : [];
   const sheetIndex = sheetItem ? sheetGroup.findIndex((i) => i._id === sheetItem._id) : -1;
@@ -550,6 +553,14 @@ export function OwnerListView({
           {managed && sheetItem.state === "taken" && (
             <p className="text-sm text-muted-foreground">Cogido: alguien va a regalarlo. No sabes quién.</p>
           )}
+          {managed && sheetItem.state === "mine" && sheetItem.claimId && (
+            <SplitPrice
+              price={sheetPrice !== null ? { minCents: sheetPrice, maxCents: sheetPrice } : null}
+              approx
+              parts={sheetItem.parts ?? null}
+              onParts={(parts) => setParts(sheetItem.claimId!, parts)}
+            />
+          )}
           {sheetItem.url && (
             <div className="border-t border-border/60 pt-2">
               <SheetLinkRow url={sheetItem.url} />
@@ -579,7 +590,7 @@ export function OwnerListView({
               onRemove={() => handleRemove(sheetItem, undefined)}
               onClaim={() => run(() => claim({ itemId: sheetItem._id }), "No se pudo marcar")}
               onUnclaim={(claimId) => run(() => unclaim({ claimId }), "No se pudo quitar la marca")}
-              onGiven={(claimId) => setGiving({ claimId, title: sheetItem.title, priceCents: sheetItem.myPriceCents ?? sheetItem.priceCents })}
+              onGiven={(claimId) => setGiving({ claimId, title: sheetItem.title, priceCents: sheetPrice === null ? null : shareCents(sheetPrice, sheetItem.parts ?? null) })}
               onBought={setBought}
               onDone={closeSheet}
             />

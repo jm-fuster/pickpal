@@ -38,7 +38,7 @@ import {
 } from "@/components/people/ideaParts";
 import { formatDayMonth, freeEventLabel } from "@/lib/dates";
 import { userErrorMessage } from "@/lib/errors";
-import { fitsBudget, formatPrice, occasionBudget } from "@/lib/price";
+import { fitsBudget, formatPrice, occasionBudget, shareCents } from "@/lib/price";
 import { MAX_NEW_BADGES } from "@/lib/listSeen";
 import {
   generateCompareUrl,
@@ -387,7 +387,7 @@ export function SharedListSection({
             className="w-full"
             onClick={() => {
               closeRemoved();
-              onGive({ kind: "claim", claimId: removedItem.claimId, title: removedItem.title, priceCents: removedItem.myPriceCents });
+              onGive({ kind: "claim", claimId: removedItem.claimId, title: removedItem.title, priceCents: removedItem.myPriceCents === null ? null : shareCents(removedItem.myPriceCents, removedItem.parts) });
             }}
           >
             Ya se lo he regalado

@@ -9,6 +9,7 @@ const claim = (over: Partial<ClaimGift>): ClaimGift => ({
   bought: false,
   reason: null,
   priceCents: 3500,
+  parts: null,
   personId: "p-marta",
   personName: "Marta",
   forName: null,
@@ -28,6 +29,7 @@ const idea = (over: Partial<IdeaGift>): IdeaGift => ({
   occasionLabel: "Navidad",
   priceMinCents: 6000,
   priceMaxCents: 8000,
+  parts: null,
   source: null,
   giftType: null,
   bought: false,
@@ -46,6 +48,17 @@ describe("mergeGifts", () => {
       ["Pablo", "Auriculares", false],
     ]);
     expect(rows[2].price).toEqual({ minCents: 6000, maxCents: 8000 });
+  });
+
+  test("lo dividido cuenta solo tu parte, también en el total", () => {
+    const rows = mergeGifts([claim({ priceCents: 9000, parts: 3 })], [idea({ parts: 2 })]);
+    expect(rows.map((r) => r.price)).toEqual([
+      { minCents: 3000, maxCents: 3000 },
+      { minCents: 3000, maxCents: 4000 },
+    ]);
+    const total = sumPriceRanges(rows.map((r) => r.price))!;
+    expect(formatPriceRange(total.minCents, total.maxCents)).toBe("60–70 €");
+    expect(mergeGifts([claim({ priceCents: null, parts: 3 })], [])[0].price).toBeNull();
   });
 
   test("lo comprado baja al final", () => {

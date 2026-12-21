@@ -21,12 +21,14 @@ import {
   ideaCents,
   ideaOriginKind,
   ideaPrice,
+  ideaRange,
   ideaVisual,
   isOwnIdea,
   itemVisual,
   OriginLabel,
   useClaimBought,
   useClaimMenu,
+  useClaimParts,
   useIdeaClaim,
   useIdeaMenu,
   VisualBox,
@@ -36,6 +38,7 @@ import {
   type SharedItem,
   type Visual,
 } from "@/components/people/ideaParts";
+import { SplitPrice } from "@/components/people/SplitPrice";
 import { linkHostname } from "@/lib/links";
 import { userErrorMessage } from "@/lib/errors";
 import { formatApproxPrice, parsePriceInput, priceInputValue } from "@/lib/price";
@@ -278,7 +281,7 @@ export function IdeaSheet({
   // «Lo regalo yo» y «Ya se lo he regalado» ya son los botones de abajo: en
   // el «⋯» de la hoja sobrarían.
   const groups = useIdeaMenu(idea, dates, onGive).slice(1);
-  const { claim, setBought } = useIdeaClaim(idea);
+  const { claim, setBought, setParts } = useIdeaClaim(idea);
   const setPrice = useMutation(api.savedIdeas.setPrice);
   const occasion = dates.find((d) => d._id === idea.importantDateId)?.label;
   const price = ideaPrice(idea);
@@ -299,11 +302,13 @@ export function IdeaSheet({
       title={idea.title}
       price={
         idea.givenBy === "me" ? (
-          <PriceEditor
-            text={price}
-            cents={cents}
-            onSave={(c) => setPrice({ id: idea._id, priceCents: c! })}
-          />
+          <SplitPrice price={ideaRange(idea)} approx={isOwnIdea(idea)} parts={idea.parts} onParts={setParts}>
+            <PriceEditor
+              text={price}
+              cents={cents}
+              onSave={(c) => setPrice({ id: idea._id, priceCents: c! })}
+            />
+          </SplitPrice>
         ) : (
           price
         )
@@ -361,6 +366,7 @@ export function ClaimSheet({
 }) {
   const claim = claimedItem(item);
   const setBought = useClaimBought();
+  const setParts = useClaimParts();
   const groups = useClaimMenu(claim, dates, onGive).slice(1);
   const visual = itemVisual(item);
   const setPrice = useMutation(api.lists.setClaimPrice);
@@ -394,12 +400,19 @@ export function ClaimSheet({
       menu={{ label: `Más acciones para ${item.title}`, groups }}
       title={item.title}
       price={
-        <PriceEditor
-          text={cents !== null ? formatApproxPrice(cents) : null}
-          cents={cents}
-          clearable
-          onSave={(c) => setPrice({ claimId: item.claimId, priceCents: c })}
-        />
+        <SplitPrice
+          price={cents !== null ? { minCents: cents, maxCents: cents } : null}
+          approx
+          parts={item.parts}
+          onParts={(parts) => setParts(item.claimId, parts)}
+        >
+          <PriceEditor
+            text={cents !== null ? formatApproxPrice(cents) : null}
+            cents={cents}
+            clearable
+            onSave={(c) => setPrice({ claimId: item.claimId, priceCents: c })}
+          />
+        </SplitPrice>
       }
       status={<MineLine bought={item.bought} />}
       nextAction={item.bought ? null : <BuyButton onBuy={() => setBought(item.claimId, true)} />}

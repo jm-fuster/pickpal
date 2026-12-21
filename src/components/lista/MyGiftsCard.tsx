@@ -11,7 +11,7 @@ import { Count } from "@/components/layout/Count";
 import { Card, CardContent } from "@/components/ui/card";
 import { ideaVisual, itemVisual, VisualBox, type Visual } from "@/components/people/ideaParts";
 import { mergeGifts, type GiftRow } from "@/lib/myGifts";
-import { formatApproxPrice, formatPriceRange, sumPriceRanges } from "@/lib/price";
+import { formatApproxPrice, formatPrice, formatPriceRange, sumPriceRanges } from "@/lib/price";
 import { cn } from "@/lib/utils";
 
 type Claims = FunctionReturnType<typeof api.lists.myGifts>;
@@ -49,9 +49,13 @@ function giftVisual(g: MyGift): Visual {
 
 function giftPrice(g: MyGift): string | null {
   if (!g.price) return null;
-  return g.approx && g.price.minCents === g.price.maxCents
-    ? formatApproxPrice(g.price.maxCents)
-    : formatPriceRange(g.price.minCents, g.price.maxCents);
+  const { minCents, maxCents } = g.price;
+  if (minCents === maxCents) {
+    if (g.approx) return formatApproxPrice(maxCents);
+    // Dividido puede llevar céntimos: los mismos que enseña la tesela.
+    if (g.parts !== null) return formatPrice(maxCents);
+  }
+  return formatPriceRange(minCents, maxCents);
 }
 
 /**
@@ -62,7 +66,8 @@ function giftPrice(g: MyGift): string | null {
  * Va plegada: «Seres queridos» es donde se aterriza al entrar y donde puede
  * asomarse quien vive contigo, que puede ser justo la persona a la que le vas
  * a regalar. Plegada enseña cuántas cosas son y lo que suman, nunca qué ni
- * para quién (12-dic-2026). Lo comprado va al final y lo dice. Cada fila abre la ficha de su persona.
+ * para quién (12-dic-2026). Lo comprado va al final y lo dice. Lo que
+ * se paga a medias cuenta solo tu parte. Cada fila abre la ficha de su persona.
  */
 export function MyGiftsCard({ gifts }: { gifts: MyGift[] | undefined }) {
   const [open, setOpen] = useState(false);

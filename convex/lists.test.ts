@@ -1615,7 +1615,7 @@ describe("foto de cada cosa", () => {
     expect(await existe(t, foto)).toBe(false);
     const [lista] = await alex.query(api.lists.forPerson, { personId: fichaDeAlex });
     expect(lista.removed).toHaveLength(1);
-    expect(Object.keys(lista.removed[0]).sort()).toEqual(["bought", "claimId", "myPriceCents", "note", "reason", "title", "url"]);
+    expect(Object.keys(lista.removed[0]).sort()).toEqual(["bought", "claimId", "myPriceCents", "note", "parts", "reason", "title", "url"]);
     const [claim] = await t.run((ctx) => ctx.db.query("listClaims").collect());
     expect(Object.keys(claim.snapshot!).sort()).toEqual(["note", "title", "url"]);
   });
@@ -2628,6 +2628,7 @@ describe("listas a cargo: lo cogido", () => {
     const claimAbuela = await abuela.mutation(api.lists.claim, { itemId: muneca });
     await abuela.mutation(api.lists.setClaimBought, { claimId: claimAbuela, bought: true });
     await abuela.mutation(api.lists.setClaimPrice, { claimId: claimAbuela, priceCents: 1234 });
+    await abuela.mutation(api.lists.setClaimParts, { claimId: claimAbuela, parts: 3 });
     const claimTio = await tio.mutation(api.lists.claim, { itemId: puzle });
     await tio.mutation(api.lists.markGiven, { claimId: claimTio });
 
@@ -2638,11 +2639,11 @@ describe("listas a cargo: lo cogido", () => {
     ]);
     const permitidos = new Set([
       "_id", "_creationTime", "title", "url", "note", "favorite", "priceCents", "photoUrl",
-      "state", "claimId", "editedSinceMark", "occasionLabel", "bought", "myPriceCents",
+      "state", "claimId", "editedSinceMark", "occasionLabel", "bought", "parts", "myPriceCents",
     ]);
     for (const item of items) {
-      // Lo que apunta la abuela en su marca (comprado, lo que le cuesta) no sale.
-      expect(item).toMatchObject({ bought: false, myPriceCents: null });
+      // Lo que apunta la abuela en su marca (comprado, entre cuántos, lo que cuesta) no sale.
+      expect(item).toMatchObject({ bought: false, parts: null, myPriceCents: null });
       for (const campo of Object.keys(item)) expect(permitidos).toContain(campo);
     }
     const json = JSON.stringify(items);

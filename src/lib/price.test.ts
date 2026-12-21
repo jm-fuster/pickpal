@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitsBudget, occasionBudget, formatApproxPrice, formatPrice, spendSummary, parsePriceInput, priceInputValue, splitTrailingPrice } from "./price";
+import { fitsBudget, formatShare, shareCents, occasionBudget, formatApproxPrice, formatPrice, spendSummary, parsePriceInput, priceInputValue, splitTrailingPrice } from "./price";
 
 describe("splitTrailingPrice", () => {
   it("separa el importe con moneda del final", () => {
@@ -143,5 +143,23 @@ describe("spendSummary", () => {
     expect(
       spendSummary([{ priceCents: 27900, year: 2026 }, { priceCents: 3300, year: 2026 }, { priceCents: 22800, year: 2025 }], 2026),
     ).toBe("312 € en 2026 · 540 € en total");
+  });
+});
+
+describe("a medias", () => {
+  const uno = (cents: number) => ({ minCents: cents, maxCents: cents });
+
+  it("tu parte, al céntimo", () => {
+    expect(shareCents(9000, 3)).toBe(3000);
+    expect(shareCents(10000, 3)).toBe(3333);
+    expect(shareCents(9000, null)).toBe(9000);
+    expect(shareCents(1, 20)).toBe(1);
+  });
+
+  it("escrita: a ojo, exacta y con horquilla", () => {
+    expect(formatShare(uno(9000), 3, true)).toBe("unos 30 €");
+    expect(formatShare(uno(10000), 3, true)).toBe("unos 33,33 €");
+    expect(formatShare(uno(3500), 2, false)).toBe("17,50 €");
+    expect(formatShare({ minCents: 4000, maxCents: 6000 }, 2, false)).toBe("20–30 €");
   });
 });

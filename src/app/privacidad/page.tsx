@@ -296,7 +296,7 @@ export default function PrivacyPage() {
             ideas. Para avisarle de que le has compartido fichas, PickPal le
             enseña tu nombre de pila. Si marcas una idea de la ficha con «Lo
             regalo yo», quienes la tienen ven que la regalas tú, con tu nombre
-            de pila, pero no si ya la has comprado; la marca se quita si dejas la
+            de pila, pero no si ya la has comprado ni entre cuántos la pagáis; la marca se quita si dejas la
             ficha o cierras la cuenta.
           </p>
           <p className="text-sm text-foreground">
@@ -378,8 +378,8 @@ export default function PrivacyPage() {
             Si no quieres más listas de alguien, puedes decirlo al dejar la
             suya: sus invitaciones dejarán de llegarte y a esa persona no se le
             avisa de nada. Lo deshaces en Ajustes. Lo que marques puedes
-            asociarlo a una fecha de su ficha y decir si ya lo has comprado; eso
-            también es solo tuyo.
+            asociarlo a una fecha de su ficha y decir si ya lo has comprado y
+            entre cuántos lo pagáis; eso también es solo tuyo.
           </p>
           <p className="text-sm text-foreground">
             Si alguien te comparte su lista, te llega un correo que te avisa

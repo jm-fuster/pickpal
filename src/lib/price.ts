@@ -173,6 +173,35 @@ export function formatPriceRange(minCents: number, maxCents: number): string {
   return min === max ? `${min} €` : `${min}–${max} €`;
 }
 
+/** Entre cuántos se puede dividir un regalo. Espejo de convex/validators.ts. */
+export const MAX_PARTS = 20;
+
+type PriceRange = { minCents: number; maxCents: number };
+
+/**
+ * Tu parte de un regalo que se paga a medias, al céntimo: 100 € entre 3 son
+ * 33,33 €. Sin dividir (`null`), el precio entero. Nunca baja de un céntimo,
+ * que es lo mínimo que admite el historial.
+ */
+export function shareCents(cents: number, parts: number | null): number {
+  return parts === null ? cents : Math.max(1, Math.round(cents / parts));
+}
+
+/** Lo mismo con una horquilla: 40–60 € entre 2 son 20–30 €. */
+export function sharePrice(price: PriceRange, parts: number | null): PriceRange {
+  return { minCents: shareCents(price.minCents, parts), maxCents: shareCents(price.maxCents, parts) };
+}
+
+/**
+ * Tu parte escrita: «unos 30 €» si el precio se puso a ojo, «17,50 €» si es
+ * uno solo y «20–30 €» si era una horquilla.
+ */
+export function formatShare(price: PriceRange, parts: number, approx: boolean): string {
+  const { minCents, maxCents } = sharePrice(price, parts);
+  if (minCents !== maxCents) return formatPriceRange(minCents, maxCents);
+  return approx ? formatApproxPrice(maxCents) : formatPrice(maxCents);
+}
+
 /**
  * Lo que suman los regalos que vas a hacer: el mínimo con el mínimo de cada
  * uno y el máximo con el máximo, así que con alguna sugerencia de horquilla
@@ -180,8 +209,8 @@ export function formatPriceRange(minCents: number, maxCents: number): string {
  * `null`.
  */
 export function sumPriceRanges(
-  prices: ReadonlyArray<{ minCents: number; maxCents: number } | null>,
-): { minCents: number; maxCents: number } | null {
+  prices: ReadonlyArray<PriceRange | null>,
+): PriceRange | null {
   let minCents = 0;
   let maxCents = 0;
   let any = false;

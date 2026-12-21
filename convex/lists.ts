@@ -14,6 +14,7 @@ import {
   validateBirthday,
   validateListItemInput,
   validateListItemPrice,
+  validateParts,
   isAllowedListPhoto,
 } from "./validators";
 import { INVITE_LOOKUP_DAILY_LIMIT, personHasAccess } from "./personShares";
@@ -781,8 +782,10 @@ export const managedItems = query({
           claimId: mine ? claim._id : null,
           editedSinceMark: false,
           occasionLabel: mine ? ((await occasionOf(ctx, claim, personId))?.label ?? null) : null,
-          // «Ya lo he comprado» y tu precio: solo en lo que marcaste tú.
+          // «Ya lo he comprado», entre cuántos y tu precio: solo en lo que
+          // marcaste tú.
           bought: mine && claim.boughtAt !== undefined,
+          parts: mine ? (claim.parts ?? null) : null,
           myPriceCents: mine ? (claim.priceCents ?? null) : null,
         };
       }),
@@ -1486,8 +1489,9 @@ export const forPerson = query({
           // Lo que te cuesta a ti, si lo has cambiado (`setClaimPrice`). Solo
           // en lo tuyo: el precio que puso otro lector no es asunto de nadie.
           myPriceCents: mine ? (claim.priceCents ?? null) : null,
-          // «Ya lo he comprado»: también solo en lo tuyo.
+          // «Ya lo he comprado» y entre cuántos: también solo en lo tuyo.
           bought: mine && claim.boughtAt !== undefined,
+          parts: mine ? (claim.parts ?? null) : null,
           editedSinceMark:
             mine &&
             claim.status === "marked" &&
@@ -1519,6 +1523,7 @@ export const forPerson = query({
           note: c.snapshot!.note,
           reason: c.snapshot!.reason ?? null,
           bought: c.boughtAt !== undefined,
+          parts: c.parts ?? null,
           myPriceCents: c.priceCents ?? null,
         }));
 
@@ -1644,6 +1649,7 @@ export const myGifts = query({
         photoUrl: item ? await photoUrlOf(ctx, item) : null,
         removed,
         bought: c.boughtAt !== undefined,
+        parts: c.parts ?? null,
         reason: removed ? (c.snapshot?.reason ?? null) : null,
         importantDateId: ocasion?._id ?? null,
         occasionLabel: ocasion?.label ?? null,
@@ -1907,8 +1913,9 @@ export const setClaimOccasion = mutation({
 });
 
 /**
- * Lo que te va a costar algo que has marcado, en céntimos, o `null` para
- * volver al precio que puso el dueño. Es un dato tuyo, como la ocasión: no lo
+ * Lo que cuesta algo que has marcado, en céntimos, o `null` para volver al
+ * precio que puso el dueño. Si lo pagáis entre varios es el del regalo entero:
+ * tu parte sale de `setClaimParts`. Es un dato tuyo, como la ocasión: no lo
  * ve el dueño ni el resto de lectores. Mismo tope que el precio de un
  * elemento (`validateListItemPrice`).
  */
@@ -1944,6 +1951,24 @@ export const setClaimBought = mutation({
     }
     if (bought === (claim.boughtAt !== undefined)) return;
     await ctx.db.patch(claimId, { boughtAt: bought ? Date.now() : undefined });
+  },
+});
+
+/**
+ * Entre cuántos se paga algo que has marcado, contándote, o `null` para no
+ * dividirlo. Es un dato tuyo, como el precio: ni el dueño ni el resto de
+ * lectores lo ven.
+ */
+export const setClaimParts = mutation({
+  args: { claimId: v.id("listClaims"), parts: v.union(v.number(), v.null()) },
+  handler: async (ctx, { claimId, parts }) => {
+    const clerkUserId = await requireUser(ctx);
+    const claim = await assertOwnClaim(ctx, claimId, clerkUserId);
+    if (claim.status !== "marked") {
+      throw new ConvexError("Ya lo has dado por regalado.");
+    }
+    if (parts !== null) validateParts(parts);
+    await ctx.db.patch(claimId, { parts: parts ?? undefined });
   },
 });
 
