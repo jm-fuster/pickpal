@@ -1,5 +1,6 @@
 import { MutationCtx, QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
+import { announceGift, notYetAnnounced } from "./giftPush";
 import { MAX_PARTS } from "./validators";
 
 /**
@@ -36,7 +37,8 @@ const partsWithOneMore = (parts: number | undefined, givers: number) => Math.max
 
 /**
  * Apunta a alguien. Entra en una parte libre si la había («Entre 3» y solo
- * erais uno) y, si no, hay una parte más. `full` si ya no caben.
+ * erais uno) y, si no, hay una parte más. `full` si ya no caben. A los que ya
+ * lo regalaban les llega un aviso (convex/giftPush.ts).
  */
 export async function addGiver(
   ctx: MutationCtx,
@@ -47,9 +49,10 @@ export async function addGiver(
   const givers = await giversOf(ctx, idea);
   if (givers.some((g) => g.clerkUserId === clerkUserId)) return "already";
   if (givers.length >= MAX_PARTS) return "full";
-  await ctx.db.insert("ideaGivers", { ideaId: idea._id, personId: idea.personId, clerkUserId, name });
+  const giverId = await ctx.db.insert("ideaGivers", { ideaId: idea._id, personId: idea.personId, clerkUserId, name });
   if (givers.length > 0) {
     await ctx.db.patch(idea._id, { parts: partsWithOneMore(idea.parts, givers.length) });
+    await announceGift(ctx, { kind: "joined", ideaId: idea._id, giverId }, clerkUserId);
   }
   return "added";
 }
@@ -57,8 +60,14 @@ export async function addGiver(
 /**
  * Quita a alguien; los demás siguen, con una parte menos: mejor que les salga
  * de más que de menos. Si era quien lo compró, deja de constar como comprado.
+ * A los que siguen les llega un aviso; sin nombre si `closingAccount`.
  */
-export async function removeGiver(ctx: MutationCtx, idea: Doc<"savedIdeas">, clerkUserId: string) {
+export async function removeGiver(
+  ctx: MutationCtx,
+  idea: Doc<"savedIdeas">,
+  clerkUserId: string,
+  closingAccount = false,
+) {
   const givers = await giverRows(ctx, idea._id);
   const mine = givers.find((g) => g.clerkUserId === clerkUserId);
   if (!mine) return;
@@ -69,10 +78,22 @@ export async function removeGiver(ctx: MutationCtx, idea: Doc<"savedIdeas">, cle
     return;
   }
   const parts = Math.max(left, (idea.parts ?? givers.length) - 1);
+  const wasBuyer = idea.boughtByClerkUserId === clerkUserId;
   await ctx.db.patch(idea._id, {
     parts: parts >= 2 ? parts : undefined,
-    ...(idea.boughtByClerkUserId === clerkUserId ? { boughtAt: undefined, boughtByClerkUserId: undefined } : {}),
+    ...(wasBuyer ? { boughtAt: undefined, boughtByClerkUserId: undefined } : {}),
   });
+  if (notYetAnnounced(mine._creationTime)) return;
+  await announceGift(
+    ctx,
+    {
+      kind: "left",
+      ideaId: idea._id,
+      wasBuyer,
+      ...(closingAccount ? {} : { actorId: clerkUserId, name: mine.name }),
+    },
+    closingAccount ? null : clerkUserId,
+  );
 }
 
 /** Las filas de una idea que se borra (`deleteSavedIdea`). */
@@ -113,7 +134,8 @@ export async function clearIdeaMarks(
 ) {
   // Muy por encima de lo que nadie marca: aquí hay que quitarlas todas.
   for (const idea of await ideasGivenBy(ctx, clerkUserId, 1000, personId)) {
-    await removeGiver(ctx, idea, clerkUserId);
+    // Sin ficha, es que cierra la cuenta.
+    await removeGiver(ctx, idea, clerkUserId, personId === undefined);
   }
 }
 

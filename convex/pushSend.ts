@@ -5,6 +5,7 @@ import webpush from "web-push";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { buildPushMessage, type PushMessage } from "./pushMessage";
+import { giftEvent } from "./validators";
 
 /**
  * Manda el aviso del día a todos los móviles y navegadores de una persona
@@ -34,6 +35,16 @@ export const sendDatePush = internalAction({
   handler: async (ctx, { clerkUserId, events, lists = [] }): Promise<boolean> => {
     if (events.length === 0 && lists.length === 0) return false;
     return deliver(ctx, clerkUserId, buildPushMessage(events, lists));
+  },
+});
+
+/** Lo que pasa con un regalo a medias. Lo programa `giftPush.announceGift`. */
+export const sendGiftPush = internalAction({
+  args: { event: giftEvent },
+  handler: async (ctx, { event }): Promise<void> => {
+    for (const { clerkUserId, message } of await ctx.runQuery(internal.giftPush.messagesFor, { event })) {
+      await deliver(ctx, clerkUserId, message);
+    }
   },
 });
 

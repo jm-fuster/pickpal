@@ -78,11 +78,29 @@ Si alguien te comparte su lista y apunta cosas nuevas, te llega como mucho un av
 
 Tests en [`convex/listUpdates.test.ts`](../convex/listUpdates.test.ts).
 
+## Regalos a medias (21-dic-2026)
+
+Cuando regalas algo con más gente («Me apunto»), te llega una notificación al móvil si otra persona cambia algo. Solo al móvil, sin correo: es algo del momento y un correo por cada cambio sería demasiado. Código en `convex/giftPush.ts`.
+
+| Qué pasa | Texto (título: «Regalo para Marta») |
+|---|---|
+| Se apunta | «Ana se ha apuntado · Entre 2» |
+| Lo compra | «Ana ya lo ha comprado» |
+| Dice que aún no | «Ana dice que aún no está comprado» |
+| Se quita, deja la ficha o cierra la cuenta | «Ana ya no participa · Lo regalas tú» («· Entre 2» si quedáis más, «· Falta comprarlo» si lo había comprado) |
+
+- **A quién:** a los demás que regalan esa idea y conservan la ficha. Nunca a quien lo hace ni al resto de la ficha. Quien regala algo a solas no recibe nada.
+- **Nunca dice qué regalo es.** Al tocarla se abre la ficha en esa ocasión.
+- **Dos minutos de espera** (`GIFT_PUSH_DELAY_MS`). Al enviarla se comprueba que siga siendo verdad, así que un toque por error que se deshace enseguida no avisa a nadie.
+- **Interruptor** «Regalos a medias» en Ajustes → Avisos (`userSettings.giftUpdates`; sin valor, encendido).
+- **Tope:** 30 avisos al día por persona que los provoca (`gift_push`). Al llegar, la acción funciona igual y deja de avisar.
+- Quien cierra la cuenta sale como «Alguien»: su nombre no se guarda en lo programado.
+
 ## Avisos en el móvil (8-dic-2026)
 
 Web Push con claves VAPID, sin servicios de terceros más allá del de cada navegador.
 
-- **Ajustes → Avisos** (rehecho el 8-dic-2026 y el 12-dic-2026): «¿De qué?» (`dateReminders` «Cumpleaños y fechas», con las antelaciones debajo, y `listUpdatesEmail` «Listas compartidas») y «¿Por dónde?», dos tarjetas (`src/components/layout/ChannelTiles.tsx`): «Este móvil» (`PushChannelTile`, por navegador; apagada con el motivo si el navegador no puede) y «Correo». Lo que se elige en «¿De qué?» llega por todas las vías encendidas; si no hay ninguna, Ajustes lo dice.
+- **Ajustes → Avisos** (rehecho el 8-dic-2026 y el 12-dic-2026): «¿De qué?» (`dateReminders` «Cumpleaños y fechas», con las antelaciones debajo, `listUpdatesEmail` «Listas compartidas» y, desde el 21-dic-2026, `giftUpdates` «Regalos a medias», solo por el móvil) y «¿Por dónde?», dos tarjetas (`src/components/layout/ChannelTiles.tsx`): «Este móvil» (`PushChannelTile`, por navegador; apagada con el motivo si el navegador no puede) y «Correo». Lo que se elige en «¿De qué?» llega por todas las vías encendidas; si no hay ninguna, Ajustes lo dice.
 - `pushSubscriptions` guarda endpoint + claves por usuario (tope 10; se va la más antigua). Un endpoint que pasa a otra cuenta se reasigna.
 - El cron diario incluye a quien tenga correo encendido **o** algún móvil suscrito (`notificationTargetsPage`). Manda un solo aviso por persona y día (`convex/pushMessage.ts`); si llega a algún móvil o sale el correo, la fecha queda marcada.
 - El botón «Probar» que había junto al interruptor se quitó el 12-dic-2026 (`push.requestTest` y `pushSend.sendTestPush` ya no existen): sobraba.

@@ -66,6 +66,9 @@ export default defineSchema({
     // (pushSubscriptions). `listUpdatesEmail` es ya «Novedades en listas
     // compartidas», por cualquiera de los dos.
     dateReminders: v.optional(v.boolean()),
+    // «Regalos a medias» (convex/giftPush.ts): solo en el móvil. Sin valor =
+    // encendido.
+    giftUpdates: v.optional(v.boolean()),
   }).index("by_user", ["clerkUserId"]),
 
   emailNotifications: defineTable({

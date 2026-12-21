@@ -19,6 +19,7 @@ import type * as exportData from "../exportData.js";
 import type * as giftAskRules from "../giftAskRules.js";
 import type * as giftAsks from "../giftAsks.js";
 import type * as giftHistory from "../giftHistory.js";
+import type * as giftPush from "../giftPush.js";
 import type * as http from "../http.js";
 import type * as ideaMarks from "../ideaMarks.js";
 import type * as ideaPhotos from "../ideaPhotos.js";
@@ -60,6 +61,7 @@ declare const fullApi: ApiFromModules<{
   giftAskRules: typeof giftAskRules;
   giftAsks: typeof giftAsks;
   giftHistory: typeof giftHistory;
+  giftPush: typeof giftPush;
   http: typeof http;
   ideaMarks: typeof ideaMarks;
   ideaPhotos: typeof ideaPhotos;

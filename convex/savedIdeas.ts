@@ -5,6 +5,7 @@ import { requireUser } from "./auth";
 import { checkAndIncrement } from "./rateLimit";
 import { validateListItemPrice, validateOwnIdeaInput, validateParts, validateSavedIdeaInput } from "./validators";
 import { assertPersonAccess, callerFirstName, personHasAccess } from "./personShares";
+import { announceGift, notYetAnnounced } from "./giftPush";
 import {
   addGiver,
   giftView,
@@ -327,13 +328,18 @@ export const setBought = mutation({
   args: { id: v.id("savedIdeas"), bought: v.boolean() },
   handler: async (ctx, { id, bought }) => {
     const clerkUserId = await requireUser(ctx);
-    const { idea } = await ideaGivenByCaller(ctx, id, clerkUserId);
+    const { idea, givers } = await ideaGivenByCaller(ctx, id, clerkUserId);
     // Si dos la dan por comprada a la vez, consta la primera.
     if (bought === (idea.boughtAt !== undefined)) return;
-    await ctx.db.patch(id, {
-      boughtAt: bought ? Date.now() : undefined,
-      boughtByClerkUserId: bought ? clerkUserId : undefined,
-    });
+    const boughtAt = bought ? Date.now() : undefined;
+    await ctx.db.patch(id, { boughtAt, boughtByClerkUserId: bought ? clerkUserId : undefined });
+    // Los demás que la regalan se enteran, para no comprarla dos veces.
+    if (givers.length < 2) return;
+    if (boughtAt !== undefined) {
+      await announceGift(ctx, { kind: "bought", ideaId: id, boughtAt }, clerkUserId);
+    } else if (idea.boughtAt !== undefined && !notYetAnnounced(idea.boughtAt)) {
+      await announceGift(ctx, { kind: "unbought", ideaId: id, actorId: clerkUserId }, clerkUserId);
+    }
   },
 });
 

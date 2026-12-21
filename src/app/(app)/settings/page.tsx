@@ -66,6 +66,7 @@ export default function SettingsPage() {
   const [emailDays, setEmailDays] = useState<number[]>([]);
   const [listUpdates, setListUpdates] = useState(true);
   const [dateReminders, setDateReminders] = useState(true);
+  const [giftUpdates, setGiftUpdates] = useState(true);
   // Si «Este móvil» está encendida; undefined mientras se comprueba.
   const [pushOn, setPushOn] = useState<boolean | undefined>(undefined);
   const [favoriteStores, setFavoriteStores] = useState<StoreId[]>([]);
@@ -107,6 +108,7 @@ export default function SettingsPage() {
       setFavoriteStores(sanitizeFavoriteStores(settings.favoriteStores));
       setListUpdates(settings.listUpdatesEmail);
       setDateReminders(settings.dateReminders);
+      setGiftUpdates(settings.giftUpdates);
       initializedRef.current = true;
     }
   }, [settings]);
@@ -203,6 +205,12 @@ export default function SettingsPage() {
     const previous = listUpdates;
     setListUpdates(checked);
     save({ listUpdatesEmail: checked }, () => setListUpdates(previous));
+  };
+
+  const handleGiftUpdatesToggle = (checked: boolean) => {
+    const previous = giftUpdates;
+    setGiftUpdates(checked);
+    save({ giftUpdates: checked }, () => setGiftUpdates(previous));
   };
 
   const handleDeleteAccount = async () => {
@@ -323,6 +331,13 @@ export default function SettingsPage() {
             </Label>
             <Switch id="list-updates-toggle" checked={listUpdates} onCheckedChange={handleListUpdatesToggle} />
           </div>
+          <div className="flex items-center justify-between gap-3">
+            <Label htmlFor="gift-updates-toggle" className={cn(SWITCH_ROW_LABEL, "flex-col items-start justify-center gap-1 py-1.5")}>
+              Regalos a medias
+              <span className="text-xs font-normal text-muted-foreground">Quién se apunta, compra o se quita. Solo en el móvil</span>
+            </Label>
+            <Switch id="gift-updates-toggle" checked={giftUpdates} onCheckedChange={handleGiftUpdatesToggle} />
+          </div>
         </div>
         <div className="space-y-2 border-t pt-3">
           <p className="text-xs font-medium text-muted-foreground">¿Por dónde?</p>
@@ -334,7 +349,7 @@ export default function SettingsPage() {
               onToggle={() => handleEmailToggle(!emailEnabled)}
             />
           </div>
-          {(dateReminders || listUpdates) && !emailEnabled && pushOn === false && (
+          {(dateReminders || listUpdates || giftUpdates) && !emailEnabled && pushOn === false && (
             <p className="text-sm text-destructive">Así no te llegará ningún aviso.</p>
           )}
         </div>

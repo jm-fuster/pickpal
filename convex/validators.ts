@@ -1,7 +1,7 @@
 // Límites espejados de src/lib/schemas.ts y src/lib/gifts.ts. La validación
 // cliente es UX; estas comprobaciones son la frontera de confianza del servidor.
 
-import { ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 
 const MAX_NAME = 80;
 const MAX_NOTES = 1000;
@@ -647,3 +647,19 @@ export function validateBirthday(month: number, day: number) {
     throw new ConvexError("Esa fecha no existe.");
   }
 }
+
+/** Lo que pasa con un regalo a medias y se avisa (convex/giftPush.ts). */
+export const giftEvent = v.union(
+  v.object({ kind: v.literal("joined"), ideaId: v.id("savedIdeas"), giverId: v.id("ideaGivers") }),
+  v.object({ kind: v.literal("bought"), ideaId: v.id("savedIdeas"), boughtAt: v.number() }),
+  v.object({ kind: v.literal("unbought"), ideaId: v.id("savedIdeas"), actorId: v.string() }),
+  // Sin `actorId` ni nombre si es porque ha cerrado la cuenta: lo programado
+  // se queda unos días en Convex y no debe guardar a quien ya no está.
+  v.object({
+    kind: v.literal("left"),
+    ideaId: v.id("savedIdeas"),
+    actorId: v.optional(v.string()),
+    name: v.optional(v.string()),
+    wasBuyer: v.boolean(),
+  }),
+);

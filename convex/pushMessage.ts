@@ -42,6 +42,42 @@ function joinNames(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`;
 }
 
+export type GiftPush = {
+  kind: "joined" | "bought" | "unbought" | "left";
+  /** `null`: su cuenta no tiene nombre o ya no existe. */
+  actorName: string | null;
+  personId: string;
+  personName: string;
+  dateId: string | null;
+  parts: number | null;
+  /** Solo queda quien recibe el aviso. */
+  alone: boolean;
+  /** Se ha ido quien lo había comprado. */
+  toBuyAgain: boolean;
+};
+
+/**
+ * Lo que pasa con un regalo que haces con más gente (convex/giftPush.ts). Dice
+ * para quién y quién, nunca qué regalo es.
+ */
+export function buildGiftPushMessage(g: GiftPush): PushMessage {
+  const who = g.actorName ?? "Alguien";
+  const split = g.parts === null ? "" : ` · Entre ${g.parts}`;
+  const body = {
+    joined: `${who} se ha apuntado${split}`,
+    bought: `${who} ya lo ha comprado`,
+    unbought: `${who} dice que aún no está comprado`,
+    left: `${who} ya no participa${g.toBuyAgain ? " · Falta comprarlo" : g.alone && g.parts === null ? " · Lo regalas tú" : split}`,
+  }[g.kind];
+  return {
+    title: `Regalo para ${firstName(g.personName)}`,
+    body,
+    url: g.dateId
+      ? occasionPath({ personId: g.personId, dateId: g.dateId })
+      : `/seres-queridos/${encodeURIComponent(g.personId)}`,
+  };
+}
+
 /**
  * Un aviso por día como mucho. Con una fecha: «Cumpleaños de Marta» y «En 7
  * días · Toca para ver ideas», que abre sus ideas para esa ocasión; si ya hay

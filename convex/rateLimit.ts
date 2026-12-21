@@ -20,6 +20,23 @@ export async function checkAndIncrement(
   bucket: string,
   limitPerDay: number,
 ): Promise<void> {
+  if (!(await tryIncrement(ctx, clerkUserId, bucket, limitPerDay))) {
+    throw new ConvexError(
+      `Límite diario alcanzado (${limitPerDay}). Vuelve mañana.`,
+    );
+  }
+}
+
+/**
+ * Lo mismo sin lanzar: devuelve si quedaba cupo. Para lo que acompaña a una
+ * acción (un aviso) y no debe impedirla al llegar al tope.
+ */
+export async function tryIncrement(
+  ctx: MutationCtx,
+  clerkUserId: string,
+  bucket: string,
+  limitPerDay: number,
+): Promise<boolean> {
   const day = todayUTC();
   const existing = await ctx.db
     .query("rateLimitBuckets")
@@ -29,13 +46,9 @@ export async function checkAndIncrement(
     .unique();
 
   if (existing) {
-    if (existing.count >= limitPerDay) {
-      throw new ConvexError(
-        `Límite diario alcanzado (${limitPerDay}). Vuelve mañana.`,
-      );
-    }
+    if (existing.count >= limitPerDay) return false;
     await ctx.db.patch(existing._id, { count: existing.count + 1 });
-    return;
+    return true;
   }
 
   await ctx.db.insert("rateLimitBuckets", {
@@ -44,4 +57,5 @@ export async function checkAndIncrement(
     bucket,
     count: 1,
   });
+  return true;
 }

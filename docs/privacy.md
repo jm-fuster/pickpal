@@ -99,6 +99,11 @@ de la propia app, no un tercero pasivo.
   ven solo quienes lo regalan. Las filas se borran al quitar la marca, al
   borrar la idea, al irse de la ficha y al cerrar la cuenta. En la exportación
   sale lo de uno, nunca el nombre de los demás.
+- **Avisos de regalos a medias (21-dic-2026):** si varias personas regalan la
+  misma idea, cada una recibe en el móvil que otra se apunta, la compra, dice
+  que aún no está comprada o se quita: nombre de pila de quien lo hace y de la
+  persona de la ficha, nunca el regalo. Son datos que ya ven en la app. Se
+  apaga en Ajustes.
 - **Quién puede qué:** solo quien creó la ficha puede compartirla o borrarla
   para todos. Quien recibe el acceso puede desligarse cuando quiera
   (`personShares.leave`) sin que la ficha desaparezca para el resto.
