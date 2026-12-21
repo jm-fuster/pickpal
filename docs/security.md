@@ -138,11 +138,8 @@ ficha (`personShares.leave`) y al borrar la cuenta, antes de la cascada. En
 la exportación, cada idea lleva `loRegalasTu` y las fichas que te comparten
 `ideasQueVasARegalar`; la marca de otra persona no sale.
 
-**Las marcas antiguas.** Hasta el 21-dic-2026 la marca vivía en la propia idea
-(`giverClerkUserId`, `giverName`). `giversOf` lee de los dos sitios y toda
-mutation la pasa a su fila; `migrations:moveIdeaMarks` mueve el resto (admite
-`dryRun`). Código nuevo: siempre por `ideaMarks.ts`, nunca leyendo esos
-campos. Se retiran cuando la migración dé 0 en producción.
+Hasta el 21-dic-2026 la marca vivía en la propia idea (`giverClerkUserId`,
+`giverName`). Se migró ese día y los campos ya no existen.
 
 **«Ya se lo he regalado» en una idea (`savedIdeas.give`, 21-dic-2026).**
 Apunta en el historial y borra la idea en la misma transacción. Con varias

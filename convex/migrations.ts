@@ -2,7 +2,6 @@ import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
 import { Id } from "./_generated/dataModel";
 import { findEventByLabel } from "./eventLabels";
-import { settleLegacyMark } from "./ideaMarks";
 import { personHasAccess } from "./personShares";
 
 const remapMapValidator = v.array(
@@ -380,36 +379,6 @@ export const purgeOrphanRecommendations = internalMutation({
       dryRun,
       checked: page.page.length,
       orphans,
-      isDone: page.isDone,
-      continueCursor: page.continueCursor,
-    };
-  },
-});
-
-/**
- * Pasa las marcas de «Lo regalo yo» de `savedIdeas.giverClerkUserId` a la
- * tabla `ideaGivers` (21-dic-2026), que admite varias personas por regalo.
- * Mientras no corra, todo funciona igual: se lee de los dos sitios.
- *
- * Uso (dry run primero, siempre; por páginas, repitiendo con el
- * `continueCursor` que devuelve hasta que `isDone` sea true):
- *   npx convex run migrations:moveIdeaMarks '{"dryRun":true}'
- *   npx convex run migrations:moveIdeaMarks '{"dryRun":false}'
- *   (añade --prod para el deployment de producción)
- *
- * Idempotente: una marca ya pasada no tiene campos antiguos. Cuando un dry run
- * en producción dé 0 se pueden retirar los campos (convex/ideaMarks.ts).
- */
-export const moveIdeaMarks = internalMutation({
-  args: { dryRun: v.boolean(), cursor: v.optional(v.union(v.string(), v.null())) },
-  handler: async (ctx, { dryRun, cursor }) => {
-    const page = await ctx.db.query("savedIdeas").paginate({ numItems: 200, cursor: cursor ?? null });
-    const marked = page.page.filter((i) => i.giverClerkUserId !== undefined);
-    if (!dryRun) for (const idea of marked) await settleLegacyMark(ctx, idea);
-    return {
-      dryRun,
-      checked: page.page.length,
-      moved: marked.length,
       isDone: page.isDone,
       continueCursor: page.continueCursor,
     };

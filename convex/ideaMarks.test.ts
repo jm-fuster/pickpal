@@ -8,7 +8,7 @@
 
 import { convexTest } from "convex-test";
 import { describe, expect, test } from "vitest";
-import { api, internal } from "./_generated/api";
+import { api } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
 import schema from "./schema";
 
@@ -560,50 +560,5 @@ describe("savedIdeas.give", () => {
       t.withIdentity(ALICE).mutation(api.savedIdeas.give, { id: ideaId, ...REGALADA, priceCents: -1 }),
     ).rejects.toThrow(/Precio inválido/);
     expect(await idea(t, ALICE, personId)).toBeDefined();
-  });
-});
-
-describe("marcas de antes de «Me apunto»", () => {
-  /** La marca como la guardaba la versión anterior: en la propia idea. */
-  async function antigua(t: T) {
-    const base = await sembrar(t);
-    await t.run((ctx) =>
-      ctx.db.patch(base.ideaId, { giverClerkUserId: BOB.subject, giverName: "Bob", boughtAt: 1, parts: 3 }),
-    );
-    return base;
-  }
-  const migrar = (t: T, dryRun: boolean) => t.mutation(internal.migrations.moveIdeaMarks, { dryRun });
-
-  test("se leen igual sin haber migrado, también al apuntarse otra persona o irse", async () => {
-    const t = convexTest(schema, modules);
-    const { personId, ideaId } = await antigua(t);
-    expect(await idea(t, BOB, personId)).toMatchObject({ givenBy: "me", bought: true, boughtBy: "me", parts: 3 });
-    expect(await t.withIdentity(BOB).query(api.savedIdeas.myGifts, {})).toHaveLength(1);
-
-    await t.withIdentity(ALICE).mutation(api.savedIdeas.claim, { id: ideaId });
-    expect(await idea(t, ALICE, personId)).toMatchObject({
-      otherGivers: ["Bob"],
-      boughtBy: "other",
-      buyerName: "Bob",
-      parts: 3,
-    });
-    await t.withIdentity(BOB).mutation(api.personShares.leave, { personId });
-    expect(await idea(t, ALICE, personId)).toMatchObject({ otherGivers: [], bought: false, parts: 2 });
-  });
-
-  test("la migración las pasa sin perder nada, y repetirla no hace nada", async () => {
-    const t = convexTest(schema, modules);
-    const { personId, ideaId } = await antigua(t);
-    const antes = await idea(t, BOB, personId);
-    expect(await migrar(t, true)).toMatchObject({ moved: 1, isDone: true });
-    expect((await t.run((ctx) => ctx.db.get(ideaId)))?.giverClerkUserId).toBe(BOB.subject);
-
-    expect(await migrar(t, false)).toMatchObject({ moved: 1 });
-    expect(await idea(t, BOB, personId)).toEqual(antes);
-    const doc = await t.run((ctx) => ctx.db.get(ideaId));
-    expect(doc).not.toHaveProperty("giverClerkUserId");
-    expect(doc).not.toHaveProperty("giverName");
-    expect(await migrar(t, false)).toMatchObject({ moved: 0 });
-    expect(await t.run((ctx) => ctx.db.query("ideaGivers").collect())).toHaveLength(1);
   });
 });

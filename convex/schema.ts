@@ -206,12 +206,6 @@ export default defineSchema({
     // (nunca descargada de la tienda), con las mismas reglas que las de «Mi
     // lista». Se borra con la idea, con la ficha y con la cuenta.
     photoStorageId: v.optional(v.id("_storage")),
-    // Marca antigua de «Lo regalo yo», de cuando una idea la regalaba una sola
-    // persona (12 a 21-dic-2026). Ahora van en `ideaGivers`: no se escriben
-    // más, y se retiran cuando `migrations:moveIdeaMarks` haya corrido en
-    // producción.
-    giverClerkUserId: v.optional(v.string()),
-    giverName: v.optional(v.string()),
     // «Ya lo he comprado»: cuándo y quién de los que la regalan. Los escribe
     // solo `savedIdeas.setBought`, lo ven solo ellos (con el nombre, nunca el
     // id) y se borran cuando ya no la regala nadie o se sale quien la compró.
@@ -224,8 +218,6 @@ export default defineSchema({
   })
     .index("by_person", ["personId"])
     .index("by_user", ["clerkUserId"])
-    // Solo para la marca antigua (ver `giverClerkUserId`).
-    .index("by_giver", ["giverClerkUserId"])
     // Para que borrar un evento encuentre sus ideas sin recorrer la ficha.
     .index("by_important_date", ["importantDateId"])
     // Para que el barrido de fotos huérfanas no borre la de una idea.

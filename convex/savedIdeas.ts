@@ -12,7 +12,6 @@ import {
   ideasGivenBy,
   MAX_IDEA_MARKS_READ,
   removeGiver,
-  settleLegacyMark,
   withoutGiverFields,
 } from "./ideaMarks";
 import { addHistoryEntry, historyFields } from "./giftHistory";
@@ -290,7 +289,6 @@ async function ideaGivenByCaller(ctx: MutationCtx, id: Id<"savedIdeas">, clerkUs
   if (!givers.some((g) => g.clerkUserId === clerkUserId)) {
     throw new ConvexError("Márcalo antes con «Lo regalo yo».");
   }
-  await settleLegacyMark(ctx, idea);
   return { idea, givers };
 }
 
