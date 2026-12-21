@@ -2861,6 +2861,19 @@ Primera pasada sobre la lista «Cambios del código que faltan en el Figma» del
 - El `Sidebar` entero no es componente (sí `Sidebar Link`, con su `Collapsed`).
 - Capturas de los README: rehechas el 13-dic con `scripts/screenshots.mjs --auth --person Marta` (lista en claro y oscuro, ficha, ideas en claro y oscuro). Las `agenda-*` se borran. `settings-light.png` no se usa en los README y sigue siendo la de octubre.
 
+### Lo del 21 de diciembre (regalos a medias)
+
+Punto de vuelta atrás: «Before the 21 Dec gift sync». Versión: «21 Dec · Bought, Split Price, joint gifts, notices».
+
+- **`Idea Tile`**: `Giver` gana `With others` («Con Ana», con tu parte en el precio) y `Bought` («Comprado», en verde y con borde verde). 14 variantes: `Asked for` no tiene `With others`, porque a algo de la lista de otra persona no se puede apuntar nadie. «Lo regala Ana» salía sobre gris y ahora va sobre `color/bg/surface` al 90 %, como en el código. Los iconos de 12 px pasan a trazo de 1.
+- **`Person Card`**: `Action=Bought` en los cuatro estados (24 variantes). El icono de «Ideas de regalo» se veía a dos tintas; arreglado en el componente.
+- **`Split Price`** (`02 · Forms`), componente nuevo con su sección: `State` Whole price · Split · At minimum. Alto atado a `sizing/control/height`, con su bloque `ext/touch`. Nace `icon/minus` (84 iconos). El índice de la página gana también `Choice Pill` y `Channel Tile`, que faltaban.
+- **`Screens · Gift states`**, sección nueva con 16 marcos en claro y oscuro: la hoja de una idea en móvil en cinco momentos (la regala otra persona, la regalas tú, dividida entre tres, a medias con Ana y ya comprada), la misma hoja a medias en escritorio, la ficha con las marcas puestas y «Lo que vas a regalar» con algo comprado. Son 172 marcos.
+- **Ajustes**: tercera fila, «Regalos a medias», y el subtítulo de las tiendas igual que en el código («Dónde buscar los regalos físicos.»).
+- **Sin dibujar**: el «⋯» con «Aún no lo he comprado» y el precio «entre Ana y tú» al pasar al historial.
+- **La séptima tanda del 13-dic se había perdido** y se rehízo el 21-dic con los mismos guiones: `Menu Trigger` (364 instancias cambiadas a mano; las que viven dentro de otra instancia lo heredan), los rótulos de v1.3, el carrusel de Mi lista, el titular de la landing móvil en oscuro y el tinte del contador de `Occasion Chip`. Son 33 component sets. Versión: «v1.3 · December 2026, complete». Nadie restauró nada: lo más probable es que Figma se cerrara antes de sincronizar. Al acabar una sesión larga, comprobar en otra ventana que los cambios han llegado.
+- **Trampa**: buscar con `findAll` en todos los marcos de `Screens & prototype` en una sola llamada deja el plugin ocupado unos siete minutos.
+
 ---
 
 ## Cuatro pendientes de Figma se cierran (18-sep-2026)
