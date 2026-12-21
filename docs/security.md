@@ -137,6 +137,16 @@ ficha (`personShares.leave`) y al borrar la cuenta, antes de la cascada. En
 la exportación, cada idea lleva `loRegalasTu` y las fichas que te comparten
 `ideasQueVasARegalar`; la marca de otra persona no sale.
 
+**«Ya lo he comprado» (`savedIdeas.setBought` y `lists.setClaimBought`,
+21-dic-2026).** Lo pone y lo quita solo quien tiene la marca
+(`giverClerkUserId` tras `ideaWithAccess`; `assertOwnClaim` y sin dar por
+regalada). Es un `boughtAt` en la propia marca y **solo lo ve esa persona**:
+`getByPerson` quita el campo y devuelve `bought` cierto solo en la tuya;
+`forPerson` y `managedItems`, igual. El dueño de la lista no lo recibe ni en
+su exportación. Se va con la marca (`NO_MARK` en `ideaMarks.ts` lo limpia todo
+junto: un campo nuevo de la marca se añade ahí). Sin cubo: reescribe una fila
+tuya, como `setClaimPrice`.
+
 **Precio propio de una marca de lista (`lists.setClaimPrice`, 12-dic-2026).**
 Solo quien marcó (`assertOwnClaim`) y solo mientras no la ha dado por
 regalada; `null` vuelve al precio del dueño. Se guarda en la propia marca
@@ -598,8 +608,8 @@ a uno solo:
   quien la lleva no vea lo que se marca, porque en esas listas ve lo cogido.
 - **El correo de la fecha lleva dos cifras y ningún título.** La tarjeta del
   evento puede llevar cuántas cosas de las listas que el destinatario asoció a
-  esa persona no ha marcado nadie (`countUnclaimedForReader`) y cuántas tiene
-  marcadas él mismo sin dar por regaladas (`countMarkedByReader`). La segunda
+  esa persona no ha marcado nadie (`countUnclaimedForReader`) y cuántas de las
+  que marcó él mismo le quedan por comprar (`countToBuyByReader`). La segunda
   solo cuenta sus propias marcas, nunca las de otros lectores; las de
   elementos que el dueño quitó no cuentan. Si las dos son 0 no sale nada.
   Cada lista cuenta por su permiso (dueño, lista, lector): la ficha de Lucía

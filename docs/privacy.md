@@ -123,7 +123,9 @@ son **del propio usuario**, no de un tercero.
   y si es de «Lo que más ilusión te haría» (`listItems.favorite`, hasta cinco,
   desde el 11-oct-2026); a quién se le ha dado acceso, con el nombre de pila y el email
   del dueño copiados de su JWT al compartir (`listShares`); y las marcas de
-  «Lo regalo yo» de cada lector (`listClaims`).
+  «Lo regalo yo» de cada lector (`listClaims`), con lo que solo ve él: para
+  qué fecha es, cuánto le cuesta y, desde el 21-dic-2026, cuándo dijo que ya lo
+  había comprado (`boughtAt`).
 - **Quién ve qué:** el lector ve los elementos y el nombre y email del dueño,
   pero no quién más la lee ni quién ha marcado cada cosa. El dueño ve sus
   elementos y a quién la ha compartido, nunca las marcas. El acceso se
@@ -145,7 +147,7 @@ son **del propio usuario**, no de un tercero.
   cifra.
 - **Correo de aviso:** si quien recibe el aviso ha guardado la lista en la
   ficha de esa persona, la tarjeta lleva cuántos elementos no ha marcado nadie
-  y, desde el 12-oct-2026, cuántos ha marcado él para regalarle. Solo las dos
+  y, desde el 12-oct-2026, cuántos de los que ha marcado él le quedan por comprar. Solo las dos
   cifras, nunca títulos (§4).
 - **Listas a cargo (12-oct-2026, `docs/encargo-listas-ninos.md`, opción A):** un
   usuario lleva hasta 5 listas para quien no tiene cuenta (`managedLists`:

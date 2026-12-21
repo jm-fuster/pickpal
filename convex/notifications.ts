@@ -4,8 +4,8 @@ import { ActionCtx, internalAction, internalMutation, internalQuery } from "./_g
 import { internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
 import {
-  countMarkedByManager,
-  countMarkedByReader,
+  countToBuyByManager,
+  countToBuyByReader,
   countUnclaimedForManager,
   countUnclaimedForReader,
 } from "./lists";
@@ -98,7 +98,7 @@ export type EventToNotify = {
    * persona («Mi lista», decisión 18). Ausente si no hay ninguno. */
   listUnclaimed?: number;
   /** Elementos de esas mismas listas que el destinatario tiene marcados con
-   * «Lo regalo yo» y aún no ha dado por regalados. Solo los suyos, nunca los
+   * «Lo regalo yo» y le faltan por comprar. Solo los suyos, nunca los
    * de otros lectores. Ausente si no hay ninguno. */
   listMine?: number;
 };
@@ -264,8 +264,8 @@ export const findEventsForUser = internalQuery({
           (await countUnclaimedForReader(ctx, person._id, s.clerkUserId)) +
           (await countUnclaimedForManager(ctx, person._id, s.clerkUserId));
         const listMine =
-          (await countMarkedByReader(ctx, person._id, s.clerkUserId)) +
-          (await countMarkedByManager(ctx, person._id, s.clerkUserId));
+          (await countToBuyByReader(ctx, person._id, s.clerkUserId)) +
+          (await countToBuyByManager(ctx, person._id, s.clerkUserId));
 
         const on = occurrenceInYearUTC(next.occurrenceYear, date.month, date.day);
         events.push({

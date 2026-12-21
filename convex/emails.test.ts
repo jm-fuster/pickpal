@@ -69,17 +69,17 @@ describe("listLineHtml", () => {
     ).toContain("&lt;b&gt;Ana&lt;/b&gt; tiene");
   });
 
-  // La segunda cifra: lo que tiene marcado quien recibe el correo.
+  // La segunda cifra: lo que marcó quien recibe el correo y aún no ha comprado.
   it("no pinta nada si las dos cifras son 0", () => {
     expect(listLineHtml({ ...base, listUnclaimed: 0, listMine: 0 })).toBe("");
   });
 
-  it("cuenta lo marcado en singular y en plural", () => {
+  it("cuenta lo que falta por comprar en singular y en plural", () => {
     expect(listLineHtml({ ...base, listMine: 1 })).toContain(
-      "Tienes 1 cosa de su lista marcada para regalarle",
+      "Te queda 1 cosa de su lista por comprar",
     );
     expect(listLineHtml({ ...base, listMine: 4 })).toContain(
-      "Tienes 4 cosas de su lista marcadas para regalarle",
+      "Te quedan 4 cosas de su lista por comprar",
     );
   });
 
@@ -97,7 +97,7 @@ describe("listLineHtml", () => {
     const enlaces = [...html.matchAll(/<a href="([^"]+)" style="([^"]+)">([^<]+)<\/a>/g)];
     expect(enlaces.map((m) => m[3])).toEqual([
       "Laura tiene 3 cosas en su lista que nadie ha marcado todavía",
-      "Tienes 1 cosa de su lista marcada para regalarle",
+      "Te queda 1 cosa de su lista por comprar",
     ]);
     expect(enlaces[0][1]).toBe(enlaces[1][1]);
     expect(enlaces[0][2]).toBe(enlaces[1][2]);

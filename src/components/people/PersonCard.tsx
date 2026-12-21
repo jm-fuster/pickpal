@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Bookmark, Check, Gift, Plus } from "lucide-react";
+import { Bookmark, Check, Gift, Plus, ShoppingBag } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Card, CardContent } from "@/components/ui/card";
 import { nextDatePhrase } from "@/lib/dates";
+import type { OccasionGift } from "@/lib/myGifts";
 import { URGENT_DAYS } from "@/lib/nextOccasion";
 import { NEW_OCCASION, OCCASION_PARAM, relationshipLabel } from "@/lib/options";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,7 @@ export function PersonCard({
   currentUserId,
   next,
   showIdeas = false,
-  decided = false,
+  gift = null,
   ideas = 0,
   actionsReady = true,
   isSelected = false,
@@ -68,9 +69,10 @@ export function PersonCard({
   showIdeas?: boolean;
   /**
    * Ya tienes algo marcado con «Lo regalo yo» para su próxima fecha: en vez
-   * del botón de ideas, «Decidido». Dice que hay regalo, nunca cuál.
+   * del botón de ideas, «Decidido», o «Comprado» si ya no te falta nada por
+   * comprar. Dice que hay regalo, nunca cuál.
    */
-  decided?: boolean;
+  gift?: OccasionGift | null;
   /** Ideas guardadas para su próxima fecha: sale «N ideas» en vez del botón de ideas. */
   ideas?: number;
   /**
@@ -141,10 +143,15 @@ export function PersonCard({
         {/* Al generador de su próxima fecha; desde xl se abre al lado de la
             lista, como la ficha. Sin aria-label: el nombre accesible es el
             texto que se ve en cada ancho, como pide WCAG 2.5.3. */}
-        {!actionsReady || !next ? null : decided ? (
-          <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-brand-secondary">
-            <Check className="size-4" aria-hidden />
-            Decidido
+        {!actionsReady || !next ? null : gift ? (
+          <span
+            className={cn(
+              "flex shrink-0 items-center gap-1 text-sm font-medium",
+              gift === "bought" ? "text-brand" : "text-brand-secondary",
+            )}
+          >
+            {gift === "bought" ? <ShoppingBag className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}
+            {gift === "bought" ? "Comprado" : "Decidido"}
           </span>
         ) : ideas > 0 ? (
           <Link

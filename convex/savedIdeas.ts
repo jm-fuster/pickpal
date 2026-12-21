@@ -5,7 +5,7 @@ import { requireUser } from "./auth";
 import { checkAndIncrement } from "./rateLimit";
 import { validateListItemPrice, validateOwnIdeaInput, validateSavedIdeaInput } from "./validators";
 import { assertPersonAccess, callerFirstName, personHasAccess } from "./personShares";
-import { givenByFor, MAX_IDEA_MARKS_READ } from "./ideaMarks";
+import { givenByFor, MAX_IDEA_MARKS_READ, NO_MARK } from "./ideaMarks";
 import { findEventByLabel } from "./eventLabels";
 import { deleteSavedIdea, IDEA_PHOTO_REJECTED, ideaPhotoUrl, isUsablePhoto } from "./ideaPhotos";
 
@@ -78,10 +78,11 @@ export const getByPerson = query({
     // la va a regalar: `givenBy` dice si eres tú o es otra persona.
     return Promise.all(
       ideas.map(async (idea) => {
-        const { photoStorageId, giverClerkUserId, giverName, ...rest } = idea;
+        const { photoStorageId, giverClerkUserId, giverName, boughtAt, ...rest } = idea;
         void photoStorageId;
         void giverClerkUserId;
         void giverName;
+        void boughtAt;
         return { ...rest, ...givenByFor(idea, clerkUserId), photoUrl: await ideaPhotoUrl(ctx, idea) };
       }),
     );
@@ -300,7 +301,24 @@ export const unclaim = mutation({
     const clerkUserId = await requireUser(ctx);
     const idea = await ideaWithAccess(ctx, id, clerkUserId);
     if (idea.giverClerkUserId !== clerkUserId) return;
-    await ctx.db.patch(id, { giverClerkUserId: undefined, giverName: undefined });
+    await ctx.db.patch(id, NO_MARK);
+  },
+});
+
+/**
+ * «Ya lo he comprado» y «Aún no lo he comprado», en una idea que regalas tú.
+ * Los demás de la ficha siguen viendo solo que la regalas.
+ */
+export const setBought = mutation({
+  args: { id: v.id("savedIdeas"), bought: v.boolean() },
+  handler: async (ctx, { id, bought }) => {
+    const clerkUserId = await requireUser(ctx);
+    const idea = await ideaWithAccess(ctx, id, clerkUserId);
+    if (idea.giverClerkUserId !== clerkUserId) {
+      throw new ConvexError("Márcalo antes con «Lo regalo yo».");
+    }
+    if (bought === (idea.boughtAt !== undefined)) return;
+    await ctx.db.patch(id, { boughtAt: bought ? Date.now() : undefined });
   },
 });
 
@@ -359,6 +377,7 @@ export const myGifts = query({
         occasionLabel: occasion?.label ?? null,
         priceMinCents: hasPrice ? Math.round(idea.priceMinEuros * 100) : null,
         priceMaxCents: hasPrice ? Math.round(idea.priceMaxEuros * 100) : null,
+        bought: idea.boughtAt !== undefined,
         source: idea.source ?? null,
         giftType: idea.giftType ?? null,
         imageKey: idea.imageKey ?? null,

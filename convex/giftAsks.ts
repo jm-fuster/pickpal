@@ -1,6 +1,6 @@
 import { v, ConvexError } from "convex/values";
 import { mutation, query, type MutationCtx } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./auth";
 import { assertPersonAccess, peopleWithAccess } from "./personShares";
 import { isBirthEvent } from "./birth";
@@ -22,6 +22,11 @@ import { sameOccasion } from "./giftAskRules";
  */
 
 const SAVED_IDEAS_PER_ASK = 3;
+/** Cuántas se leen por ocasión para elegir esas tres. */
+const SAVED_IDEAS_READ = 50;
+
+const certainty = (i: Doc<"savedIdeas">, clerkUserId: string) =>
+  i.giverClerkUserId !== clerkUserId ? 0 : i.boughtAt !== undefined ? 2 : 1;
 
 export const pending = query({
   args: {},
@@ -60,8 +65,12 @@ export const pending = query({
           await ctx.db
             .query("savedIdeas")
             .withIndex("by_important_date", (q) => q.eq("importantDateId", d._id))
-            .take(SAVED_IDEAS_PER_ASK)
-        ).map((i) => ({ id: i._id, title: i.title }));
+            .take(SAVED_IDEAS_READ)
+        )
+          // Lo que compraste, luego lo que dijiste que regalabas y luego el resto.
+          .sort((a, b) => certainty(b, clerkUserId) - certainty(a, clerkUserId))
+          .slice(0, SAVED_IDEAS_PER_ASK)
+          .map((i) => ({ id: i._id, title: i.title }));
         out.push({
           importantDateId: d._id,
           label: d.label,

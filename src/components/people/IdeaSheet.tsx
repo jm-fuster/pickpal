@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { Check, Gift, PencilLine } from "lucide-react";
+import { Check, Gift, PencilLine, ShoppingBag } from "lucide-react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import { api } from "../../../convex/_generated/api";
@@ -14,13 +14,18 @@ import { ListItemLink } from "@/components/lista/ListItemLink";
 import { EditedNotice, OtherStores } from "@/components/lista/PersonListSection";
 import { ActionMenu, type MenuGroup } from "@/components/people/ActionMenu";
 import {
+  canBuyIdea,
+  claimedItem,
+  giveClaim,
   IdeaStores,
+  ideaCents,
   ideaOriginKind,
   ideaPrice,
   ideaVisual,
   isOwnIdea,
   itemVisual,
   OriginLabel,
+  useClaimBought,
   useClaimMenu,
   useIdeaClaim,
   useIdeaMenu,
@@ -133,21 +138,46 @@ function PriceEditor({
   );
 }
 
-/** «Lo regalas tú», bajo el precio de lo que has marcado. */
-function MineLine() {
+/** «Lo regalas tú» o «Comprado», bajo el precio de lo que has marcado. */
+function MineLine({ bought }: { bought: boolean }) {
+  const Icon = bought ? ShoppingBag : Check;
   return (
-    <p className="flex items-center gap-1.5 text-sm font-medium text-brand-secondary">
-      <Check className="size-4 shrink-0" aria-hidden />
-      Lo regalas tú
+    <p
+      role="status"
+      className={cn("flex items-center gap-1.5 text-sm font-medium", bought ? "text-brand" : "text-brand-secondary")}
+    >
+      <Icon className="size-4 shrink-0" aria-hidden />
+      {bought ? "Comprado" : "Lo regalas tú"}
     </p>
+  );
+}
+
+/**
+ * «Ya lo he comprado», en el sitio donde estaba «Lo regalo yo». El segundo
+ * toque de un doble toque no cuenta: si no, marcarlo deprisa lo daría también
+ * por comprado.
+ */
+function BuyButton({ onBuy }: { onBuy: () => unknown }) {
+  return (
+    <Button
+      size="lg"
+      className="w-full"
+      onClick={(e) => {
+        if (e.detail < 2) void onBuy();
+      }}
+    >
+      <ShoppingBag aria-hidden />
+      Ya lo he comprado
+    </Button>
   );
 }
 
 /**
  * La hoja de una tesela de «Lo que tienes pensado»: la foto grande, de dónde
  * viene y para qué ocasión con su «⋯», el título y el precio, quién lo regala
- * y debajo lo de cada tipo. Acaba en «Lo regalo yo» si nadie la ha cogido y
- * siempre en «Ya se lo he regalado». El marco es el de la hoja de una cosa de
+ * y debajo lo de cada tipo. Acaba en el paso que toca (`nextAction`: «Lo regalo
+ * yo» y después «Ya lo he comprado») y siempre en «Ya se lo he regalado», que
+ * pasa a ser el botón principal cuando ya está comprado. El marco es el de la hoja de una cosa de
  * una lista (DetailSheetFrame).
  */
 function DetailSheet({
@@ -160,7 +190,8 @@ function DetailSheet({
   title,
   price,
   status,
-  claimAction,
+  nextAction,
+  bought = false,
   description,
   onGive,
   children,
@@ -174,7 +205,8 @@ function DetailSheet({
   title: string;
   price: ReactNode;
   status?: ReactNode;
-  claimAction?: ReactNode;
+  nextAction?: ReactNode;
+  bought?: boolean;
   description?: string;
   onGive: () => void;
   children?: ReactNode;
@@ -199,9 +231,9 @@ function DetailSheet({
       )}
       <div className="mt-5 space-y-3">
         {children}
-        {claimAction}
+        {nextAction}
         <Button
-          variant="outline"
+          variant={bought ? "default" : "outline"}
           size="lg"
           className="w-full"
           onClick={() => {
@@ -246,15 +278,12 @@ export function IdeaSheet({
   // «Lo regalo yo» y «Ya se lo he regalado» ya son los botones de abajo: en
   // el «⋯» de la hoja sobrarían.
   const groups = useIdeaMenu(idea, dates, onGive).slice(1);
-  const { claim } = useIdeaClaim(idea);
+  const { claim, setBought } = useIdeaClaim(idea);
   const setPrice = useMutation(api.savedIdeas.setPrice);
   const occasion = dates.find((d) => d._id === idea.importantDateId)?.label;
   const price = ideaPrice(idea);
   // El campo empieza con el precio si es uno solo; con una horquilla, vacío.
-  const cents =
-    Math.round(idea.priceMinEuros * 100) === Math.round(idea.priceMaxEuros * 100) && idea.priceMaxEuros > 0
-      ? Math.round(idea.priceMaxEuros * 100)
-      : null;
+  const cents = ideaCents(idea);
   return (
     <DetailSheet
       open={open}
@@ -281,19 +310,22 @@ export function IdeaSheet({
       }
       status={
         idea.givenBy === "me" ? (
-          <MineLine />
+          <MineLine bought={idea.bought} />
         ) : idea.givenBy === "other" ? (
           <p className="text-sm text-muted-foreground">Lo regala {idea.giverName ?? "otra persona"}</p>
         ) : null
       }
-      claimAction={
+      nextAction={
         idea.givenBy === null ? (
           <Button size="lg" className="w-full" onClick={() => void claim()}>
             <Gift aria-hidden />
             Lo regalo yo
           </Button>
+        ) : idea.givenBy === "me" && !idea.bought && canBuyIdea(idea) ? (
+          <BuyButton onBuy={() => setBought(true)} />
         ) : null
       }
+      bought={idea.bought}
       description={idea.description || undefined}
       onGive={() => onGive({ kind: "idea", idea })}
     >
@@ -327,11 +359,12 @@ export function ClaimSheet({
   favoriteStores: StoreId[];
   onGive: (target: GiveTarget) => void;
 }) {
-  const claim = { title: item.title, claimId: item.claimId, occasionId: item.occasionId, occasionLabel: item.occasionLabel };
+  const claim = claimedItem(item);
+  const setBought = useClaimBought();
   const groups = useClaimMenu(claim, dates, onGive).slice(1);
   const visual = itemVisual(item);
   const setPrice = useMutation(api.lists.setClaimPrice);
-  const cents = item.myPriceCents ?? item.priceCents;
+  const cents = claim.priceCents;
   const host = item.url ? linkHostname(item.url) : null;
   const store = item.url ? storeIdForUrl(item.url) : null;
   return (
@@ -368,11 +401,11 @@ export function ClaimSheet({
           onSave={(c) => setPrice({ claimId: item.claimId, priceCents: c })}
         />
       }
-      status={<MineLine />}
+      status={<MineLine bought={item.bought} />}
+      nextAction={item.bought ? null : <BuyButton onBuy={() => setBought(item.claimId, true)} />}
+      bought={item.bought}
       description={item.note || undefined}
-      onGive={() =>
-        onGive({ kind: "claim", claimId: item.claimId, title: item.title, occasionLabel: item.occasionLabel })
-      }
+      onGive={() => onGive(giveClaim(claim))}
     >
       {item.editedSinceMark && <EditedNotice name={personName} claimId={item.claimId} />}
       {item.url && host && (

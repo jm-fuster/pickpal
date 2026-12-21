@@ -27,8 +27,10 @@ import {
 import { Count } from "@/components/layout/Count";
 import { ActionMenu, type MenuGroup } from "@/components/people/ActionMenu";
 import {
+  claimedItem,
   itemVisual,
   useClaimMenu,
+  type ClaimedItem,
   type GiveTarget,
   type ImportantDate,
   type SharedItem,
@@ -243,10 +245,11 @@ export function SharedListSection({
       );
     }
     if (item.state === "mine" || item.state === "given") {
+      const label = item.state === "given" ? "Regalado" : item.bought ? "Comprado" : "Lo regalas tú";
       return (
-        <Button size="sm" onClick={() => open(item._id)} aria-label={`${item.state === "given" ? "Regalado" : "Lo regalas tú"}: ${item.title}`}>
-          <Check aria-hidden />
-          {item.state === "given" ? "Regalado" : "Lo regalas tú"}
+        <Button size="sm" onClick={() => open(item._id)} aria-label={`${label}: ${item.title}`}>
+          {label === "Comprado" ? <ShoppingBag aria-hidden /> : <Check aria-hidden />}
+          {label}
         </Button>
       );
     }
@@ -342,9 +345,9 @@ export function SharedListSection({
               dimmed
               onOpen={() => openRemoved(r.claimId)}
               action={
-                <Button size="sm" onClick={() => openRemoved(r.claimId)} aria-label={`Lo regalas tú: ${r.title}`}>
-                  <Check aria-hidden />
-                  Lo regalas tú
+                <Button size="sm" onClick={() => openRemoved(r.claimId)} aria-label={`${r.bought ? "Comprado" : "Lo regalas tú"}: ${r.title}`}>
+                  {r.bought ? <ShoppingBag aria-hidden /> : <Check aria-hidden />}
+                  {r.bought ? "Comprado" : "Lo regalas tú"}
                 </Button>
               }
             />
@@ -384,7 +387,7 @@ export function SharedListSection({
             className="w-full"
             onClick={() => {
               closeRemoved();
-              onGive({ kind: "claim", claimId: removedItem.claimId, title: removedItem.title });
+              onGive({ kind: "claim", claimId: removedItem.claimId, title: removedItem.title, priceCents: removedItem.myPriceCents });
             }}
           >
             Ya se lo he regalado
@@ -560,7 +563,7 @@ function SharedItemSheetBody({
       )}
       {item.state === "mine" && item.claimId && (
         <MineActions
-          item={{ title: item.title, claimId: item.claimId, occasionId: item.occasionId, occasionLabel: item.occasionLabel }}
+          item={claimedItem({ ...item, claimId: item.claimId })}
           dates={dates}
           onGive={onGive}
           onDone={onDone}
@@ -587,14 +590,14 @@ function SharedItemSheetBody({
   );
 }
 
-/** Lo marcado por ti: para qué ocasión, pasarlo al historial o quitar la marca. */
+/** Lo marcado por ti: decir que lo has comprado, para qué ocasión, pasarlo al historial o quitar la marca. */
 function MineActions({
   item,
   dates,
   onGive,
   onDone,
 }: {
-  item: { title: string; claimId: Id<"listClaims">; occasionId: Id<"importantDates"> | null; occasionLabel: string | null };
+  item: ClaimedItem;
   dates: ImportantDate[];
   onGive: (target: GiveTarget) => void;
   onDone: () => void;
@@ -602,9 +605,10 @@ function MineActions({
   const groups = useClaimMenu(item, dates, onGive);
   return (
     <div className="space-y-1">
-      <p className="flex items-center gap-1.5 text-sm text-brand-secondary">
-        <Check className="size-4" aria-hidden />
-        {item.occasionLabel ? `Lo regalas tú, para ${item.occasionLabel}.` : "Lo regalas tú."}
+      <p className={cn("flex items-center gap-1.5 text-sm", item.bought ? "text-brand" : "text-brand-secondary")}>
+        {item.bought ? <ShoppingBag className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}
+        {item.bought ? "Comprado" : "Lo regalas tú"}
+        {item.occasionLabel ? `, para ${item.occasionLabel}.` : "."}
       </p>
       <SheetActions groups={groups} onDone={onDone} />
     </div>

@@ -19,7 +19,9 @@ import {
   ListPlus,
   StickyNote,
   PencilLine,
+  ShoppingBag,
   Trash2,
+  Undo2,
   X,
 } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
@@ -34,7 +36,7 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { useFlip } from "@/components/layout/useFlip";
 import { ActionMenu, type MenuGroup } from "@/components/people/ActionMenu";
 import { AddToHistoryDialog, type HistoryValues } from "@/components/people/AddToHistoryDialog";
-import { itemVisual } from "@/components/people/ideaParts";
+import { itemVisual, useClaimBought } from "@/components/people/ideaParts";
 import { ListReaders } from "@/components/lista/ListReaders";
 import { AboutNote } from "@/components/lista/AboutNote";
 import { OwnerBirthday } from "@/components/lista/OwnerBirthday";
@@ -62,7 +64,7 @@ const ListItemForm = dynamic(() => loadListItemForm().then((m) => m.ListItemForm
 
 type OwnItem = FunctionReturnType<typeof api.lists.myItems>[number];
 type ManagedItem = FunctionReturnType<typeof api.lists.managedItems>[number];
-type Item = OwnItem & Partial<Pick<ManagedItem, "state" | "claimId">>;
+type Item = OwnItem & Partial<Pick<ManagedItem, "state" | "claimId" | "bought" | "myPriceCents">>;
 type RemoveReason = "got" | undefined;
 
 // Lo que dura el aviso con «Deshacer» antes de borrar de verdad.
@@ -130,6 +132,7 @@ export function OwnerListView({
   const claim = useMutation(api.lists.claim);
   const unclaim = useMutation(api.lists.unclaim);
   const markGiven = useMutation(api.lists.markGiven);
+  const setBought = useClaimBought();
   const createHistoryEntry = useMutation(api.giftHistory.create);
   const { upload, uploading } = usePhotoUpload();
   // Un solo selector de archivos para toda la vista; recuerda para qué fila se abrió.
@@ -144,7 +147,7 @@ export function OwnerListView({
   // Lo apuntado en la línea se señala sin mover la página: quien apunta sigue
   // escribiendo arriba, con el teclado abierto en el móvil.
   const quietHighlight = useRef(false);
-  const [giving, setGiving] = useState<{ claimId: Id<"listClaims">; title: string } | null>(null);
+  const [giving, setGiving] = useState<{ claimId: Id<"listClaims">; title: string; priceCents: number | null } | null>(null);
   // La hoja guarda su cosa al cerrarse, para que no se vacíe mientras baja.
   const [sheet, setSheet] = useState<{ id: Id<"listItems">; open: boolean } | null>(null);
   // Lo que cambia de sitio (al escaparate, un puesto arriba, el hueco de lo
@@ -344,6 +347,7 @@ export function OwnerListView({
   const claimLine = (item: Item) => {
     if (!managed || !item.state) return null;
     if (item.state === "taken") return "Cogido";
+    if (item.state === "mine" && item.bought) return <span className="text-brand">Comprado</span>;
     if (item.state === "mine") return <span className="text-brand-secondary">Lo regalas tú</span>;
     if (item.state === "given") return "Regalado";
     return null;
@@ -575,7 +579,8 @@ export function OwnerListView({
               onRemove={() => handleRemove(sheetItem, undefined)}
               onClaim={() => run(() => claim({ itemId: sheetItem._id }), "No se pudo marcar")}
               onUnclaim={(claimId) => run(() => unclaim({ claimId }), "No se pudo quitar la marca")}
-              onGiven={(claimId) => setGiving({ claimId, title: sheetItem.title })}
+              onGiven={(claimId) => setGiving({ claimId, title: sheetItem.title, priceCents: sheetItem.myPriceCents ?? sheetItem.priceCents })}
+              onBought={setBought}
               onDone={closeSheet}
             />
           </div>
@@ -602,6 +607,7 @@ export function OwnerListView({
           key={giving?.claimId ?? "cerrado"}
           gift={giving}
           defaultOccasion={closestOccasionLabel(dates ?? [])}
+          defaultPriceCents={giving?.priceCents}
           onClose={() => setGiving(null)}
           onConfirm={handleGiven}
         />
@@ -633,6 +639,7 @@ function OwnerItemActions({
   onClaim,
   onUnclaim,
   onGiven,
+  onBought,
   onDone,
 }: {
   item: Item;
@@ -650,6 +657,7 @@ function OwnerItemActions({
   onClaim: () => unknown;
   onUnclaim: (claimId: Id<"listClaims">) => unknown;
   onGiven: (claimId: Id<"listClaims">) => void;
+  onBought: (claimId: Id<"listClaims">, bought: boolean) => unknown;
   onDone: () => void;
 }) {
   const claimId = item.claimId;
@@ -659,7 +667,9 @@ function OwnerItemActions({
       ? [{ label: "Lo regalo yo", icon: Gift, onSelect: onClaim }]
       : claimId && item.state === "mine"
         ? [
+            ...(item.bought ? [] : [{ label: "Ya lo he comprado", icon: ShoppingBag, onSelect: () => onBought(claimId, true) }]),
             { label: "Ya se lo he regalado", icon: Check, onSelect: () => onGiven(claimId) },
+            ...(item.bought ? [{ label: "Aún no lo he comprado", icon: Undo2, onSelect: () => onBought(claimId, false) }] : []),
             { label: "Quitar tu marca", icon: X, onSelect: () => onUnclaim(claimId) },
           ]
         : claimId && item.state === "given"

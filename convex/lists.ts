@@ -781,6 +781,9 @@ export const managedItems = query({
           claimId: mine ? claim._id : null,
           editedSinceMark: false,
           occasionLabel: mine ? ((await occasionOf(ctx, claim, personId))?.label ?? null) : null,
+          // «Ya lo he comprado» y tu precio: solo en lo que marcaste tú.
+          bought: mine && claim.boughtAt !== undefined,
+          myPriceCents: mine ? (claim.priceCents ?? null) : null,
         };
       }),
     );
@@ -1483,6 +1486,8 @@ export const forPerson = query({
           // Lo que te cuesta a ti, si lo has cambiado (`setClaimPrice`). Solo
           // en lo tuyo: el precio que puso otro lector no es asunto de nadie.
           myPriceCents: mine ? (claim.priceCents ?? null) : null,
+          // «Ya lo he comprado»: también solo en lo tuyo.
+          bought: mine && claim.boughtAt !== undefined,
           editedSinceMark:
             mine &&
             claim.status === "marked" &&
@@ -1513,6 +1518,8 @@ export const forPerson = query({
           url: c.snapshot!.url,
           note: c.snapshot!.note,
           reason: c.snapshot!.reason ?? null,
+          bought: c.boughtAt !== undefined,
+          myPriceCents: c.priceCents ?? null,
         }));
 
       const about = await aboutOf(ctx, share.ownerClerkUserId, share.managedListId);
@@ -1636,6 +1643,7 @@ export const myGifts = query({
         priceCents: c.priceCents ?? item?.priceCents ?? null,
         photoUrl: item ? await photoUrlOf(ctx, item) : null,
         removed,
+        bought: c.boughtAt !== undefined,
         reason: removed ? (c.snapshot?.reason ?? null) : null,
         importantDateId: ocasion?._id ?? null,
         occasionLabel: ocasion?.label ?? null,
@@ -1921,6 +1929,25 @@ export const setClaimPrice = mutation({
 });
 
 /**
+ * «Ya lo he comprado» y «Aún no lo he comprado». Es un dato tuyo, como la
+ * ocasión y el precio: ni el dueño ni el resto de lectores lo ven, tampoco
+ * quien lleva una lista a cargo. Vale también cuando el dueño ya quitó el
+ * elemento, que es cuando más importa saber que lo tienes comprado.
+ */
+export const setClaimBought = mutation({
+  args: { claimId: v.id("listClaims"), bought: v.boolean() },
+  handler: async (ctx, { claimId, bought }) => {
+    const clerkUserId = await requireUser(ctx);
+    const claim = await assertOwnClaim(ctx, claimId, clerkUserId);
+    if (claim.status !== "marked") {
+      throw new ConvexError("Ya lo has dado por regalado.");
+    }
+    if (bought === (claim.boughtAt !== undefined)) return;
+    await ctx.db.patch(claimId, { boughtAt: bought ? Date.now() : undefined });
+  },
+});
+
+/**
  * «Ya se lo he regalado». La entrada del historial la crea el cliente con
  * `giftHistory.create`, igual que al pasar una idea guardada. Aquí la marca
  * no se borra: queda como regalada para que el resto siga viéndolo cogido
@@ -1970,13 +1997,14 @@ export async function countUnclaimedForReader(
 
 /**
  * Cuántas cosas de las listas que `readerClerkUserId` asoció a `personId` tiene
- * marcadas ese mismo lector y aún no ha dado por regalado. Es la segunda cifra
+ * marcadas ese mismo lector y le faltan por comprar: ni compradas ni dadas por
+ * regaladas. Es la segunda cifra
  * del email de recordatorio: cuenta solo sus propias marcas en cada una de
  * esas listas, nunca las de otros lectores ni las de otras listas del mismo
  * dueño, y sin títulos. Las de elementos que el dueño quitó no cuentan: ya no
  * hay nada que regalarle de ahí. Una lista oculta tampoco cuenta.
  */
-export async function countMarkedByReader(
+export async function countToBuyByReader(
   ctx: QueryCtx,
   personId: Id<"people">,
   readerClerkUserId: string,
@@ -1998,7 +2026,7 @@ export async function countMarkedByReader(
       )
       .collect();
     for (const c of claims) {
-      if (c.itemId !== undefined && c.status === "marked") count++;
+      if (c.itemId !== undefined && c.status === "marked" && c.boughtAt === undefined) count++;
     }
   }
   return count;
@@ -2041,11 +2069,11 @@ export async function countUnclaimedForManager(
 }
 
 /**
- * Lo mismo que `countMarkedByReader`, para quien lleva la lista: cuántas cosas
- * de esas listas tiene marcadas ella misma con «Lo regalo yo» y aún no ha dado
- * por regaladas. Las de los lectores no cuentan: no son suyas.
+ * Lo mismo que `countToBuyByReader`, para quien lleva la lista: cuántas cosas
+ * de esas listas tiene marcadas ella misma con «Lo regalo yo» y le faltan
+ * por comprar. Las de los lectores no cuentan: no son suyas.
  */
-export async function countMarkedByManager(
+export async function countToBuyByManager(
   ctx: QueryCtx,
   personId: Id<"people">,
   managerClerkUserId: string,
@@ -2062,7 +2090,7 @@ export async function countMarkedByManager(
       )
       .collect();
     for (const c of claims) {
-      if (c.itemId !== undefined && c.status === "marked") count++;
+      if (c.itemId !== undefined && c.status === "marked" && c.boughtAt === undefined) count++;
     }
   }
   return count;

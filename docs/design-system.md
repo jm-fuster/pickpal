@@ -1570,6 +1570,7 @@ Visible a partir de `xl` (1280px), el mismo ancho en que la ficha se abre al lad
   - **Sin fechas, «Añadir ocasión»** (13-dic-2026) en esa misma línea, en vez de «Sin fechas apuntadas»: `outline xs` a `text-[0.8rem]` con `Plus`, «para {nombre}» en `sr-only`, `relative z-10` sobre el enlace estirado. Abre la ficha con el formulario de ocasión desplegado y el cursor en «Nombre» (`?ocasion=nueva`, `NEW_OCCASION`). Sale también en las fichas compartidas, que admiten ocasiones. **Por qué en la línea de la fecha y no a la derecha:** en una maqueta a 360 px (scratchpad `cumple-nombres-largos.html`) el botón a la derecha cortaba «Pablo Fernánd…» y la fila crecía a tres líneas; en la línea de la fecha el nombre tiene todo el ancho. Se llama «ocasión», como el chip «+ Ocasión» de la ficha, no «cumpleaños» (lo pidió Jorge).
   - A la derecha, **en qué punto estás con su regalo** (13-dic-2026), de más a menos avanzado:
     - «Decidido» (`Check` + texto `sm font-medium text-brand-secondary`): has marcado «Lo regalo yo» para su próxima ocasión.
+    - «Comprado» (`ShoppingBag` + texto `sm font-medium text-brand`, 21-dic-2026): lo mismo, y no te queda nada por comprar para esa ocasión (`occasionGifts` en `src/lib/myGifts.ts`). Con dos regalos y uno sin comprar sigue «Decidido».
     - «3 ideas» (`outline sm` con `Bookmark`; «1 idea» en singular, y «para {nombre}» en `sr-only`; **por debajo de `sm`, solo la cifra** desde el 13-dic-2026, con la palabra en `max-sm:sr-only`, para no cortar nombres largos; el nombre accesible sigue siendo «3 ideas para Marta»): tienes ideas guardadas para su próxima ocasión. Lleva a la ficha con esa ocasión elegida (`?ocasion=<id>`, `OCCASION_PARAM`), no al generador. Sale aunque la fecha quede a más de 4 meses. La cifra sale de `savedIdeas.countsByDate` (las 100 fechas más cercanas, hasta 50 ideas por fecha).
     - El botón de ideas, si no hay nada de lo anterior.
     - Hasta que llegan «Decidido» y la cifra, a la derecha no sale nada (`actionsReady`): antes salía «Regalar» y saltaba a «Decidido».
@@ -2256,6 +2257,20 @@ Hasta hoy solo se podía decir «Lo regalo yo» de lo que venía de su lista; un
 - **«⋯»:** «Lo regalo yo» si nadie la tiene; «Quitar tu marca» (destructivo) junto a «Quitar idea» si es tuya.
 - **«Lo que vas a regalar»** (`MyGiftsCard`) junta lo de las listas y las ideas marcadas. **Plegada enseña cuántas son y lo que suman** («140–160 €», `formatPriceRange` + `sumPriceRanges`): con alguna sugerencia de horquilla el total también es horquilla; lo que no tiene precio no cuenta. Nunca qué ni para quién. Abierta, una fila por regalo con su miniatura (`size-10 rounded-lg`), título, «Marta · Cumpleaños» y el precio; la fila abre la ficha. Se quitó el selector de ocasión de cada fila: la ocasión se elige en el «⋯» de la ficha.
 - **«Decidido» en la fila de Seres queridos** (`PersonCard`, prop `decided`): si tienes algo marcado para su próxima ocasión, `Check` + «Decidido» en `text-brand-secondary` en lugar del botón de ideas. Dice que hay regalo, no cuál.
+
+### Comprado (21-dic-2026)
+
+El paso entre «Lo regalo yo» y «Ya se lo he regalado»: saber si el regalo ya está en casa. Maqueta HTML aprobada por Jorge. Es un dato de la marca y es opcional.
+
+- **Verde, no terracota.** En la maqueta «Comprado» llevaba el mismo relleno que «Lo regalas tú» y solo cambiaba el icono. Jorge vio que se confundían. Relleno `bg-primary text-primary-foreground` en la marca de la foto (`GiverPill bought`), `text-brand` cuando es texto suelto y `border-brand/50` en la tesela (`TILE_BOUGHT`). Se descartó el azul con letra naranja: no está en la paleta y ese par se lee mal. **No depende solo del color:** `ShoppingBag` en vez de `Check` y otra palabra.
+- **Una sola marca:** «Comprado» sustituye a «Lo regalas tú».
+- **Hoja:** el botón principal es siempre el paso siguiente: «Lo regalo yo», «Ya lo he comprado» (`ShoppingBag`) y, ya comprado, «Ya se lo he regalado», que pasa de `outline` a `default`. «Ya lo he comprado» sale justo donde estaba «Lo regalo yo», así que no cuenta el segundo toque de un doble toque (`BuyButton`). La línea de estado es `role="status"`.
+- **«⋯»:** «Ya lo he comprado», y después «Aún no lo he comprado» (`Undo2`). Una idea comprada no ofrece «Quitar idea»: antes hay que quitar la marca, y así no se borra algo que ya has pagado con un toque.
+- **Tiempo juntos:** no sale, porque no hay nada que comprar (`canBuyIdea`).
+- **«Lo que vas a regalar»:** lo comprado baja al final, con «Comprado» en verde delante de para quién es.
+- **Historial:** «Ya se lo he regalado» sale con el precio relleno si es uno solo. Con horquilla, vacío.
+- **«¿Qué le regalaste?»** propone primero lo comprado y luego lo marcado.
+- Vale igual en la lista de otra persona, en una lista que llevas tú y en lo que ya quitó de su lista.
 
 ### Una forma por acción (coherencia de la ficha, 14-oct-2026)
 

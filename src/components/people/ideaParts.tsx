@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ExternalLink, Gift, Lightbulb, NotebookPen, Trash2, X } from "lucide-react";
+import { Check, ExternalLink, Gift, Lightbulb, NotebookPen, ShoppingBag, Trash2, Undo2, X } from "lucide-react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
 import type { FunctionReturnType } from "convex/server";
@@ -28,7 +28,7 @@ export type SharedItem = SharedList["items"][number];
 /** Lo que se pasa al historial con «Ya se lo he regalado». */
 export type GiveTarget =
   | { kind: "idea"; idea: SavedIdea }
-  | { kind: "claim"; claimId: Id<"listClaims">; title: string; occasionLabel?: string | null };
+  | { kind: "claim"; claimId: Id<"listClaims">; title: string; occasionLabel?: string | null; priceCents?: number | null };
 
 export const isOwnIdea = (idea: SavedIdea) => idea.source === "own";
 
@@ -72,34 +72,48 @@ export function ideaPrice(idea: SavedIdea): string | null {
   return min === max ? `${min} €` : `${min}–${max} €`;
 }
 
+/** El precio de una idea en céntimos si es uno solo; con horquilla o sin precio, `null`. */
+export function ideaCents(idea: SavedIdea): number | null {
+  const max = Math.round(idea.priceMaxEuros * 100);
+  return max > 0 && Math.round(idea.priceMinEuros * 100) === max ? max : null;
+}
+
+/** El tiempo juntos no se compra: en esas ideas no sale «Ya lo he comprado». */
+export const canBuyIdea = (idea: { giftType?: string | null }) => idea.giftType !== "tiempo-juntos";
+
 /**
  * Quién va a regalar algo de «Lo que tienes pensado», sobre su foto: «Lo
- * regalas tú» en terracota, o «Lo regala Ana» en discreto si es otra persona
- * de la ficha. Sin marca, nada.
+ * regalas tú» en terracota, «Comprado» en verde cuando ya lo tienes, o «Lo
+ * regala Ana» en discreto si es otra persona de la ficha. Sin marca, nada.
  */
 export function GiverPill({
   givenBy,
   giverName,
+  bought = false,
   className,
 }: {
   givenBy: "me" | "other" | null;
   giverName?: string | null;
+  bought?: boolean;
   className?: string;
 }) {
   if (givenBy === null) return null;
   const mine = givenBy === "me";
+  const Icon = bought ? ShoppingBag : Check;
   return (
     <span
       className={cn(
         "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium",
-        mine
-          ? "bg-brand-secondary text-primary-foreground dark:text-secondary-foreground"
-          : "bg-card/90 text-muted-foreground",
+        !mine
+          ? "bg-card/90 text-muted-foreground"
+          : bought
+            ? "bg-primary text-primary-foreground"
+            : "bg-brand-secondary text-primary-foreground dark:text-secondary-foreground",
         className,
       )}
     >
-      {mine && <Check className="size-3 shrink-0" aria-hidden />}
-      {mine ? "Lo regalas tú" : `Lo regala ${giverName ?? "otra persona"}`}
+      {mine && <Icon className="size-3 shrink-0" aria-hidden />}
+      {mine ? (bought ? "Comprado" : "Lo regalas tú") : `Lo regala ${giverName ?? "otra persona"}`}
     </span>
   );
 }
@@ -265,10 +279,22 @@ export function useIdeaClaim(idea: SavedIdea) {
   );
   const unclaim = useMutation(api.savedIdeas.unclaim).withOptimisticUpdate((store, { id }) =>
     patchIdeas(store, personId, (ideas) =>
-      ideas.map((i) => (i._id === id && i.givenBy === "me" ? { ...i, givenBy: null, giverName: null } : i)),
+      ideas.map((i) => (i._id === id && i.givenBy === "me" ? { ...i, givenBy: null, giverName: null, bought: false } : i)),
+    ),
+  );
+  const setBought = useMutation(api.savedIdeas.setBought).withOptimisticUpdate((store, { id, bought }) =>
+    patchIdeas(store, personId, (ideas) =>
+      ideas.map((i) => (i._id === id && i.givenBy === "me" ? { ...i, bought } : i)),
     ),
   );
   return {
+    setBought: async (bought: boolean) => {
+      try {
+        await setBought({ id: idea._id, bought });
+      } catch (err) {
+        toast.error(userErrorMessage(err, "No se pudo guardar"));
+      }
+    },
     claim: async () => {
       try {
         await claim({ id: idea._id });
@@ -287,10 +313,40 @@ export function useIdeaClaim(idea: SavedIdea) {
 }
 
 /**
+ * «Ya lo he comprado» y «Aún no lo he comprado» de algo que marcaste de su
+ * lista. Cambia al tocar en la ficha (`lists.forPerson`); en una lista que
+ * llevas tú, cuando contesta el servidor.
+ */
+export function useClaimBought() {
+  const setBought = useMutation(api.lists.setClaimBought).withOptimisticUpdate((store, { claimId, bought }) => {
+    for (const { args, value } of store.getAllQueries(api.lists.forPerson)) {
+      if (!value) continue;
+      store.setQuery(
+        api.lists.forPerson,
+        args,
+        value.map((l) => ({
+          ...l,
+          items: l.items.map((i) => (i.claimId === claimId ? { ...i, bought } : i)),
+          removed: l.removed.map((r) => (r.claimId === claimId ? { ...r, bought } : r)),
+        })),
+      );
+    }
+  });
+  return async (claimId: Id<"listClaims">, bought: boolean) => {
+    try {
+      await setBought({ claimId, bought });
+    } catch (err) {
+      toast.error(userErrorMessage(err, "No se pudo guardar"));
+    }
+  };
+}
+
+/**
  * El «⋯» de una idea guardada, sugerida o tuya: «Lo regalo yo» si nadie la ha
- * cogido, pasarla al historial, moverla a otra ocasión (las que vienen y «Sin
+ * cogido, «Ya lo he comprado» si la regalas tú, pasarla al historial, moverla a otra ocasión (las que vienen y «Sin
  * ocasión», nunca donde ya está), quitar tu marca y quitarla. El primer grupo
- * son las acciones que la hoja enseña como botones.
+ * son las acciones que la hoja enseña como botones. Una idea comprada no se
+ * quita de golpe: antes hay que quitar tu marca.
  */
 export function useIdeaMenu(
   idea: SavedIdea,
@@ -306,12 +362,15 @@ export function useIdeaMenu(
   const remove = useMutation(api.savedIdeas.remove).withOptimisticUpdate((store, { id }) =>
     patchIdeas(store, personId, (ideas) => ideas.filter((i) => i._id !== id)),
   );
-  const { claim, unclaim } = useIdeaClaim(idea);
+  const { claim, unclaim, setBought } = useIdeaClaim(idea);
   const destinations = moveDestinations(dates, idea.importantDateId);
   return [
     {
       actions: [
         ...(idea.givenBy === null ? [{ label: "Lo regalo yo", icon: Gift, onSelect: claim }] : []),
+        ...(idea.givenBy === "me" && !idea.bought && canBuyIdea(idea)
+          ? [{ label: "Ya lo he comprado", icon: ShoppingBag, onSelect: () => setBought(true) }]
+          : []),
         { label: "Ya se lo he regalado", icon: Check, onSelect: () => onGive({ kind: "idea", idea }) },
       ],
     },
@@ -332,38 +391,75 @@ export function useIdeaMenu(
     },
     {
       actions: [
+        ...(idea.bought
+          ? [{ label: "Aún no lo he comprado", icon: Undo2, onSelect: () => setBought(false) }]
+          : []),
         ...(idea.givenBy === "me"
           ? [{ label: "Quitar tu marca", icon: X, destructive: true, onSelect: unclaim }]
           : []),
-        {
-          label: "Quitar idea",
-          icon: Trash2,
-          destructive: true,
-          onSelect: async () => {
-            try {
-              await remove({ id: idea._id });
-            } catch {
-              toast.error("No se pudo quitar la idea");
-            }
-          },
-        },
+        ...(idea.bought
+          ? []
+          : [
+              {
+                label: "Quitar idea",
+                icon: Trash2,
+                destructive: true,
+                onSelect: async () => {
+                  try {
+                    await remove({ id: idea._id });
+                  } catch {
+                    toast.error("No se pudo quitar la idea");
+                  }
+                },
+              },
+            ]),
       ],
     },
   ];
 }
 
+/** Algo de su lista que marcaste, con lo que hace falta para sus acciones. */
+export type ClaimedItem = {
+  title: string;
+  claimId: Id<"listClaims">;
+  occasionId: Id<"importantDates"> | null;
+  occasionLabel: string | null;
+  bought: boolean;
+  priceCents: number | null;
+};
+
+/** Lo mismo desde un elemento de la lista; el precio, el tuyo si lo cambiaste. */
+export const claimedItem = (item: SharedItem & { claimId: Id<"listClaims"> }): ClaimedItem => ({
+  title: item.title,
+  claimId: item.claimId,
+  occasionId: item.occasionId,
+  occasionLabel: item.occasionLabel,
+  bought: item.bought,
+  priceCents: item.myPriceCents ?? item.priceCents,
+});
+
+export const giveClaim = (item: ClaimedItem): GiveTarget => ({
+  kind: "claim",
+  claimId: item.claimId,
+  title: item.title,
+  occasionLabel: item.occasionLabel,
+  priceCents: item.priceCents,
+});
+
 /**
- * El «⋯» de algo de su lista que has marcado: pasarlo al historial, decir
+ * El «⋯» de algo de su lista que has marcado: decir que ya lo has comprado,
+ * pasarlo al historial, decir
  * para qué fecha lo guardas (así sube a «Lo que tienes pensado») o quitar tu
  * marca. Ella no ve nada de esto.
  */
 export function useClaimMenu(
-  item: { title: string; claimId: Id<"listClaims">; occasionId: Id<"importantDates"> | null; occasionLabel: string | null },
+  item: ClaimedItem,
   dates: ImportantDate[],
   onGive: (target: GiveTarget) => void,
 ): MenuGroup[] {
   const setOccasion = useMutation(api.lists.setClaimOccasion);
   const unclaim = useMutation(api.lists.unclaim);
+  const setBought = useClaimBought();
   const choose = async (importantDateId: Id<"importantDates"> | null) => {
     try {
       await setOccasion({ claimId: item.claimId, importantDateId });
@@ -375,12 +471,10 @@ export function useClaimMenu(
   return [
     {
       actions: [
-        {
-          label: "Ya se lo he regalado",
-          icon: Check,
-          onSelect: () =>
-            onGive({ kind: "claim", claimId: item.claimId, title: item.title, occasionLabel: item.occasionLabel }),
-        },
+        ...(item.bought
+          ? []
+          : [{ label: "Ya lo he comprado", icon: ShoppingBag, onSelect: () => setBought(item.claimId, true) }]),
+        { label: "Ya se lo he regalado", icon: Check, onSelect: () => onGive(giveClaim(item)) },
       ],
     },
     {
@@ -393,6 +487,9 @@ export function useClaimMenu(
     },
     {
       actions: [
+        ...(item.bought
+          ? [{ label: "Aún no lo he comprado", icon: Undo2, onSelect: () => setBought(item.claimId, false) }]
+          : []),
         {
           label: "Quitar tu marca",
           icon: X,

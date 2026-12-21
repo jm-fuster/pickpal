@@ -9,6 +9,7 @@ export type ClaimGift = {
   claimId: string;
   title: string;
   removed: boolean;
+  bought: boolean;
   reason: "got" | null;
   priceCents: number | null;
   personId: string | null;
@@ -30,6 +31,8 @@ export type IdeaGift = {
   priceMinCents: number | null;
   priceMaxCents: number | null;
   source: string | null;
+  giftType: string | null;
+  bought: boolean;
 };
 
 export type GiftRow<C extends ClaimGift = ClaimGift, I extends IdeaGift = IdeaGift> = {
@@ -44,9 +47,12 @@ export type GiftRow<C extends ClaimGift = ClaimGift, I extends IdeaGift = IdeaGi
   approx: boolean;
   removed: boolean;
   reason: "got" | null;
+  bought: boolean;
+  /** Falta comprarlo. Nunca en el tiempo juntos, que no se compra. */
+  toBuy: boolean;
 } & ({ kind: "claim"; claim: C } | { kind: "idea"; idea: I });
 
-/** Por persona y luego por título, como estaba la lista de marcas. */
+/** Lo comprado al final; por lo demás, por persona y luego por título. */
 export function mergeGifts<C extends ClaimGift, I extends IdeaGift>(
   claims: readonly C[],
   ideas: readonly I[],
@@ -65,6 +71,8 @@ export function mergeGifts<C extends ClaimGift, I extends IdeaGift>(
       approx: true,
       removed: c.removed,
       reason: c.reason,
+      bought: c.bought,
+      toBuy: !c.bought,
     })),
     ...ideas.map((i) => ({
       kind: "idea" as const,
@@ -82,20 +90,38 @@ export function mergeGifts<C extends ClaimGift, I extends IdeaGift>(
       approx: i.source === "own",
       removed: false,
       reason: null,
+      bought: i.bought,
+      toBuy: !i.bought && i.giftType !== "tiempo-juntos",
     })),
   ];
-  return rows.sort((a, b) => a.who.localeCompare(b.who, "es") || a.title.localeCompare(b.title, "es"));
+  return rows.sort(
+    (a, b) =>
+      Number(a.bought) - Number(b.bought) ||
+      a.who.localeCompare(b.who, "es") ||
+      a.title.localeCompare(b.title, "es"),
+  );
 }
 
+/** Cómo vas con el regalo de una ocasión: elegido, o elegido y sin nada por comprar. */
+export type OccasionGift = "decided" | "bought";
+
 /**
- * Las ocasiones para las que ya tienes algo pensado, como `personId|dateId`:
- * en la fila de «Seres queridos», «Decidido» sale si su próxima fecha está
- * aquí. Lo que ya no está en su lista no cuenta.
+ * Las ocasiones para las que ya tienes algo pensado, por `personId|dateId`: lo
+ * que dice la fila de «Seres queridos». «Comprado» pide algo comprado y nada
+ * pendiente: con dos regalos y uno sin comprar sigue «Decidido». Lo que ya no
+ * está en su lista no cuenta.
  */
-export function decidedOccasions(rows: ReadonlyArray<Pick<GiftRow, "personId" | "importantDateId" | "removed">>) {
-  const keys = new Set<string>();
+export function occasionGifts(
+  rows: ReadonlyArray<Pick<GiftRow, "personId" | "importantDateId" | "removed" | "bought" | "toBuy">>,
+) {
+  const groups = new Map<string, { bought: boolean; toBuy: boolean }>();
   for (const r of rows) {
-    if (!r.removed && r.personId && r.importantDateId) keys.add(`${r.personId}|${r.importantDateId}`);
+    if (r.removed || !r.personId || !r.importantDateId) continue;
+    const key = `${r.personId}|${r.importantDateId}`;
+    const g = groups.get(key);
+    groups.set(key, { bought: r.bought || (g?.bought ?? false), toBuy: r.toBuy || (g?.toBuy ?? false) });
   }
-  return keys;
+  return new Map<string, OccasionGift>(
+    [...groups].map(([key, g]) => [key, g.bought && !g.toBuy ? "bought" : "decided"]),
+  );
 }

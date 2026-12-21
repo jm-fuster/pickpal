@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { decidedOccasions, mergeGifts, type ClaimGift, type IdeaGift } from "./myGifts";
+import { mergeGifts, occasionGifts, type ClaimGift, type IdeaGift } from "./myGifts";
 import { formatPriceRange, sumPriceRanges } from "./price";
 
 const claim = (over: Partial<ClaimGift>): ClaimGift => ({
   claimId: "c1",
   title: "Regadera de latón",
   removed: false,
+  bought: false,
   reason: null,
   priceCents: 3500,
   personId: "p-marta",
@@ -28,6 +29,8 @@ const idea = (over: Partial<IdeaGift>): IdeaGift => ({
   priceMinCents: 6000,
   priceMaxCents: 8000,
   source: null,
+  giftType: null,
+  bought: false,
   ...over,
 });
 
@@ -43,6 +46,11 @@ describe("mergeGifts", () => {
       ["Pablo", "Auriculares", false],
     ]);
     expect(rows[2].price).toEqual({ minCents: 6000, maxCents: 8000 });
+  });
+
+  test("lo comprado baja al final", () => {
+    const rows = mergeGifts([claim({ bought: true })], [idea({})]);
+    expect(rows.map((r) => r.title)).toEqual(["Auriculares", "Regadera de latón"]);
   });
 
   test("sin precio, sin horquilla; y sin ficha, el nombre de la lista", () => {
@@ -68,12 +76,25 @@ describe("total", () => {
   });
 });
 
-describe("decidedOccasions", () => {
+describe("occasionGifts", () => {
   test("solo cuentan las que tienen ficha y ocasión y siguen en su lista", () => {
     const rows = mergeGifts(
       [claim({}), claim({ claimId: "c2", personId: "p-lucia", importantDateId: "d-x", removed: true })],
       [idea({ importantDateId: null })],
     );
-    expect([...decidedOccasions(rows)]).toEqual(["p-marta|d-cumple"]);
+    expect([...occasionGifts(rows)]).toEqual([["p-marta|d-cumple", "decided"]]);
+  });
+
+  test("«Comprado» solo si no queda nada por comprar para esa ocasión", () => {
+    const deMarta = (over: Partial<IdeaGift>) => idea({ personId: "p-marta", importantDateId: "d-cumple", ...over });
+    const estado = (claims: ClaimGift[], ideas: IdeaGift[]) =>
+      occasionGifts(mergeGifts(claims, ideas)).get("p-marta|d-cumple");
+    expect(estado([claim({ bought: true })], [deMarta({})])).toBe("decided");
+    expect(estado([claim({ bought: true })], [deMarta({ bought: true })])).toBe("bought");
+    // El tiempo juntos no se compra: ni lo impide ni basta por sí solo.
+    expect(estado([claim({ bought: true })], [deMarta({ giftType: "tiempo-juntos" })])).toBe("bought");
+    expect(estado([], [deMarta({ giftType: "tiempo-juntos" })])).toBe("decided");
+    // Lo que quitó de su lista no cuenta, aunque lo compraras.
+    expect(estado([claim({ bought: true, removed: true })], [])).toBeUndefined();
   });
 });

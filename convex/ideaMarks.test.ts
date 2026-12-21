@@ -186,8 +186,126 @@ describe("la marca se va con quien la puso", () => {
 
     const deBob = await t.withIdentity(BOB).query(api.exportData.mine, {});
     expect(deBob.fichasQueTeComparten[0].ideasQueVasARegalar).toEqual([
-      { titulo: "Novela de Elena Ferrante", precioMinEuros: 20, precioMaxEuros: 25 },
+      { titulo: "Novela de Elena Ferrante", precioMinEuros: 20, precioMaxEuros: 25, comprado: false },
     ]);
+  });
+});
+
+describe("savedIdeas.setBought", () => {
+  test("solo quien la regala; el resto de la ficha no se entera", async () => {
+    const t = convexTest(schema, modules);
+    const { personId, ideaId } = await sembrar(t);
+    const alice = t.withIdentity(ALICE);
+    const bob = t.withIdentity(BOB);
+    // Sin marca no hay nada que comprar.
+    await expect(bob.mutation(api.savedIdeas.setBought, { id: ideaId, bought: true })).rejects.toThrow(/Lo regalo yo/);
+
+    await bob.mutation(api.savedIdeas.claim, { id: ideaId });
+    await expect(alice.mutation(api.savedIdeas.setBought, { id: ideaId, bought: true })).rejects.toThrow(/Lo regalo yo/);
+    await expect(
+      t.withIdentity(EVE).mutation(api.savedIdeas.setBought, { id: ideaId, bought: true }),
+    ).rejects.toThrow(/No autorizado/);
+
+    await bob.mutation(api.savedIdeas.setBought, { id: ideaId, bought: true });
+    expect(await idea(t, BOB, personId)).toMatchObject({ givenBy: "me", bought: true });
+    expect((await bob.query(api.savedIdeas.myGifts, {}))[0]).toMatchObject({ bought: true });
+    const deAlicia = await idea(t, ALICE, personId);
+    expect(deAlicia).toMatchObject({ givenBy: "other", bought: false });
+    expect(deAlicia).not.toHaveProperty("boughtAt");
+
+    // Exportación: en la de Bob sí, en la de Alicia no.
+    expect((await bob.query(api.exportData.mine, {})).fichasQueTeComparten[0].ideasQueVasARegalar[0]).toMatchObject({
+      comprado: true,
+    });
+    const [exportada] = (await alice.query(api.exportData.mine, {})).seresQueridos[0].ideasGuardadas;
+    expect(exportada).toMatchObject({ loRegalasTu: false, comprado: false });
+    expect(exportada).not.toHaveProperty("boughtAt");
+  });
+
+  test("se deshace, y se va con la marca", async () => {
+    const t = convexTest(schema, modules);
+    const { personId, ideaId } = await sembrar(t);
+    const bob = t.withIdentity(BOB);
+    const comprar = async () => {
+      await bob.mutation(api.savedIdeas.claim, { id: ideaId });
+      await bob.mutation(api.savedIdeas.setBought, { id: ideaId, bought: true });
+    };
+    const boughtAt = () => t.run(async (ctx) => (await ctx.db.get(ideaId))?.boughtAt ?? null);
+
+    await comprar();
+    await bob.mutation(api.savedIdeas.setBought, { id: ideaId, bought: false });
+    expect(await idea(t, BOB, personId)).toMatchObject({ givenBy: "me", bought: false });
+
+    await comprar();
+    await bob.mutation(api.savedIdeas.unclaim, { id: ideaId });
+    expect(await boughtAt()).toBeNull();
+
+    await comprar();
+    await bob.mutation(api.personShares.leave, { personId });
+    expect(await boughtAt()).toBeNull();
+  });
+});
+
+describe("lists.setClaimBought", () => {
+  test("lo ve quien marcó, nunca la dueña ni otra lectora, y sobrevive a que lo quite de su lista", async () => {
+    const t = convexTest(schema, modules);
+    const laura = t.withIdentity({ subject: "user_laura", issuer: "https://test.clerk.dev", givenName: "Laura" });
+    const alex = t.withIdentity(ALICE);
+    const bob = t.withIdentity(BOB);
+    const itemId = await laura.mutation(api.lists.addItem, { title: "Regadera de latón" });
+    const fichas: Id<"people">[] = [];
+    for (const lector of [ALICE, BOB]) {
+      const personId = await t.withIdentity(lector).mutation(api.people.create, {
+        name: "Laura",
+        relationship: "friend",
+        interests: [],
+      });
+      fichas.push(personId);
+      await t.run(async (ctx) => {
+        await ctx.db.insert("listShares", {
+          ownerClerkUserId: "user_laura",
+          readerClerkUserId: lector.subject,
+          ownerName: "Laura",
+          personId,
+        });
+      });
+    }
+    const claimId = await alex.mutation(api.lists.claim, { itemId });
+    const deLaura = async () =>
+      JSON.stringify([
+        await laura.query(api.lists.myItems, {}),
+        { ...(await laura.query(api.exportData.mine, {})), exportadoEl: null },
+      ]);
+    const deBob = async () => JSON.stringify(await bob.query(api.lists.forPerson, { personId: fichas[1] }));
+    const antes = [await deLaura(), await deBob()];
+
+    await expect(bob.mutation(api.lists.setClaimBought, { claimId, bought: true })).rejects.toThrow(/Marca no encontrada/);
+    await expect(laura.mutation(api.lists.setClaimBought, { claimId, bought: true })).rejects.toThrow(
+      /Marca no encontrada/,
+    );
+    await alex.mutation(api.lists.setClaimBought, { claimId, bought: true });
+
+    expect([await deLaura(), await deBob()]).toEqual(antes);
+    const [lista] = await alex.query(api.lists.forPerson, { personId: fichas[0] });
+    expect(lista.items[0]).toMatchObject({ state: "mine", bought: true });
+    expect((await alex.query(api.exportData.mine, {})).marcasEnListasDeOtros[0]).toMatchObject({ comprado: true });
+
+    await laura.mutation(api.lists.removeItem, { id: itemId, reason: "got" });
+    const [despues] = await alex.query(api.lists.forPerson, { personId: fichas[0] });
+    expect(despues.removed[0]).toMatchObject({ reason: "got", bought: true });
+  });
+
+  test("ya regalado no se cambia", async () => {
+    const t = convexTest(schema, modules);
+    const laura = t.withIdentity({ subject: "user_laura", issuer: "https://test.clerk.dev" });
+    const alex = t.withIdentity(ALICE);
+    const itemId = await laura.mutation(api.lists.addItem, { title: "Vela" });
+    await t.run(async (ctx) => {
+      await ctx.db.insert("listShares", { ownerClerkUserId: "user_laura", readerClerkUserId: ALICE.subject });
+    });
+    const claimId = await alex.mutation(api.lists.claim, { itemId });
+    await alex.mutation(api.lists.markGiven, { claimId });
+    await expect(alex.mutation(api.lists.setClaimBought, { claimId, bought: true })).rejects.toThrow(/por regalado/);
   });
 });
 

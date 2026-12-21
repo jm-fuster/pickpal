@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Input } from "@/components/ui/input";
 import { computeDaysUntil, monthsWindowDays } from "@/lib/dates";
-import { decidedOccasions } from "@/lib/myGifts";
+import { occasionGifts } from "@/lib/myGifts";
 import { cn } from "@/lib/utils";
 
 /** El botón de ideas sale en la fila mientras la próxima fecha quede a 4 meses o menos. */
@@ -73,8 +73,8 @@ export function PeopleList({
   const upcoming = useQuery(api.importantDates.getUpcoming, ready ? {} : "skip");
 
   const gifts = useMyGifts();
-  // «Decidido» en la fila: ya tienes algo pensado para su próxima ocasión.
-  const decided = useMemo(() => decidedOccasions(gifts ?? []), [gifts]);
+  // «Decidido» o «Comprado» en la fila: cómo vas con el regalo de su próxima ocasión.
+  const giftByOccasion = useMemo(() => occasionGifts(gifts ?? []), [gifts]);
 
   const [query, setQuery] = useState("");
   // Al buscar, las filas que quedan se deslizan a su sitio en vez de saltar.
@@ -239,7 +239,7 @@ export function PeopleList({
                     currentUserId={userId}
                     next={next}
                     showIdeas={showIdeas}
-                    decided={next !== null && decided.has(`${person._id}|${next.dateId}`)}
+                    gift={next ? giftByOccasion.get(`${person._id}|${next.dateId}`) : null}
                     ideas={next ? (ideasByDate.get(next.dateId) ?? 0) : 0}
                     actionsReady={actionsReady}
                     isSelected={selectedId === person._id}

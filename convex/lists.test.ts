@@ -1000,7 +1000,7 @@ describe("email de recordatorio", () => {
     expect((await evento()).listUnclaimed).toBe(1);
   });
 
-  test("la segunda cifra cuenta solo lo que tiene marcado quien lo recibe", async () => {
+  test("la segunda cifra cuenta solo lo que marcó quien lo recibe y aún no ha comprado", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-10T08:00:00Z"));
     const t = convexTest(schema, modules);
@@ -1030,8 +1030,11 @@ describe("email de recordatorio", () => {
     expect(await evento()).not.toHaveProperty("listMine");
 
     const deVela = await alex.mutation(api.lists.claim, { itemId: vela });
-    await alex.mutation(api.lists.claim, { itemId: taza });
+    const deTaza = await alex.mutation(api.lists.claim, { itemId: taza });
     expect(await evento()).toMatchObject({ listMine: 2 });
+    await alex.mutation(api.lists.setClaimBought, { claimId: deTaza, bought: true });
+    expect(await evento()).toMatchObject({ listMine: 1 });
+    await alex.mutation(api.lists.setClaimBought, { claimId: deTaza, bought: false });
     expect(await evento()).not.toHaveProperty("listUnclaimed");
 
     // Lo ya regalado y lo que la dueña quitó no cuentan.
@@ -1612,7 +1615,7 @@ describe("foto de cada cosa", () => {
     expect(await existe(t, foto)).toBe(false);
     const [lista] = await alex.query(api.lists.forPerson, { personId: fichaDeAlex });
     expect(lista.removed).toHaveLength(1);
-    expect(Object.keys(lista.removed[0]).sort()).toEqual(["claimId", "note", "reason", "title", "url"]);
+    expect(Object.keys(lista.removed[0]).sort()).toEqual(["bought", "claimId", "myPriceCents", "note", "reason", "title", "url"]);
     const [claim] = await t.run((ctx) => ctx.db.query("listClaims").collect());
     expect(Object.keys(claim.snapshot!).sort()).toEqual(["note", "title", "url"]);
   });
@@ -2623,6 +2626,8 @@ describe("listas a cargo: lo cogido", () => {
     const t = convexTest(schema, modules);
     const { marta, abuela, tio, lucia, muneca, puzle } = await familia(t);
     const claimAbuela = await abuela.mutation(api.lists.claim, { itemId: muneca });
+    await abuela.mutation(api.lists.setClaimBought, { claimId: claimAbuela, bought: true });
+    await abuela.mutation(api.lists.setClaimPrice, { claimId: claimAbuela, priceCents: 1234 });
     const claimTio = await tio.mutation(api.lists.claim, { itemId: puzle });
     await tio.mutation(api.lists.markGiven, { claimId: claimTio });
 
@@ -2633,9 +2638,11 @@ describe("listas a cargo: lo cogido", () => {
     ]);
     const permitidos = new Set([
       "_id", "_creationTime", "title", "url", "note", "favorite", "priceCents", "photoUrl",
-      "state", "claimId", "editedSinceMark", "occasionLabel",
+      "state", "claimId", "editedSinceMark", "occasionLabel", "bought", "myPriceCents",
     ]);
     for (const item of items) {
+      // Lo que apunta la abuela en su marca (comprado, lo que le cuesta) no sale.
+      expect(item).toMatchObject({ bought: false, myPriceCents: null });
       for (const campo of Object.keys(item)) expect(permitidos).toContain(campo);
     }
     const json = JSON.stringify(items);

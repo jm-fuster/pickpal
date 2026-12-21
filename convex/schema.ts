@@ -215,6 +215,10 @@ export default defineSchema({
     // Su nombre de pila, del JWT al marcar, para «Lo regala Ana» en las
     // fichas compartidas: Convex no guarda nombres.
     giverName: v.optional(v.string()),
+    // «Ya lo he comprado» (21-dic-2026): cuándo lo dijo quien la regala. Solo
+    // lo escribe `savedIdeas.setBought`, solo lo ve esa persona y se va con la
+    // marca.
+    boughtAt: v.optional(v.number()),
   })
     .index("by_person", ["personId"])
     .index("by_user", ["clerkUserId"])
@@ -460,6 +464,10 @@ export default defineSchema({
     // pisa el precio que puso el dueño solo para quien marcó, en su hoja y en
     // el total de «Lo que vas a regalar». Vacío, el del elemento.
     priceCents: v.optional(v.number()),
+    // «Ya lo he comprado» (`lists.setClaimBought`): cuándo. Va aparte de
+    // `status` a propósito: lo comprado sigue siendo una marca sin regalar. Ni
+    // el dueño ni los demás lectores lo ven.
+    boughtAt: v.optional(v.number()),
   })
     .index("by_item", ["itemId"])
     .index("by_reader", ["readerClerkUserId"])

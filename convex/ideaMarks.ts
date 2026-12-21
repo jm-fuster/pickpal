@@ -7,6 +7,9 @@ import { Doc, Id } from "./_generated/dataModel";
  */
 export const MAX_IDEA_MARKS_READ = 200;
 
+/** Lo que deja una idea sin marca: quién la regala y si ya la compró. */
+export const NO_MARK = { giverClerkUserId: undefined, giverName: undefined, boughtAt: undefined };
+
 /**
  * Quita las marcas de «Lo regalo yo» que `clerkUserId` puso en ideas de la
  * ficha `personId`, o en todas si no se da. Lo usan irse de una ficha
@@ -25,13 +28,19 @@ export async function clearIdeaMarks(
     .take(1000);
   for (const idea of marked) {
     if (personId !== undefined && idea.personId !== personId) continue;
-    await ctx.db.patch(idea._id, { giverClerkUserId: undefined, giverName: undefined });
+    await ctx.db.patch(idea._id, NO_MARK);
   }
 }
 
-/** Quién va a regalar una idea, visto por `clerkUserId`, sin enseñar ids. */
+/**
+ * Quién va a regalar una idea, visto por `clerkUserId`, sin enseñar ids.
+ * `bought` solo puede ser cierto en la tuya: que otra persona ya haya comprado
+ * la suya no sale.
+ */
 export function givenByFor(idea: Doc<"savedIdeas">, clerkUserId: string) {
-  if (idea.giverClerkUserId === undefined) return { givenBy: null, giverName: null };
-  if (idea.giverClerkUserId === clerkUserId) return { givenBy: "me" as const, giverName: null };
-  return { givenBy: "other" as const, giverName: idea.giverName ?? null };
+  if (idea.giverClerkUserId === undefined) return { givenBy: null, giverName: null, bought: false };
+  if (idea.giverClerkUserId === clerkUserId) {
+    return { givenBy: "me" as const, giverName: null, bought: idea.boughtAt !== undefined };
+  }
+  return { givenBy: "other" as const, giverName: idea.giverName ?? null, bought: false };
 }

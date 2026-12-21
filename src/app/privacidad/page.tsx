@@ -176,8 +176,8 @@ export default function PrivacyPage() {
               activas las notificaciones, y el correo que te avisa de que
               alguien te ha compartido su lista. Para los primeros recibe tu email, el nombre del ser querido, el evento y
               su fecha y, si esa persona te ha compartido su lista, cuántas
-              cosas de ella no ha marcado nadie todavía y cuántas has marcado
-              tú para regalarle (las cifras, nunca cuáles son). Si alguien que
+              cosas de ella no ha marcado nadie todavía y cuántas de las
+              que has marcado te quedan por comprar (las cifras, nunca cuáles son). Si alguien que
             te comparte su lista apunta cosas nuevas, el aviso lleva también
             su nombre y cuántas son. Para el segundo, tu email y el nombre y el email de quien
               te la comparte.
@@ -296,7 +296,8 @@ export default function PrivacyPage() {
             ideas. Para avisarle de que le has compartido fichas, PickPal le
             enseña tu nombre de pila. Si marcas una idea de la ficha con «Lo
             regalo yo», quienes la tienen ven que la regalas tú, con tu nombre
-            de pila; la marca se quita si dejas la ficha o cierras la cuenta.
+            de pila, pero no si ya la has comprado; la marca se quita si dejas la
+            ficha o cierras la cuenta.
           </p>
           <p className="text-sm text-foreground">
             Solo quien creó la ficha puede compartirla o borrarla para todos.
@@ -362,7 +363,7 @@ export default function PrivacyPage() {
             cuando pida ideas para ti. Fuera de eso, de lo que apuntas solo
             salen de PickPal unas cifras: el correo de aviso de quien te tiene en
             su libreta puede decir cuántas cosas de tu lista no ha marcado
-            nadie y cuántas ha marcado esa persona, y el de quien lee tu lista,
+            nadie y cuántas le quedan a esa persona por comprar, y el de quien lee tu lista,
             cuántas cosas nuevas has apuntado. Nunca cuáles. Si cierras tu cuenta, tu lista se borra entera, con
             sus accesos y sus marcas, y no pasa a nadie.
           </p>
@@ -377,7 +378,8 @@ export default function PrivacyPage() {
             Si no quieres más listas de alguien, puedes decirlo al dejar la
             suya: sus invitaciones dejarán de llegarte y a esa persona no se le
             avisa de nada. Lo deshaces en Ajustes. Lo que marques puedes
-            asociarlo a una fecha de su ficha; eso también es solo tuyo.
+            asociarlo a una fecha de su ficha y decir si ya lo has comprado; eso
+            también es solo tuyo.
           </p>
           <p className="text-sm text-foreground">
             Si alguien te comparte su lista, te llega un correo que te avisa
@@ -571,7 +573,7 @@ export default function PrivacyPage() {
         </section>
 
         <p className="text-xs text-muted-foreground">
-          Última actualización: 12 de diciembre de 2026.
+          Última actualización: 21 de diciembre de 2026.
         </p>
       </main>
 

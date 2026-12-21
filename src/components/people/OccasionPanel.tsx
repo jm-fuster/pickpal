@@ -19,6 +19,7 @@ import { OwnIdeaForm } from "@/components/people/OwnIdeaForm";
 import { EditImportantDateInline, ImportantDateForm } from "@/components/people/OccasionForms";
 import { ClaimSheet, IdeaSheet } from "@/components/people/IdeaSheet";
 import {
+  claimedItem,
   GiverPill,
   ideaOriginKind,
   ideaPrice,
@@ -475,6 +476,8 @@ const TILE = "flex h-full flex-col overflow-hidden rounded-xl border border-bord
 const TILE_OPENS = cn(TILE, "relative press-card hover:border-input hover:bg-muted/30 has-[[data-press]:active]:border-input has-[[data-press]:active]:bg-muted/50");
 /** Lo que vas a regalar tú lleva el borde en terracota, a juego con su marca. */
 const TILE_MINE = "border-brand-secondary/50";
+/** Y en verde cuando ya está comprado, como su marca. */
+const TILE_BOUGHT = "border-brand/50";
 
 function TileHead({ origin, menu }: { origin: React.ReactNode; menu: React.ReactNode }) {
   return (
@@ -509,17 +512,17 @@ function ItemTile({
   onOpen: () => void;
 }) {
   const groups = useClaimMenu(
-    { title: item.title, claimId: item.claimId!, occasionId: item.occasionId, occasionLabel: item.occasionLabel },
+    claimedItem({ ...item, claimId: item.claimId! }),
     dates,
     onGive,
   );
   return (
-    <article className={cn(TILE_OPENS, TILE_MINE)} aria-label={item.title}>
+    <article className={cn(TILE_OPENS, item.bought ? TILE_BOUGHT : TILE_MINE)} aria-label={item.title}>
       {/* Su cara sobre la foto: lo que pidió se distingue sin leer. La etiqueta
           lo dice en texto, así que el avatar es decorativo. */}
       <div className="relative">
         <VisualBox visual={itemVisual(item)} className="h-24 w-full @2xl:h-28" />
-        <GiverPill givenBy="me" className="absolute top-2 left-2" />
+        <GiverPill givenBy="me" bought={item.bought} className="absolute top-2 left-2" />
         {stamped && <GivenSeal />}
         <Avatar aria-hidden className="absolute bottom-2 left-2 size-7 ring-2 ring-card">
           {personAvatarUrl ? <AvatarImage src={personAvatarUrl} alt="" /> : null}
@@ -586,10 +589,10 @@ function IdeaTile({
   const groups = useIdeaMenu(idea, dates, onGive);
   const price = ideaPrice(idea);
   return (
-    <article className={cn(TILE_OPENS, idea.givenBy === "me" && TILE_MINE)} aria-label={idea.title}>
+    <article className={cn(TILE_OPENS, idea.givenBy === "me" && (idea.bought ? TILE_BOUGHT : TILE_MINE))} aria-label={idea.title}>
       <div className="relative">
         <VisualBox visual={ideaVisual(idea)} className="h-24 w-full @2xl:h-28" />
-        <GiverPill givenBy={idea.givenBy} giverName={idea.giverName} className="absolute top-2 left-2" />
+        <GiverPill givenBy={idea.givenBy} giverName={idea.giverName} bought={idea.bought} className="absolute top-2 left-2" />
         {stamped && <GivenSeal />}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3 pt-2">

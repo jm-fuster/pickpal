@@ -107,7 +107,7 @@ _Ninguna ahora mismo._
   - **Backend** (`convex/lists.ts`): `priceCents` en `addItem` y en `updateItem`
     con tres estados (sin mandar, `null`, número); tabla `listAbout` con
     `setAbout` y `myAbout`; `forPerson` devuelve `about`, `priceCents` y
-    `addedAt`; `myGifts` para el lector; `countMarkedByReader` para la segunda
+    `addedAt`; `myGifts` para el lector; `countToBuyByReader` para la segunda
     cifra del correo. `validateListItemPrice` en `convex/validators.ts`.
   - **Navegador**: `src/lib/price.ts` (leer «39,99», «unos 40 €» y elegir el
     presupuesto con que comparar; una sola función de lectura de precios, que

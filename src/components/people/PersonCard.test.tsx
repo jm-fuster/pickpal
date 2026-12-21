@@ -36,10 +36,16 @@ const IDEAS = (n: number, word: string) => `${n}<span class="max-sm:sr-only"> ${
 
 describe("PersonCard · lo de la derecha", () => {
   it("«Decidido» gana a las ideas guardadas y al botón", () => {
-    const html = render({ decided: true, ideas: 3, showIdeas: true });
+    const html = render({ gift: "decided", ideas: 3, showIdeas: true });
     expect(html).toContain("Decidido");
     expect(html).not.toContain("ocasion=");
     expect(html).not.toContain("Ideas de regalo");
+  });
+
+  it("con todo comprado dice «Comprado», no «Decidido»", () => {
+    const html = render({ gift: "bought", ideas: 3, showIdeas: true });
+    expect(html).toContain("Comprado");
+    expect(html).not.toContain("Decidido");
   });
 
   it("con ideas guardadas abre la ficha en esa ocasión", () => {
@@ -67,7 +73,7 @@ describe("PersonCard · lo de la derecha", () => {
   });
 
   it("no pinta nada mientras llegan las cifras", () => {
-    const html = render({ actionsReady: false, decided: true, ideas: 3, showIdeas: true });
+    const html = render({ actionsReady: false, gift: "decided", ideas: 3, showIdeas: true });
     expect(html).not.toContain("Decidido");
     expect(html).not.toContain("ideas");
     expect(html).not.toContain("Ideas de regalo");

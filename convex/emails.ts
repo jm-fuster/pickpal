@@ -66,8 +66,8 @@ function avatarHtml(name: string, avatarUrl?: string): string {
 /**
  * «Laura tiene 3 cosas en su lista que nadie ha marcado todavía», enlazado a
  * la sección de la lista en su ficha (decisión 18 de docs/encargo-lista.md).
- * Debajo, si quien lo recibe tiene cosas de esa lista marcadas con «Lo regalo
- * yo», una segunda línea con cuántas, con el mismo enlace.
+ * Debajo, si a quien lo recibe le faltan por comprar cosas de esa lista que
+ * marcó con «Lo regalo yo», una segunda línea con cuántas, con el mismo enlace.
  * Solo cifras: el correo pasa por Resend y no lleva títulos de la lista.
  * Vacío si las dos cifras son 0 o no llegan.
  */
@@ -91,8 +91,8 @@ export function listLineHtml(
     lineas.push(
       linea(
         mias === 1
-          ? "Tienes 1 cosa de su lista marcada para regalarle"
-          : `Tienes ${mias} cosas de su lista marcadas para regalarle`,
+          ? "Te queda 1 cosa de su lista por comprar"
+          : `Te quedan ${mias} cosas de su lista por comprar`,
       ),
     );
   }
@@ -352,7 +352,7 @@ export function buildReminderText(
       lines.push(`  ${e.personName} tiene ${libres === 1 ? "1 cosa" : `${libres} cosas`} en su lista que nadie ha marcado todavía`);
     }
     if (mias > 0) {
-      lines.push(mias === 1 ? "  Tienes 1 cosa de su lista marcada para regalarle" : `  Tienes ${mias} cosas de su lista marcadas para regalarle`);
+      lines.push(mias === 1 ? "  Te queda 1 cosa de su lista por comprar" : `  Te quedan ${mias} cosas de su lista por comprar`);
     }
   }
   lines.push(

@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { REACTIONS } from "@/lib/options";
 import { userErrorMessage } from "@/lib/errors";
-import { parsePriceInput } from "@/lib/price";
+import { parsePriceInput, priceInputValue } from "@/lib/price";
 import { PriceInput } from "@/components/people/PriceInput";
 
 export type HistoryValues = {
@@ -49,6 +49,7 @@ export function AddToHistoryDialog({
   gift,
   fixedOccasion,
   defaultOccasion = "",
+  defaultPriceCents,
   onClose,
   onConfirm,
 }: {
@@ -57,6 +58,8 @@ export function AddToHistoryDialog({
   /** Ocasión que ya trae el regalo (ideas guardadas). Si existe, no se pregunta. */
   fixedOccasion?: string;
   defaultOccasion?: string;
+  /** Lo que ibas a gastar, si era un precio y no una horquilla: sale relleno. */
+  defaultPriceCents?: number | null;
   onClose: () => void;
   onConfirm: (values: HistoryValues) => Promise<void>;
 }) {
@@ -64,7 +67,7 @@ export function AddToHistoryDialog({
   const [reaction, setReaction] = useState("");
   const [year, setYear] = useState("");
   const [notes, setNotes] = useState("");
-  const [price, setPrice] = useState("");
+  const [price, setPrice] = useState(priceInputValue(defaultPriceCents));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

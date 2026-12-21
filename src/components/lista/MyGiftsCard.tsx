@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, ShoppingBag } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
 import { Count } from "@/components/layout/Count";
 import { Card, CardContent } from "@/components/ui/card";
@@ -22,7 +22,7 @@ export type MyGift = GiftRow<Claims[number], Ideas[number]>;
  * Todo lo que vas a regalar, junto: lo que marcaste de las listas que te
  * comparten y las ideas de tus fichas en las que dijiste «Lo regalo yo».
  * `undefined` mientras carga. Lo usan la tarjeta y las filas de «Seres
- * queridos» («Decidido»), con las mismas dos consultas.
+ * queridos» («Decidido», «Comprado»), con las mismas dos consultas.
  */
 export function useMyGifts(): MyGift[] | undefined {
   const { isLoaded, isSignedIn } = useAuth();
@@ -62,7 +62,7 @@ function giftPrice(g: MyGift): string | null {
  * Va plegada: «Seres queridos» es donde se aterriza al entrar y donde puede
  * asomarse quien vive contigo, que puede ser justo la persona a la que le vas
  * a regalar. Plegada enseña cuántas cosas son y lo que suman, nunca qué ni
- * para quién (12-dic-2026). Cada fila abre la ficha de su persona.
+ * para quién (12-dic-2026). Lo comprado va al final y lo dice. Cada fila abre la ficha de su persona.
  */
 export function MyGiftsCard({ gifts }: { gifts: MyGift[] | undefined }) {
   const [open, setOpen] = useState(false);
@@ -115,8 +115,17 @@ export function MyGiftsCard({ gifts }: { gifts: MyGift[] | undefined }) {
                     <span className={cn("block truncate font-medium", g.removed && "text-muted-foreground")}>
                       {g.title}
                     </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {g.removed ? (g.reason === "got" ? "Ya lo tiene" : "Ya no está en su lista") : where}
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                      {g.bought && (
+                        <span className="inline-flex shrink-0 items-center gap-1 font-medium text-brand">
+                          <ShoppingBag className="size-3" aria-hidden />
+                          Comprado
+                          <span aria-hidden>·</span>
+                        </span>
+                      )}
+                      <span className="truncate">
+                        {g.removed ? (g.reason === "got" ? "Ya lo tiene" : "Ya no está en su lista") : where}
+                      </span>
                     </span>
                   </span>
                   {price && !g.removed && (
