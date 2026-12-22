@@ -110,6 +110,7 @@ curl -sS https://<deployment>.convex.site/api/v1/lists/own/items \
 | 401 `unauthorized` | Sin clave, mal formada, revocada o caducada (no se distingue) |
 | 403 `forbidden` | La clave no tiene ese permiso, o la llamada viene de un navegador |
 | 404 `not_found` | La lista o el elemento no existe, es de otro o la clave no lo cubre (no se distingue) |
+| 405 `method_not_allowed` | La ruta existe pero no con ese método; la cabecera `Allow` dice cuáles valen |
 | 413 `payload_too_large` | Cuerpo de más de 512 KB |
 | 429 `rate_limited` | Se acabó un cupo diario |
 

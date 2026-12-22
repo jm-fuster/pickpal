@@ -4,7 +4,7 @@
 
 > **Bloqueo resuelto (20-sep-2026):** `pickpal@jorgemolinafuster.com` ya entrega. Cloudflare Email Routing sobre el apex `jorgemolinafuster.com`: los 3 MX de Cloudflare más un único `v=spf1 include:_spf.mx.cloudflare.net ~all` —hubo que borrar el `v=spf1 -all` anterior, porque dos registros SPF son un permerror— y una regla que reenvía a un buzón personal verificado. Comprobado con un envío real desde fuera del dominio antes de tocar estas páginas.
 
-Última actualización: `12 de octubre de 2026`
+Última actualización: `22 de diciembre de 2026`
 
 > Cuando se publique la app, este contenido debe servirse en `/legal` (o separado en `/aviso-legal` y `/terminos`) y enlazarse desde el footer.
 
@@ -58,7 +58,7 @@ El usuario se compromete a:
 - No introducir datos sensibles (ideología, religión, orientación sexual, salud, etc., art. 9 RGPD) en las notas. **Excepción acotada:** el campo "alergias o restricciones" existe precisamente para lo imprescindible (una alergia alimentaria, un material que no puede llevar) y se envía a Gemini; los términos piden anotar el mínimo que evite un regalo inservible, no un historial médico. Redactarlo como prohibición absoluta contradecía un campo que la propia app ofrece — ver `privacy.md` §4.1.
 - No usar la app para fines ilícitos, ofensivos o que vulneren derechos de terceros.
 - No intentar saltarse las medidas de seguridad, los rate limits ni acceder a datos de otros usuarios.
-- No automatizar el uso del servicio mediante bots o scraping.
+- No automatizar el uso del servicio mediante bots o scraping. Excepción (desde el 22-dic-2026): las claves de «Acceso para otras apps» de Ajustes, con las que un script o un asistente de IA que elige el usuario lee o apunta en las listas que marca, solo con los permisos de cada clave y dentro de los mismos límites de uso. Lo que se haga con una clave lo responde su titular, como si lo hiciera él; si cree que otra persona la tiene, debe revocarla. Detalle en [`api.md`](api.md) y [`security.md`](security.md) §13.
 - Al pegar en «Mi lista» una lista de otro servicio, traer solo lo que tenga derecho a usar. Las reclamaciones de terceros van a la dirección de contacto de `/terminos`. Añadido el 11-oct-2026 con «Pegar una lista» (`docs/encargo-lista.md`, anexo de la fase 1): PickPal no accede a ningún otro servicio, es el usuario quien copia y pega su lista, y esta línea deja dicho a quién corresponde ese contenido.
 
 El incumplimiento puede conllevar la suspensión o eliminación de la cuenta.

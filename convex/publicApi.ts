@@ -38,6 +38,7 @@ class Problem extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    readonly headers: Record<string, string> = {},
   ) {
     super(message);
   }
@@ -56,11 +57,14 @@ function problemResponse(p: Problem): Response {
   return json(
     { error: { code: p.code, message: p.message } },
     p.status,
-    p.status === 401 ? UNAUTHORIZED_HEADERS : {},
+    p.status === 401 ? { ...UNAUTHORIZED_HEADERS, ...p.headers } : p.headers,
   );
 }
 
 const unauthorized = () => new Problem(401, "unauthorized", "Clave de API no válida o caducada.");
+/** La ruta existe pero no con ese método (RFC 9110 §15.5.6: 405 con `Allow`). */
+const methodNotAllowed = (allow: string) =>
+  new Problem(405, "method_not_allowed", "Método no permitido en esta ruta.", { Allow: allow });
 
 /** Un navegador siempre manda `Origin` en peticiones que no son GET, y en las CORS. */
 function fromBrowser(req: Request): boolean {
@@ -76,13 +80,33 @@ async function bearerHash(req: Request): Promise<string | null> {
 
 /**
  * El cuerpo como JSON, con el tope en bytes: `Content-Length` puede faltar
- * (cuerpo por trozos) o mentir, así que se mide lo que llega de verdad.
+ * (cuerpo por trozos) o mentir, así que se lee el stream contando lo que llega
+ * y se corta en cuanto pasa del tope, sin guardar el resto en memoria.
  */
 async function readJson(req: Request): Promise<unknown> {
   const tooLarge = () => new Problem(413, "payload_too_large", "El cuerpo es demasiado grande.");
   if (Number(req.headers.get("content-length") ?? "0") > MAX_BODY_BYTES) throw tooLarge();
-  const bytes = await req.arrayBuffer();
-  if (bytes.byteLength > MAX_BODY_BYTES) throw tooLarge();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  if (req.body) {
+    const reader = req.body.getReader();
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        throw tooLarge();
+      }
+      chunks.push(value);
+    }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
   try {
     return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
@@ -175,8 +199,9 @@ export const restApi = httpAction(async (ctx, req) => {
     const parts = url.pathname.slice(API_PREFIX.length).split("/").filter(Boolean);
     const method = req.method;
 
-    if (parts.length === 1 && parts[0] === "me" && method === "GET") {
-      return json(await ops.whoami(ctx, tokenHash));
+    if (parts.length === 1 && parts[0] === "me") {
+      if (method === "GET") return json(await ops.whoami(ctx, tokenHash));
+      throw methodNotAllowed("GET");
     }
 
     if (parts.length === 3 && parts[0] === "lists" && parts[2] === "items") {
@@ -191,6 +216,7 @@ export const restApi = httpAction(async (ctx, req) => {
             : [parse(itemInput, body)];
         return json(await ops.addItems(ctx, tokenHash, list, items), 201);
       }
+      throw methodNotAllowed("GET, POST");
     }
 
     if (parts.length === 2 && parts[0] === "items") {
@@ -204,6 +230,7 @@ export const restApi = httpAction(async (ctx, req) => {
         if (reason !== null && reason !== "got") throw new Problem(400, "invalid_request", "Parámetros inválidos.");
         return json(await ops.deleteItem(ctx, tokenHash, itemId, reason ?? undefined));
       }
+      throw methodNotAllowed("PATCH, DELETE");
     }
 
     throw new Problem(404, "not_found", "Ruta no encontrada.");

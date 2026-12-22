@@ -836,7 +836,9 @@ una clave: `internalMutation`s que reciben el hash) y
   herramienta van en el resultado (`isError`) para que el modelo los corrija;
   un 401 sigue siendo HTTP 401.
 - **Tamaños.** Cuerpo de 512 KB como mucho (413), medidos en bytes sobre lo
-  que llega (no se fía de `Content-Length`), lotes de 1 a 100
+  que llega: `readJson` lee el stream contando y lo corta en cuanto pasa del
+  tope, así que un cuerpo por trozos sin `Content-Length` (o con uno que
+  miente) no se guarda entero en memoria antes de rechazarlo. Lotes de 1 a 100
   elementos, y zod con topes generosos antes de llegar a los validadores de
   siempre (`validateListItemInput`, `validateListItemPrice`).
 - **Límites.** Como mucho 10 claves por cuenta, `create_api_key` y
@@ -847,6 +849,17 @@ una clave: `internalMutation`s que reciben el hash) y
 - **Revocar y borrar.** Revocar borra la fila: la siguiente llamada da 401.
   `deleteMyAccount` borra las claves lo primero, antes de la cascada. La
   exportación las lleva (`clavesDeApi`) sin hash.
+- **Las claves no miran la cuenta de Clerk.** Una llamada con clave no pasa
+  por Clerk: solo se comprueba la fila de `apiKeys`. Si se banea a alguien o
+  se le borra desde el dashboard de Clerk (y no con «Eliminar mi cuenta»),
+  sus claves siguen valiendo hasta que caducan, 365 días como mucho, igual
+  que sus datos siguen en Convex. Mientras no haya un webhook de Clerk que lo
+  limpie (ver «Lo que NO está implementado todavía»), quien lo haga tiene que
+  borrar a mano sus filas de `apiKeys` (índice `by_user`) en el dashboard de
+  Convex.
+- **Métodos.** Una ruta que existe con un método que no tiene da 405 con
+  `Allow` (`PUT` se registra en `http.ts` solo para eso); una ruta que no
+  existe, 404. En `/mcp`, todo lo que no es POST da 405.
 - **El servidor MCP no guarda estado.** Cada POST es un mensaje JSON-RPC que
   se autoriza de nuevo; no hay sesiones, SSE ni lotes. Solo ofrece en
   `tools/list` las herramientas que permite la clave, y `tools/call` lo
@@ -944,7 +957,7 @@ Decisiones explícitas de "ahora no":
 - **Rate limit por IP**: solo hay rate limit por usuario autenticado. Desde el 19-dic-2026 hay rutas que se alcanzan sin sesión (`/api/v1/*` y `/mcp`, §13): una clave mal formada se rechaza sin tocar la base de datos, pero una con forma válida e inventada cuesta una lectura por índice antes del 401. No hay forma práctica de acertar una (256 bits) y el volumen lo acota la propia plataforma de Convex; si llegara tráfico de abuso, el siguiente paso es un límite por IP en esas rutas.
 - **OAuth para el servidor MCP**: solo se entra con clave en la cabecera `Authorization`. Los clientes que solo saben de OAuth (los conectores personalizados de claude.ai, por ejemplo) no pueden conectarse. Añadirlo es montar un servidor de autorización (o delegarlo en Clerk) con el mismo modelo de permisos y listas por concesión; no se ha hecho porque Claude Code, Claude Desktop y Cursor aceptan cabeceras, y es mucha superficie nueva.
 - **Registro de lo que hace cada clave**: solo se guarda `lastUsedAt` (como mucho una escritura por minuto). No hay historial de llamadas por clave; lo que apunta una clave se ve en la propia lista. Revisar si se añaden permisos de más alcance que «Mi lista».
-- **Webhooks**: no existen. Cuando se añadan (Clerk, Stripe, etc.), **siempre verificar firma con el secret del proveedor antes de procesar**.
+- **Webhooks**: no existen. Cuando se añadan (Clerk, Stripe, etc.), **siempre verificar firma con el secret del proveedor antes de procesar**. Uno de Clerk (`user.deleted`, y `user.updated` con `banned`) debería borrar las claves de API de esa cuenta: hoy siguen valiendo hasta que caducan si el usuario se borra o se banea desde el dashboard de Clerk (§13).
 - **Auditoría de acceso**: no se loguea quién leyó qué. Aceptable para una app personal; revisar si pasa a multi-tenant.
 - **El dueño no puede revocar a un invitado.** Solo existe `personShares.leave` (el invitado se va solo). Añadir un `personShares.revoke` (dueño quita a un invitado concreto) es sencillo con la tabla actual, pero no lo pedía el encargo y no hay un caso de uso claro que lo motive todavía — revisar si aparece.
 - **Compartir concede acceso al momento, sin que el invitado acepte.** `personShares.invite` resuelve el email y da acceso en la misma llamada; no hay un estado "pendiente" ni una notificación al invitado de que ahora tiene acceso a una ficha con datos de salud. Aceptable para el caso de uso (hermanos que ya han hablado de compartir antes de escribir el email), pero si se abre a compartir con desconocidos, esto necesita revisarse.

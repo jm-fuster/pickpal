@@ -255,18 +255,34 @@ lista» y en las listas que lleva. Detalle técnico en
   nada por su cuenta, lo pide el usuario con su clave, igual que cuando
   descarga sus datos. Por eso no entra en §4.
 - **Listas a cargo:** si el usuario da una clave sobre la lista de un niño, lo
-  que esa lista contiene llega a la herramienta que él elige. La ficha del
-  niño no.
+  que esa lista contiene y el nombre de pila del niño (`forName`, que sale en
+  `list_lists` / `GET /me` para distinguir las listas) llegan a la
+  herramienta que él elige. Nada más del niño: no hay ficha que leer, y la
+  nota y el cumpleaños de la lista no tienen ruta. `/privacidad` («Listas que
+  llevas para otra persona») lo dice y pide decidirlo en su nombre.
 - **Base legal:** ejecución de contrato; es una función que el usuario activa
   y configura él mismo.
 - **Conservación:** hasta que el usuario la revoca o borra la cuenta. Una
   clave caducada sigue en Ajustes (sin valer) hasta que la quita.
 - **Derechos:** sale en la exportación como `clavesDeApi` y se borra con la
   cuenta.
-- _Revisar:_ si esto cuenta como «cambio sustancial» (§11). Hay un dato nuevo
-  pequeño (metadatos de la clave) que solo existe si el usuario crea una
-  clave, sin proveedor ni finalidad nuevos para PickPal. `/privacidad` no se
-  ha tocado todavía: decidirlo antes de desplegar.
+- **En `/privacidad` y `/terminos` desde el 22-dic-2026:** «Qué datos
+  guardamos» recoge las claves; «Tu lista» y «Listas que llevas para otra
+  persona» dicen que también las ve la app a la que se dé una clave que las
+  cubra; una sección nueva, «Acceso para otras apps», explica qué se puede
+  dar, que la herramienta no es un encargado de PickPal y cómo se revoca.
+  `/terminos` hace una excepción a «No automatizar el uso del servicio» para
+  estas claves.
+- **No se trata como cambio sustancial (§11)**, a propuesta del 22-dic-2026;
+  lo confirma quien mantiene PickPal en la revisión del PR. Motivo: a nadie
+  que no cree una clave le cambia nada (ni qué se guarda de él, ni quién lo
+  ve), y quien la crea lo hace él mismo, después de leer en Ajustes y en
+  `/privacidad` qué sale y adónde. Es lo contrario de `2026-12-franja-edad`,
+  que cambiaba lo que se manda a Gemini sin que el usuario hiciera nada. Los
+  avisos retirados de octubre (`2026-10-ideas-propias`, también una función
+  opcional) se quitaron por la fecha, no por este criterio, así que no lo
+  fijan. Si se decide que sí lo es, hace falta un aviso nuevo en `NOTICES` y
+  no dejar crear claves hasta su entrada en vigor.
 
 ---
 
@@ -379,7 +395,7 @@ Los cinco encargados que reciben datos personales desde PickPal (Clerk, Convex, 
 
 | Dato | Plazo |
 |---|---|
-| Cuenta de usuario y datos asociados | Mientras la cuenta esté activa. Al eliminar la cuenta, el purgado es **inmediato y transaccional** (`api.account.deleteMyAccount` recorre las 20 tablas del esquema y después se borra el usuario en Clerk) — no hay periodo de gracia ni papelera. **Excepción:** una ficha que hubieras compartido con otro usuario no se borra si tiene invitados — la propiedad pasa al más antiguo, ver §2.5. **Segunda excepción:** las entradas de historial y las ideas guardadas que el usuario añadió a fichas ajenas se quedan en ellas, porque son parte de una ficha que sigue siendo de otros (`deleteMyAccount` solo borra las `savedIdeas` cuya persona ya no existe). No llevan nombre ni email, solo el `clerkUserId` de una cuenta que ya no existe en Clerk. `/privacidad`, `/terminos` y el texto de Ajustes lo dicen desde el 27-sep-2026; antes prometían borrar «todos tus datos». **«Mi lista» no tiene excepción** (§2.6): se borra entera, con sus accesos, sus marcas y las copias de elementos borrados, y no pasa a nadie. Lo único que sobrevive son las entradas que un lector apuntó en el historial de su propia ficha a partir de la lista. Las copias de seguridad de los proveedores se reciclan según sus propios plazos. |
+| Cuenta de usuario y datos asociados | Mientras la cuenta esté activa. Al eliminar la cuenta, el purgado es **inmediato y transaccional** (`api.account.deleteMyAccount` recorre las 21 tablas del esquema y después se borra el usuario en Clerk) — no hay periodo de gracia ni papelera. **Excepción:** una ficha que hubieras compartido con otro usuario no se borra si tiene invitados — la propiedad pasa al más antiguo, ver §2.5. **Segunda excepción:** las entradas de historial y las ideas guardadas que el usuario añadió a fichas ajenas se quedan en ellas, porque son parte de una ficha que sigue siendo de otros (`deleteMyAccount` solo borra las `savedIdeas` cuya persona ya no existe). No llevan nombre ni email, solo el `clerkUserId` de una cuenta que ya no existe en Clerk. `/privacidad`, `/terminos` y el texto de Ajustes lo dicen desde el 27-sep-2026; antes prometían borrar «todos tus datos». **«Mi lista» no tiene excepción** (§2.6): se borra entera, con sus accesos, sus marcas y las copias de elementos borrados, y no pasa a nadie. Lo único que sobrevive son las entradas que un lector apuntó en el historial de su propia ficha a partir de la lista. Las copias de seguridad de los proveedores se reciclan según sus propios plazos. |
 | Entrada de la lista de espera | En Clerk, mientras exista la lista. A quien pida salir antes de tener acceso se le borra (la API solo borra entradas pendientes, §2.7). |
 | Logs de seguridad (errores, rate limit) | Los contadores de rate limit viven en `rateLimitBuckets` / `recommendationUsage` con clave por día UTC y se borran con la cuenta. Los logs de ejecución los retiene el proveedor (Convex / Vercel) según su plan. |
 | Datos enviados a Gemini | No los conservamos tras la respuesta. Google los registra 55 días, solo para detectar abusos, y no entrena con ellos (§4.1). |

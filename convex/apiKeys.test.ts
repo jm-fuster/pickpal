@@ -393,6 +393,53 @@ describe("cupo y límites (revisión)", () => {
     const res = await rest(t, token, "POST", "/lists/own/items", { title: "€".repeat(200_000) });
     expect(res.status).toBe(413);
   });
+
+  test("un cuerpo por trozos sin Content-Length se corta al pasar el tope", async () => {
+    const t = convexTest(schema, modules);
+    const { token } = await nuevaClave(t);
+    const trozo = new Uint8Array(64 * 1024).fill(0x20); // espacios
+    let enviados = 0;
+    // Un stream que no se acaba nunca: si se leyera entero, el test no terminaría.
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        enviados += trozo.byteLength;
+        controller.enqueue(trozo);
+      },
+    });
+    const res = await t.fetch("/api/v1/lists/own/items", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body,
+      duplex: "half",
+    } as RequestInit);
+    expect(res.status).toBe(413);
+    expect(enviados).toBeGreaterThan(512 * 1024); // se leyó de verdad hasta pasar el tope
+    expect(enviados).toBeLessThan(1024 * 1024);
+    expect(await t.withIdentity(ALICE).query(api.lists.myItems, {})).toEqual([]);
+  });
+
+  test("una ruta que existe con otro método da 405 con Allow; una que no existe, 404", async () => {
+    const t = convexTest(schema, modules);
+    const { token } = await nuevaClave(t);
+    const casos: [string, string, string][] = [
+      ["DELETE", "/me", "GET"],
+      ["PUT", "/lists/own/items", "GET, POST"],
+      ["DELETE", "/lists/own/items", "GET, POST"],
+      ["GET", "/items/abc", "PATCH, DELETE"],
+      ["PUT", "/items/abc", "PATCH, DELETE"],
+    ];
+    for (const [method, path, allow] of casos) {
+      const res = await rest(t, token, method, path, method === "PUT" ? { title: "x" } : undefined);
+      expect(res.status, `${method} ${path}`).toBe(405);
+      expect(res.headers.get("allow")).toBe(allow);
+      expect(await res.json()).toEqual({
+        error: { code: "method_not_allowed", message: "Método no permitido en esta ruta." },
+      });
+    }
+    expect((await rest(t, token, "PUT", "/nada")).status).toBe(404);
+    // Sin clave, sigue siendo 401 antes que 405: no se enseña qué rutas hay.
+    expect((await rest(t, null, "PUT", "/items/abc")).status).toBe(401);
+  });
 });
 
 describe("el servidor MCP", () => {
@@ -468,7 +515,11 @@ describe("el servidor MCP", () => {
   test("GET no abre stream y los lotes no se aceptan", async () => {
     const t = convexTest(schema, modules);
     const { token } = await nuevaClave(t);
-    expect((await t.fetch("/mcp", { method: "GET", headers: { Authorization: `Bearer ${token}` } })).status).toBe(405);
+    for (const method of ["GET", "PUT", "PATCH", "DELETE"]) {
+      const res = await t.fetch("/mcp", { method, headers: { Authorization: `Bearer ${token}` } });
+      expect(res.status, method).toBe(405);
+      expect(res.headers.get("allow")).toBe("POST");
+    }
     const lote = await t.fetch("/mcp", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

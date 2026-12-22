@@ -87,12 +87,15 @@ http.route({
 
 // API pública y servidor MCP de «Mi lista», con claves de API de grano fino
 // (convex/publicApi.ts, docs/api.md, docs/security.md §13). Sin ruta OPTIONS a
-// propósito: sin respuesta CORS, un navegador no puede llamarlas.
-for (const method of ["GET", "POST", "PATCH", "DELETE"] as const) {
+// propósito: sin respuesta CORS, un navegador no puede llamarlas. PUT no lo usa
+// ninguna ruta, pero se registra para que `restApi` conteste 405 y no el 404
+// del router.
+for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"] as const) {
   http.route({ pathPrefix: API_PREFIX, method, handler: restApi });
 }
 http.route({ path: "/mcp", method: "POST", handler: mcp });
-http.route({ path: "/mcp", method: "GET", handler: mcpMethodNotAllowed });
-http.route({ path: "/mcp", method: "DELETE", handler: mcpMethodNotAllowed });
+for (const method of ["GET", "PUT", "PATCH", "DELETE"] as const) {
+  http.route({ path: "/mcp", method, handler: mcpMethodNotAllowed });
+}
 
 export default http;

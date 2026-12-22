@@ -198,6 +198,7 @@ export function ApiKeysSection() {
                   variant="ghost"
                   size="sm"
                   className="shrink-0 text-destructive"
+                  aria-label={`${expired ? "Quitar" : "Revocar"} la clave «${k.name}»`}
                   onClick={() => setRevoking({ keyId: k.keyId, name: k.name })}
                 >
                   {expired ? "Quitar" : "Revocar"}
@@ -306,8 +307,14 @@ export function ApiKeysSection() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={created !== null} onOpenChange={(open) => !open && setCreated(null)}>
-        <DialogContent className={DIALOG_ONE_COLUMN}>
+      {/* La clave solo se enseña aquí: el diálogo no se cierra con Esc, con
+          un toque fuera ni con la X, solo con «Ya la he copiado». */}
+      <Dialog
+        open={created !== null}
+        disablePointerDismissal
+        onOpenChange={(open, details) => !open && details.reason === "close-press" && setCreated(null)}
+      >
+        <DialogContent className={DIALOG_ONE_COLUMN} showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>Copia la clave ahora</DialogTitle>
             <DialogDescription>
@@ -340,7 +347,11 @@ export function ApiKeysSection() {
                   <EndpointRow label="API" value={endpoints.apiBase} />
                   {claudeCommand && (
                     <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground">En Claude Code:</p>
+                      <p className="text-xs text-muted-foreground">
+                        En Claude Code. Lleva la clave, así que queda en el
+                        historial de tu terminal y en la configuración de
+                        Claude Code: no lo compartas ni lo pegues en un chat.
+                      </p>
                       <div className="flex items-start gap-2">
                         <code
                           className={cn(
