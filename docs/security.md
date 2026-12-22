@@ -886,6 +886,8 @@ El 10-10-2026 `npm audit fix` (sin `--force`) cerró a la vez los otros cinco av
 
 El 22-12-2026 `npm update semver` cerró la alerta n.º 118 (moderada, regex lenta al leer rangos): la copia que trae `sharp` pasa de 7.8.5 a 7.8.6 y la 6.x del lint, a 6.3.2. Nadie de fuera puede pasarle un rango; se arregló porque el parche cabía.
 
+El mismo día `npm update postcss-selector-parser` cerró [GHSA-67xj-gfww-g738](https://github.com/advisories/GHSA-67xj-gfww-g738) (moderado, CPU disparada al analizar selectores), publicado esa tarde y visto en `npm audit` antes de que GitHub abriera alerta: 7.1.6 → 7.2.1. Solo llega por la CLI de `shadcn`.
+
 ### Historial: lo que se aceptó y por qué dejó de aceptarse
 
 | Aviso | Paquete | Qué pasó |
