@@ -44,9 +44,10 @@ const QUESTIONS: { q: string; a: ReactNode }[] = [
   {
     // Compartir es cosa de quien creó la ficha y pide que la otra persona tenga
     // cuenta (convex/personShares.ts). El historial es de la ficha, lo apunte
-    // quien lo apunte, y de ahí salen los diez regalos que lee la IA.
+    // quien lo apunte, y de ahí salen los diez regalos que lee la IA. Al
+    // apuntarse a un regalo, el precio se reparte solo (addGiver, convex/ideaMarks.ts).
     q: "¿Puedo llevar una ficha a medias con alguien?",
-    a: "Sí. Si tu hermano también usa PickPal, le compartes la ficha de vuestra madre: los dos veis y apuntáis lo mismo, y las ideas tienen en cuenta lo que le regala cada uno.",
+    a: "Sí. Si tu hermano también usa PickPal, le compartes la ficha de vuestra madre: los dos veis y apuntáis lo mismo, y las ideas tienen en cuenta lo que le regala cada uno. Si un regalo lo hacéis entre los dos, él se apunta y el precio se divide.",
   },
   {
     q: "¿En qué tiendas busca?",

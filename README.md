@@ -53,8 +53,8 @@ product.
 **One list of your people, sorted by what comes first.** `/seres-queridos` is
 the home screen: everyone you have added, ordered by their next date, with
 urgency styling once something is inside seven days. The right end of a row says
-where you stand on that date: *Decidido* once you have marked a gift for it, the
-number of ideas you saved for it (which opens the person on that occasion), or,
+where you stand on that date: *Decidido* once you have marked a gift for it,
+*Comprado* once you have bought it, the number of ideas you saved for it (which opens the person on that occasion), or,
 while the date is within four months, a gift-ideas button. Someone with no dates
 gets *Añadir ocasión* instead. On wide screens the list runs three columns
 across; open a person and it narrows to one column with their page beside it.
@@ -82,8 +82,8 @@ carries a name, a day and month, an optional year, whether it repeats, and an
 optional budget on a 0–500 € slider. Under it sits what you have in mind for it:
 ideas you wrote yourself, suggestions you saved, and things you picked from that
 person's own list, each labelled with where it came from. Any of them can be
-marked **Lo regalo yo**, and everything you have marked adds up in *Lo que vas a
-regalar* on the home screen. Gift history records what you gave, for which
+marked **Lo regalo yo**, then **Comprado** once you have it, and everything you
+have marked adds up in *Lo que vas a regalar* on the home screen. Gift history records what you gave, for which
 occasion, in which year, how it was received, and any notes — and that history
 is fed back into the next generation.
 
@@ -122,6 +122,13 @@ has no account, PickPal offers an invitation text for you to send yourself and
 sends nothing on its own. The spec is
 [`docs/encargo-compartir.md`](docs/encargo-compartir.md).
 
+**Giving something together.** **Dividir** splits the price of a gift between up
+to 20 people, whether or not they use PickPal, and shows your share. On
+a shared profile, everyone sees who is giving each idea and who has bought it, and
+**Me apunto** joins a gift someone else has already marked: the price is split
+with one more person. Things on someone's own list cannot be joined, because their
+readers never learn who else is on it.
+
 **My list, the other half of the notebook.** `/mi-lista` is where you write what
 you would like to receive and share it with the people who give you presents.
 They find it inside the profile they already keep of you and mark what they will
@@ -141,9 +148,11 @@ person ever finding out. The specs are
 **Reminders, by email or on your phone.** Email is opt-in and off by default,
 because the declared legal basis is consent. Lead times are a multi-select of 0,
 2, 7 and 14 days, defaulting to `[14]`, and a user gets one grouped email per run
-rather than one per date. The same notices can arrive as Web Push on a phone
-that has the app installed, and a second switch covers shared lists: a notice
-when someone adds something new to one you read.
+rather than one per date. Once you have chosen a gift, the notice says whether you still
+have to buy it. The same notices can arrive as Web Push on a phone that has the
+app installed. Two more switches cover shared lists (someone added something new to
+one you read) and joint gifts, push only: someone joined, bought it or dropped out.
+That notice never says which gift it is.
 
 **Settings** covers the theme, what you are reminded of and through which
 channel, favourite stores, legal links, and account deletion — type `ELIMINAR`,
@@ -236,9 +245,9 @@ cannot call `refund` and reset its own quota.
 
 ### Data and jobs
 
-Nineteen Convex tables: `people`, `importantDates`, `userSettings`,
+Twenty Convex tables: `people`, `importantDates`, `userSettings`,
 `emailNotifications`, `pushSubscriptions`, `recommendationUsage`,
-`rateLimitBuckets`, `recommendations`, `savedIdeas`, `giftHistory`,
+`rateLimitBuckets`, `recommendations`, `savedIdeas`, `ideaGivers`, `giftHistory`,
 `giftAskDismissals`, `personShares`, and the seven of
 «Mi lista»: `listItems`, `listAbout`, `listShares`, `listClaims`, `listBlocks`,
 `listInviteEmails` and `managedLists`. The map of what each one is for lives in
@@ -255,7 +264,7 @@ that never ended up on a list item.
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript 6 · Tailwind CSS 4 ·
-[Convex](https://convex.dev) 1.51 · [Clerk](https://clerk.com) 7 ·
+[Convex](https://convex.dev) 1.52 · [Clerk](https://clerk.com) 7 ·
 [AI SDK](https://sdk.vercel.ai) 7 with Google Gemini 3.6 Flash · Zod 4 ·
 react-hook-form · [Base UI](https://base-ui.com) primitives following shadcn
 conventions · next-themes · Resend · Web Push · Vitest.
@@ -426,7 +435,7 @@ lint still flags two raw `<img>` uses for the generated avatars.
 ## Quality gates
 
 ```bash
-npm test        # 943 tests across 63 files
+npm test        # 993 tests across 67 files
 npm run lint
 npm run build
 ```
@@ -452,7 +461,7 @@ green.
 | [`docs/figma-tokens.md`](docs/figma-tokens.md) | The normative rulebook for the Figma file: the four-layer model, alias rules, and the requirement that every token is born with a description |
 | [`docs/encargo-*.md`](docs) | The brief for each feature, written before the code and closed with the decisions taken in its design interview: shared profiles, saved ideas by occasion, My list (one annex per phase) and lists kept for a child |
 | [`docs/token-map.md`](docs/token-map.md) | Generated by `npm run token-map` |
-| [`docs/design-system.md`](docs/design-system.md) | A decision log: 3,200 lines, no table of contents, and a dated work journal in its second half. Good for the reasoning, bad for looking up a token |
+| [`docs/design-system.md`](docs/design-system.md) | A decision log: 3,300 lines, no table of contents, and a dated work journal in its second half. Good for the reasoning, bad for looking up a token |
 
 [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md) are this project's
 contributor rulebook. They are short, and they exist to point at the three

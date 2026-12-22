@@ -3306,7 +3306,9 @@ La pregunta «¿Puedo entrar ya?» de la landing describe este flujo. **Si se ab
 
 **Desvíos nuevos**, todos en la lista de Componentes · Landing page: el hero sin chips de ocasión, el capítulo 3 sin el diálogo de «qué le pareció» y con el historial abierto, y en el móvil no se repite el historial en el capítulo 4 ni sale el correo en el 2.
 
-**Pendiente:** la imagen OG y las capturas `landing-*` de los README son de la versión anterior, y el Figma (`Screens & prototype`) también.
+**Las imágenes, el 22-dic-2026.** Las capturas `landing-*` de los README se repitieron con `scripts/screenshots.mjs --base` contra producción. `src/app/opengraph-image.png` se recompuso con las piezas de la propia landing: el mismo reparto de siempre y la réplica del hero de diciembre, que ahora es más alta y se corta por abajo, a la altura de la segunda fila de teselas. El `.alt.txt` cambia con ella. El Figma se puso al día en la pasada de diciembre.
+
+**Los regalos a medias, solo en Preguntas (22-dic-2026).** «¿Puedo llevar una ficha a medias con alguien?» cuenta también que se puede apuntar a un regalo y que el precio se divide. Sin sección ni réplica: la historia de Marta va de una persona que regala. Falta esa frase en el Figma.
 
 ---
 

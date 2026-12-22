@@ -50,8 +50,8 @@ Es un proyecto personal y lo uso de verdad.
 **Una sola lista con tu gente, por lo que llega antes.** `/seres-queridos` es la pantalla
 de entrada: todas las personas que has añadido, ordenadas por su próxima fecha, con el
 estilo de urgencia cuando algo queda a siete días o menos. El final de cada fila dice cómo
-vas con esa fecha: *Decidido* si ya has marcado un regalo, el número de ideas que tienes
-guardadas para ella (que abre a la persona en esa ocasión) o, mientras la fecha quede a
+vas con esa fecha: *Decidido* si ya has marcado un regalo, *Comprado* si ya lo tienes, el
+número de ideas que tienes guardadas para ella (que abre a la persona en esa ocasión) o, mientras la fecha quede a
 cuatro meses o menos, el botón de ideas. Quien no tiene fechas lleva *Añadir ocasión*. En
 pantallas anchas la lista va en tres columnas; al abrir a una persona se queda en una, con
 su página al lado. En las estrechas, la fila navega. Los avisos van encima de la lista (una
@@ -75,8 +75,8 @@ móvil y un carril dentro de la tarjeta en el ordenador, con las que vienen prim
 ocasión lleva nombre, día y mes, año opcional, si se repite o no, y un presupuesto opcional
 en un deslizador de 0 a 500 €. Debajo está lo que tienes pensado para ella: ideas tuyas,
 sugerencias que guardaste y cosas que elegiste de la lista de esa persona, cada una con la
-etiqueta de dónde viene. Cualquiera se puede marcar **Lo regalo yo**, y todo lo marcado se
-suma en *Lo que vas a regalar*, en la pantalla de entrada. El historial guarda qué
+etiqueta de dónde viene. Cualquiera se puede marcar **Lo regalo yo** y, cuando
+ya lo tienes, **Comprado**; todo lo marcado se suma en *Lo que vas a regalar*, en la pantalla de entrada. El historial guarda qué
 regalaste, en qué ocasión, en qué año, cómo sentó y las notas que quieras poner. Ese
 historial vuelve a entrar en la siguiente generación.
 
@@ -113,6 +113,12 @@ con la que ya compartes; si el correo no tiene cuenta, PickPal te da un texto de
 para que lo mandes tú y no envía nada por su cuenta. El encargo está en
 [`docs/encargo-compartir.md`](docs/encargo-compartir.md).
 
+**Regalar entre varios.** Con **Dividir** repartes el precio de un regalo entre hasta 20
+personas, usen PickPal o no, y ves lo que pones tú. En una ficha compartida, todos veis quién
+regala cada idea y quién la ha comprado, y con **Me apunto** entras en un regalo que ya
+había marcado otra persona: el precio se reparte entre uno más. A lo que alguien pide en su
+propia lista no te puedes apuntar, porque quienes la leen no saben quién más está.
+
 **Mi lista, la otra mitad de la libreta.** En `/mi-lista` apuntas lo que te gustaría
 recibir y lo compartes con quien te hace regalos. Lo encuentran dentro de la ficha que ya
 tienen de ti y marcan lo que van a regalar; tú nunca ves las marcas, y nadie sabe quién más
@@ -130,9 +136,11 @@ de recibir las listas de alguien sin que esa persona se entere. Los encargos est
 **Avisos, por correo o en el móvil.** El correo es opcional y viene apagado, porque la
 base legal declarada es el consentimiento. La antelación es un selector múltiple de 0, 2, 7
 y 14 días, con `[14]` por defecto, y cada usuario recibe un único correo agrupado por
-ejecución en vez de uno por fecha. Los mismos avisos pueden llegar como Web Push a un móvil
-con la app instalada, y un segundo interruptor cubre las listas compartidas: un aviso
-cuando alguien apunta algo nuevo en una que lees.
+ejecución en vez de uno por fecha. Si ya has elegido regalo, el aviso dice si te falta
+comprarlo. Los mismos avisos pueden llegar como Web Push a un móvil con la app instalada.
+Hay otros dos interruptores: el de las listas compartidas, cuando alguien apunta algo nuevo
+en una que lees, y el de los regalos a medias, solo en el móvil, cuando alguien se apunta,
+lo compra o se quita. Ese aviso nunca dice qué regalo es.
 
 **Ajustes** reúne el tema, de qué se te avisa y por dónde, las tiendas favoritas, los
 enlaces legales y el borrado de cuenta: escribes `ELIMINAR`, se purgan los datos de Convex
@@ -224,9 +232,9 @@ el navegador no puede llamar a `refund` y resetearse la cuota.
 
 ### Datos y trabajos
 
-Diecinueve tablas en Convex: `people`, `importantDates`, `userSettings`,
+Veinte tablas en Convex: `people`, `importantDates`, `userSettings`,
 `emailNotifications`, `pushSubscriptions`, `recommendationUsage`, `rateLimitBuckets`,
-`recommendations`, `savedIdeas`, `giftHistory`, `giftAskDismissals`, `personShares`, y las
+`recommendations`, `savedIdeas`, `ideaGivers`, `giftHistory`, `giftAskDismissals`, `personShares`, y las
 siete de «Mi lista»: `listItems`, `listAbout`, `listShares`, `listClaims`, `listBlocks`,
 `listInviteEmails` y `managedLists`. El mapa de para qué sirve cada una está en
 [`docs/estructura.md`](docs/estructura.md).
@@ -242,7 +250,7 @@ cosa de una lista.
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript 6 · Tailwind CSS 4 ·
-[Convex](https://convex.dev) 1.51 · [Clerk](https://clerk.com) 7 ·
+[Convex](https://convex.dev) 1.52 · [Clerk](https://clerk.com) 7 ·
 [AI SDK](https://sdk.vercel.ai) 7 con Google Gemini 3.6 Flash · Zod 4 · react-hook-form ·
 primitivas de [Base UI](https://base-ui.com) siguiendo las convenciones de shadcn ·
 next-themes · Resend · Web Push · Vitest.
@@ -415,7 +423,7 @@ marca dos `<img>` crudos de los avatares generados.
 ## Puertas de calidad
 
 ```bash
-npm test        # 943 tests en 63 archivos
+npm test        # 993 tests en 67 archivos
 npm run lint
 npm run build
 ```
@@ -439,7 +447,7 @@ está en verde.
 | [`docs/tech-stack.md`](docs/tech-stack.md) | Por qué Convex y no Prisma, Clerk y no NextAuth, Resend sin su SDK. La entradilla aún dice «Next.js 14+» |
 | [`docs/figma-tokens.md`](docs/figma-tokens.md) | El reglamento del archivo de Figma: modelo de cuatro capas, reglas de alias, y que ninguna variable nace sin descripción |
 | [`docs/token-map.md`](docs/token-map.md) | Lo genera `npm run token-map` |
-| [`docs/design-system.md`](docs/design-system.md) | Un registro de decisiones: 3.200 líneas, sin índice, y con un diario de trabajo fechado en su segunda mitad. Bueno para el porqué, malo para consultar un token |
+| [`docs/design-system.md`](docs/design-system.md) | Un registro de decisiones: 3.300 líneas, sin índice, y con un diario de trabajo fechado en su segunda mitad. Bueno para el porqué, malo para consultar un token |
 
 [`AGENTS.md`](AGENTS.md) y [`CLAUDE.md`](CLAUDE.md) son el reglamento de este proyecto para
 quien contribuye. Son cortos, y están para señalar los tres documentos que hay que leer
