@@ -500,11 +500,11 @@ Los números concretos de RPM/RPD del free tier **ya no aparecen en la doc de Go
 
 **Modelo actual:** `gemini-3.6-flash`, pedido por su nombre desde el 12-dic-2026. Del 20-sep al 12-dic se pedía `gemini-3.5-flash`, que Google retiró el 8-oct y desviaba sin avisar a `gemini-3.6-flash`; la medición del 21-nov de más arriba ya fue, por tanto, con 3.6. `gemini-4-hydrogen` (estable desde el 12-nov, también gratis) se midió el 12-dic y no se eligió por saturación y lentitud en la capa gratuita; los números están en el comentario de `route.ts`. `gemini-2.5-flash` y `gemini-2.0-flash` están retirados para API keys nuevas. El porqué de la elección está en el comentario de [`route.ts`](../src/app/api/recommendations/route.ts).
 
-## Clave propia (desde el 19-dic-2026)
+## Clave propia (desde el 22-dic-2026)
 
-Por defecto todo va como arriba: Gemini 3.6 Flash con la clave de PickPal y 10 tandas al día. En **Ajustes → Inteligencia artificial** un usuario puede poner su clave de API de Anthropic, OpenAI o Google; desde entonces genera con su cuenta en **sus propias fichas**, hasta 30 tandas al día, y puede ponerse un tope de gasto al mes y otro total (mínimo 1 US$). En las fichas que le comparten sigue la versión gratuita: la ficha es del dueño. A partir de la 11.ª tanda del día las ideas salen sin foto de Pexels, que es de toda la app (200 búsquedas por hora). Con clave propia no hay reintentos automáticos (`maxRetries: 0`), para que cada intento cobrado quede apuntado. La seguridad (cifrado, qué ve el navegador, topes) está en [`security.md`](security.md) §4.
+Por defecto todo va como arriba: Gemini 3.6 Flash con la clave de PickPal y 10 tandas al día. En **Ajustes → Inteligencia artificial** un usuario puede poner su clave de API de Anthropic, OpenAI o Google; desde entonces genera con su cuenta en **sus propias fichas**, hasta 30 tandas al día, y puede ponerse un tope de gasto al mes y otro total (mínimo 1 US$). En las fichas que le comparten sigue la versión gratuita: la ficha es del dueño. El contador del día es uno solo, así que ahí el tope sigue siendo 10 contando las tandas con su clave (Ajustes lo dice). A partir de la 11.ª tanda del día las ideas salen sin foto de Pexels, que es de toda la app (200 búsquedas por hora). Con clave propia no hay reintentos automáticos (`maxRetries: 0`), para que cada intento cobrado quede apuntado. La seguridad (cifrado, qué ve el navegador, topes) está en [`security.md`](security.md) §4.
 
-**Catálogo** ([`convex/aiModels.ts`](../convex/aiModels.ts)): dos modelos por proveedor, el primero es el recomendado. Precios de la tarifa estándar publicada, consultados el 19-dic-2026:
+**Catálogo** ([`convex/aiModels.ts`](../convex/aiModels.ts)): dos modelos por proveedor, el primero es el recomendado. Precios de la tarifa estándar publicada, consultados el 22-dic-2026:
 
 | Proveedor | Recomendado | Mejor | Opciones (`ownKeyProviderOptions`) |
 |---|---|---|---|

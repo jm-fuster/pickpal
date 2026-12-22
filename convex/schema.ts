@@ -119,8 +119,9 @@ export default defineSchema({
     totalSince: v.number(),
   }).index("by_user", ["clerkUserId"]),
 
-  // Gasto estimado con clave propia por mes natural UTC ("YYYY-MM"). Sobrevive
-  // a quitar la clave, para que Ajustes siga enseñando lo gastado este mes.
+  // Gasto estimado con clave propia por mes natural UTC ("YYYY-MM"). Solo se
+  // guarda el mes en curso: la primera tanda de un mes nuevo borra los
+  // anteriores, y quitar la clave (`aiKeys.remove`) los borra todos.
   aiSpend: defineTable({
     clerkUserId: v.string(),
     month: v.string(),

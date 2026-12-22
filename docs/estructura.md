@@ -12,7 +12,7 @@
 ```
 pickpal/
 ├── convex/                          # backend: base de datos y lógica de servidor
-│   ├── schema.ts                    # las 21 tablas
+│   ├── schema.ts                    # las 23 tablas
 │   ├── auth.ts                      # requireUser(ctx) → identity.subject
 │   ├── auth.config.ts               # valida el JWT de Clerk (plantilla "convex")
 │   ├── validators.ts                # revalidación server-side; espeja los Zod de src/lib
@@ -20,6 +20,8 @@ pickpal/
 │   ├── importantDates.ts            # fechas de cada persona
 │   ├── recommendations.ts           # tandas de ideas generadas (upsert revalidado)
 │   ├── recommendationUsage.ts       # cuota de IA: reserve / refund atómicos
+│   ├── aiKeys.ts                    # clave de IA propia (cifrada) y sus topes de gasto
+│   ├── aiModels.ts                  # proveedores, modelos y precios de la clave propia
 │   ├── rateLimit.ts                 # contador genérico por (usuario, día, cubo)
 │   ├── savedIdeas.ts                # ideas guardadas con el pulgar arriba
 │   ├── giftHistory.ts               # qué se regaló y cómo sentó
@@ -74,7 +76,8 @@ pickpal/
 │   │   │   └── settings/
 │   │   │
 │   │   └── api/
-│   │       ├── recommendations/     # generación de ideas con Gemini
+│   │       ├── recommendations/     # generación de ideas (Gemini, o la IA de tu clave)
+│   │       ├── ai-key/              # comprueba, cifra y guarda la clave de IA propia
 │   │       ├── people/[personId]/share/  # compartir una ficha por email
 │   │       ├── lista/share/         # compartir tu lista por email
 │   │       └── account/delete/      # purga Convex y luego borra el usuario Clerk
@@ -84,7 +87,7 @@ pickpal/
 │   │   ├── layout/                  # Sidebar, NotificationBell, SessionGuard
 │   │   ├── landing/                 # ilustraciones de los tres pasos
 │   │   ├── people/                  # formularios, tags, avatar, presupuesto
-│   │   ├── settings/                # secciones de Ajustes (claves de API)
+│   │   ├── settings/                # secciones de Ajustes (claves de API, clave de IA)
 │   │   ├── lista/                   # «Mi lista»: vista de quien escribe (`OwnerListView`, propia o a cargo),
 │   │   │                            # formulario, pegar, nota y cumpleaños, quién la ve, tarjeta de lista
 │   │   │                            # recibida, sección de la ficha, «Lo que vas a regalar» y bloqueos
@@ -119,7 +122,7 @@ pickpal/
 
 ## Schema de base de datos (Convex)
 
-Veintiuna tablas. Casi todas llevan el `clerkUserId` de su dueño o autor
+Veintitrés tablas. Casi todas llevan el `clerkUserId` de su dueño o autor
 denormalizado para comprobar el acceso en cada función; `importantDates` cuelga
 de la persona y hereda de ella el control de acceso, y las siete de «Mi lista»
 llevan `ownerClerkUserId` (y `readerClerkUserId` las de permisos, marcas, bloqueos y avisos;
@@ -135,7 +138,9 @@ desincronice otra vez.
 | `importantDates` | Fecha con etiqueta, día/mes, año opcional, recurrencia y presupuesto | `by_person` |
 | `userSettings` | Tema, avisos por email y su antelación, tiendas favoritas y los avisos de política ya enviados | `by_user` |
 | `emailNotifications` | Deduplicación de envíos por `(fecha, año, antelación)` | `by_date_year`, `by_date_year_lead`, `by_user` |
-| `recommendationUsage` | Cuota de IA: 10 generaciones por usuario y día UTC | `by_user_day` |
+| `recommendationUsage` | Cuota de IA: 10 generaciones por usuario y día UTC (30 con clave de IA propia) | `by_user_day` |
+| `aiKeys` | La clave de IA propia, cifrada (AES-256-GCM, la clave de cifrado solo está en Next): proveedor, modelo, cuatro últimos caracteres, topes y total gastado. Ver [`security.md`](security.md) §4 | `by_user` |
+| `aiSpend` | Gasto estimado con clave propia en el mes en curso; los meses anteriores se borran | `by_user_month` |
 | `rateLimitBuckets` | Contador genérico por cubo y día: personas, fechas, ideas guardadas, invitaciones y «Mi lista». Las cifras, en [`security.md`](security.md) §4 | `by_user_day_bucket` |
 | `recommendations` | La tanda generada, cacheada por persona, ocasión y tipo | `by_user_person_occasion_type`, `by_person` |
 | `savedIdeas` | Ideas guardadas con el pulgar arriba | `by_person`, `by_user` |

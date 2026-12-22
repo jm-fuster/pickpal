@@ -190,7 +190,7 @@ export function AiKeySettings() {
         <h2 className="text-sm font-medium">Inteligencia artificial</h2>
         <p className="text-xs text-muted-foreground">
           {mine
-            ? "Las ideas de tus fichas salen de tu cuenta y las paga tu clave, hasta 30 tandas al día. En las fichas que te comparten se sigue usando la versión gratuita: la ficha es de quien te la comparte. Si compartes una tuya, lo que escriban en ella también va a tu proveedor cuando pides ideas."
+            ? "Las ideas de tus fichas salen de tu cuenta y las paga tu clave, hasta 30 tandas al día. En las fichas que te comparten se sigue usando la versión gratuita: la ficha es de quien te la comparte. Ahí el límite es de 10 tandas al día, y cuentan también las que hagas con tu clave. Si compartes una tuya, lo que escriban en ella también va a tu proveedor cuando pides ideas."
             : "Las ideas las genera Gemini con la clave de PickPal, hasta 10 tandas al día. Con tu propia clave de API eliges la IA para tus fichas, generas hasta 30 al día y pagas tú al proveedor."}
         </p>
       </div>

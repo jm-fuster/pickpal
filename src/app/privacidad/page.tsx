@@ -184,7 +184,7 @@ export default function PrivacyPage() {
                 Anthropic (Claude), OpenAI (ChatGPT) o Google (Gemini) con tu
                 propia clave
               </span>{" "}
-              — solo si pones tu clave de API en Ajustes. Desde el 19 de
+              — solo si pones tu clave de API en Ajustes. Desde el 22 de
               diciembre de 2026 puedes hacerlo, y entonces la ficha que se
               describe arriba va al proveedor que elijas, con tu cuenta en vez
               de la de PickPal. Solo con tus propias fichas: en las que te
