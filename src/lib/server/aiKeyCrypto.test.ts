@@ -33,8 +33,13 @@ describe("cifrado de la clave de IA propia", () => {
 
   it("un texto cifrado tocado no se descifra", () => {
     const ciphertext = encryptApiKey(KEY, "user_alice");
-    const last = ciphertext.at(-1) === "A" ? "B" : "A";
-    expect(() => decryptApiKey(ciphertext.slice(0, -1) + last, "user_alice")).toThrow();
+    // El primer carácter del cifrado: sus 6 bits son todos datos. El último
+    // puede llevar bits de relleno que el decodificador ignora, y cambiarlo
+    // a veces no tocaba ningún byte (la prueba fallaba una de cada pocas veces).
+    const at = ciphertext.lastIndexOf(".") + 1;
+    const swapped = ciphertext[at] === "A" ? "g" : "A";
+    const tampered = ciphertext.slice(0, at) + swapped + ciphertext.slice(at + 1);
+    expect(() => decryptApiKey(tampered, "user_alice")).toThrow();
   });
 
   it("con otra clave de cifrado no se descifra", () => {
