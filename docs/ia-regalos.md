@@ -516,7 +516,7 @@ $ por millón de tokens de entrada / salida (el razonamiento se cobra como salid
 
 **El schema.** Gemini recibe el de zod tal cual. Claude y OpenAI reciben una versión sin los límites que rechazan (`minItems` > 1, `maxItems`, longitudes, mínimos y máximos) y con `additionalProperties: false` en cada objeto ([`src/lib/aiSchema.ts`](../src/lib/aiSchema.ts)); la respuesta se valida después con el schema de zod completo, así que los límites siguen valiendo. OpenAI va sin `strictJsonSchema`, que exige que todos los campos sean obligatorios (`suggestedStores` es opcional).
 
-**Sin probar contra los proveedores todavía.** Claude y OpenAI no se han llamado nunca con el schema de verdad: no había claves en desarrollo. Antes de anunciarlo, generar unas cuantas tandas con cada modelo del catálogo y apuntar aquí cuánto tardan y cuántas validan, como se hizo con Gemini.
+**Probado contra los proveedores (22-dic-2026).** Miguel generó tandas en la preview de Vercel del PR #88 con claves reales de Anthropic, OpenAI y Google, y salieron bien con todas. No se apuntaron tiempos ni cuántas validan de cada modelo. Si algún modelo empieza a fallar, medirlo como se hizo con Gemini (varias tandas con este schema, tiempo y cuántas validan) antes de cambiarlo.
 
 **Errores.** Con clave propia `classifyProviderError` recibe el proveedor y distingue una clave rechazada (401/403: «cámbiala en Ajustes») de una cuenta sin saldo (`insufficient_quota`, «credit balance») y de una ráfaga. Los mensajes hablan del límite diario («no ha contado»), no de dinero: un JSON que no valida lo cobra el proveedor.
 
