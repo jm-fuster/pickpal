@@ -97,6 +97,38 @@ export default defineSchema({
     count: v.number(),
   }).index("by_user_day", ["clerkUserId", "day"]),
 
+  // Clave de IA propia (19-dic-2026, `convex/aiKeys.ts`). Una por usuario. La
+  // clave va cifrada en el servidor de Next (AES-256-GCM, con la clave
+  // `AI_KEY_ENCRYPTION_KEY`, que Convex no tiene) y aquí solo se guarda el
+  // texto cifrado: ni Convex ni el navegador ven nunca la clave en claro.
+  // `ciphertext` solo sale por `recommendationUsage.reserve`, que exige el
+  // secreto de servidor. Importes en millonésimas de dólar (enteros).
+  aiKeys: defineTable({
+    clerkUserId: v.string(),
+    provider: v.union(v.literal("anthropic"), v.literal("openai"), v.literal("google")),
+    model: v.string(),
+    ciphertext: v.string(),
+    // Los cuatro últimos caracteres, para que se reconozca en Ajustes.
+    last4: v.string(),
+    updatedAt: v.number(),
+    // Topes opcionales. Sin valor, sin tope.
+    monthlyLimitMicros: v.optional(v.number()),
+    totalLimitMicros: v.optional(v.number()),
+    // Gasto estimado desde `totalSince` (al guardar la clave o al ponerlo a cero).
+    totalSpentMicros: v.number(),
+    totalSince: v.number(),
+  }).index("by_user", ["clerkUserId"]),
+
+  // Gasto estimado con clave propia por mes natural UTC ("YYYY-MM"). Solo se
+  // guarda el mes en curso: la primera tanda de un mes nuevo borra los
+  // anteriores, y quitar la clave (`aiKeys.remove`) los borra todos.
+  aiSpend: defineTable({
+    clerkUserId: v.string(),
+    month: v.string(),
+    spentMicros: v.number(),
+    generations: v.number(),
+  }).index("by_user_month", ["clerkUserId", "month"]),
+
   rateLimitBuckets: defineTable({
     clerkUserId: v.string(),
     day: v.string(), // "YYYY-MM-DD" en UTC

@@ -26,6 +26,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { LoadingFallback } from "@/components/layout/LoadingFallback";
 import { BlockedLists } from "@/components/lista/BlockedLists";
+import { AiKeySettings } from "@/components/settings/AiKeySettings";
 import { ApiKeysSection } from "@/components/settings/ApiKeysSection";
 import { EmailChannelTile, PushChannelTile } from "@/components/layout/ChannelTiles";
 import { cn } from "@/lib/utils";
@@ -392,6 +393,8 @@ export default function SettingsPage() {
           })}
         </div>
       </section>
+
+      <AiKeySettings />
 
       <section className="space-y-3 rounded-xl border p-5">
         <div className="space-y-1">

@@ -180,6 +180,32 @@ export default function PrivacyPage() {
               con Google.
             </li>
             <li>
+              <span className="text-foreground">
+                Anthropic (Claude), OpenAI (ChatGPT) o Google (Gemini) con tu
+                propia clave
+              </span>{" "}
+              — solo si pones tu clave de API en Ajustes. Desde el 22 de
+              diciembre de 2026 puedes hacerlo, y entonces la ficha que se
+              describe arriba va al proveedor que elijas, con tu cuenta en vez
+              de la de PickPal. Solo con tus propias fichas: en las que te
+              comparten, las ideas se siguen generando con Gemini y la clave de
+              PickPal, porque la ficha es de quien la creó y le toca a esa
+              persona decidir a qué proveedor va. Al revés también: si
+              compartes una ficha tuya, lo que escriban en ella las personas
+              con las que la compartes (las notas, por ejemplo) va a tu
+              proveedor cuando pides ideas con tu clave, y lo que tú escribas
+              en una ficha que te comparten va al proveedor de su dueño si él
+              usa la suya. Lo que ese proveedor haga con ella lo rigen tus
+              condiciones con él, no las de PickPal: revísalas, porque en
+              algunos planes gratuitos el proveedor puede usar lo que recibe
+              para mejorar sus modelos. PickPal guarda tu clave cifrada, no la
+              enseña nunca (solo sus cuatro últimos caracteres) y la usa solo
+              cuando pides ideas. Guarda también tus topes de gasto y una
+              estimación de lo que has gastado en el mes: la del mes anterior
+              se borra la primera vez que pides ideas en el siguiente. Todo
+              ello se borra al quitar la clave o al borrar tu cuenta.
+            </li>
+            <li>
               <span className="text-foreground">Resend</span> — envía los
               avisos de tus fechas y de las fichas que te han compartido, si
               activas las notificaciones, y el correo que te avisa de que

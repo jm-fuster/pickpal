@@ -142,7 +142,12 @@ export default function TermsPage() {
               persona: nombre de pila, intereses, marcas, notas, tallas,
               restricciones, presupuesto, ocasión, historial de regalos y,
               desde el 8 de diciembre de 2026, una franja de edad aproximada si
-              es menor y su cumpleaños tiene año. El
+              es menor y su cumpleaños tiene año. Si pones tu propia clave de
+              API en Ajustes, la ficha va al proveedor que elijas (Anthropic,
+              OpenAI o Google) y el coste te lo cobra ese proveedor a ti. Los
+              topes de gasto de PickPal se calculan con una estimación y no
+              garantizan la cifra exacta de la factura: un límite firme se pone
+              en la consola del proveedor. El
               detalle está en la{" "}
               <Link
                 href="/privacidad"

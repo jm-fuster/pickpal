@@ -44,6 +44,7 @@ import { clearIdeaMarks } from "./ideaMarks";
  *   fichas ajenas.
  * - `userSettings`, `emailNotifications`, `recommendationUsage`, `rateLimitBuckets`.
  * - `apiKeys`: tus claves de API dejan de valer en ese momento.
+ * - `aiKeys` (la clave de IA propia, cifrada) y `aiSpend` (su gasto por mes).
  *
  * No expone `clerkUserId` como argumento ni acepta un `userId` distinto al
  * de la sesión: un usuario solo puede borrarse a sí mismo.
@@ -130,5 +131,17 @@ export const deleteMyAccount = mutation({
       )
       .collect();
     for (const b of buckets) await ctx.db.delete(b._id);
+
+    const aiKeys = await ctx.db
+      .query("aiKeys")
+      .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
+      .collect();
+    for (const k of aiKeys) await ctx.db.delete(k._id);
+
+    const aiSpend = await ctx.db
+      .query("aiSpend")
+      .withIndex("by_user_month", (q) => q.eq("clerkUserId", clerkUserId))
+      .collect();
+    for (const m of aiSpend) await ctx.db.delete(m._id);
   },
 });
