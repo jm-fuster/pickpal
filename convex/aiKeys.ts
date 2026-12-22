@@ -61,6 +61,19 @@ async function keyOf(ctx: QueryCtx | MutationCtx, clerkUserId: string) {
     .unique();
 }
 
+/** Borra el gasto apuntado de los meses de `clerkUserId`, todos o los anteriores a `before`. */
+async function deleteSpend(ctx: MutationCtx, clerkUserId: string, before?: string) {
+  const rows = await ctx.db
+    .query("aiSpend")
+    .withIndex("by_user_month", (q) =>
+      before === undefined
+        ? q.eq("clerkUserId", clerkUserId)
+        : q.eq("clerkUserId", clerkUserId).lt("month", before),
+    )
+    .collect();
+  for (const row of rows) await ctx.db.delete(row._id);
+}
+
 async function monthOf(ctx: QueryCtx | MutationCtx, clerkUserId: string, month: string) {
   return ctx.db
     .query("aiSpend")
@@ -211,8 +224,9 @@ export const resetTotal = mutation({
 });
 
 /**
- * Quita la clave: se vuelve a la versión gratuita. Con ella se van sus topes y
- * el total (Ajustes lo avisa); el gasto del mes se queda para que se siga viendo.
+ * Quita la clave: se vuelve a la versión gratuita. Con ella se va todo lo que
+ * colgaba de ella: los topes, el total y el gasto por mes (Ajustes lo avisa y
+ * pide confirmación). Sin topes, el gasto apuntado ya no sirve para nada.
  * Saltarse un tope propio quitando y poniendo la clave es decisión de quien
  * paga la cuenta: el tope protege de un descuido, no de uno mismo.
  */
@@ -222,6 +236,7 @@ export const remove = mutation({
     const clerkUserId = await requireUser(ctx);
     const key = await keyOf(ctx, clerkUserId);
     if (key) await ctx.db.delete(key._id);
+    await deleteSpend(ctx, clerkUserId);
     return null;
   },
 });
@@ -273,6 +288,11 @@ export async function reserveOwnKeySpend(
   if (monthDoc) {
     await ctx.db.patch(monthDoc._id, { spentMicros: monthSpent + reserved });
   } else {
+    // Primera tanda del mes: el gasto de los meses anteriores ya no cuenta
+    // para ningún tope, así que se borra (docs/privacy.md §4.1 bis). Una tanda
+    // que empezó el mes pasado y se liquida ahora no encuentra su fila, y
+    // `settle` la salta: el mes pasado ya no se mira.
+    await deleteSpend(ctx, key.clerkUserId, month);
     await ctx.db.insert("aiSpend", {
       clerkUserId: key.clerkUserId,
       month,

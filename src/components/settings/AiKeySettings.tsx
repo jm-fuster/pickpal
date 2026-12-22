@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { ArrowUpRight, KeyRound } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +14,15 @@ import {
   type AiProviderId,
 } from "../../../convex/aiModels";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -40,7 +50,8 @@ const limitText = (micros: number | null) =>
  * el proveedor, el modelo y los cuatro últimos caracteres (`api.aiKeys.getMine`).
  */
 export function AiKeySettings() {
-  const mine = useQuery(api.aiKeys.getMine);
+  const { isLoaded, isSignedIn } = useAuth();
+  const mine = useQuery(api.aiKeys.getMine, isLoaded && isSignedIn ? {} : "skip");
   const setModel = useMutation(api.aiKeys.setModel);
   const setLimits = useMutation(api.aiKeys.setLimits);
   const resetTotal = useMutation(api.aiKeys.resetTotal);
@@ -52,6 +63,9 @@ export function AiKeySettings() {
   const [apiKey, setApiKey] = useState("");
   const [saving, setSaving] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  // Quitar la clave y poner el total a cero no se deshacen: se confirman.
+  const [confirming, setConfirming] = useState<"remove" | "reset" | null>(null);
 
   const [monthly, setMonthly] = useState("");
   const [total, setTotal] = useState("");
@@ -117,7 +131,8 @@ export function AiKeySettings() {
     try {
       await remove({});
       setEditing(false);
-      toast.success("Clave quitada, con sus topes. Vuelves a la versión gratuita.");
+      setConfirming(null);
+      toast.success("Clave quitada, con sus topes y su gasto. Vuelves a la versión gratuita.");
     } catch (err) {
       toast.error(userErrorMessage(err));
     } finally {
@@ -153,11 +168,15 @@ export function AiKeySettings() {
   };
 
   const handleReset = async () => {
+    setResetting(true);
     try {
       await resetTotal({});
+      setConfirming(null);
       toast.success("Gasto total puesto a cero.");
     } catch (err) {
       toast.error(userErrorMessage(err));
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -171,7 +190,7 @@ export function AiKeySettings() {
         <h2 className="text-sm font-medium">Inteligencia artificial</h2>
         <p className="text-xs text-muted-foreground">
           {mine
-            ? "Las ideas de tus fichas salen de tu cuenta y las paga tu clave, hasta 30 tandas al día. En las fichas que te comparten se sigue usando la versión gratuita: sus notas son de quien te las comparte."
+            ? "Las ideas de tus fichas salen de tu cuenta y las paga tu clave, hasta 30 tandas al día. En las fichas que te comparten se sigue usando la versión gratuita: la ficha es de quien te la comparte. Si compartes una tuya, lo que escriban en ella también va a tu proveedor cuando pides ideas."
             : "Las ideas las genera Gemini con la clave de PickPal, hasta 10 tandas al día. Con tu propia clave de API eliges la IA para tus fichas, generas hasta 30 al día y pagas tú al proveedor."}
         </p>
       </div>
@@ -199,7 +218,7 @@ export function AiKeySettings() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={startEditing}>Cambiar clave</Button>
-            <Button variant="outline" size="sm" onClick={handleRemove} pending={removing}>Quitar clave</Button>
+            <Button variant="outline" size="sm" onClick={() => setConfirming("remove")}>Quitar clave</Button>
           </div>
         </div>
       )}
@@ -291,7 +310,7 @@ export function AiKeySettings() {
               Total desde el {shortDate(mine.totalSince)}: <span className="font-medium">{usd(mine.totalSpentMicros)}</span>{" "}
               <button
                 type="button"
-                onClick={handleReset}
+                onClick={() => setConfirming("reset")}
                 className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
               >
                 Poner a cero
@@ -323,7 +342,7 @@ export function AiKeySettings() {
           <p className="text-xs text-muted-foreground">
             PickPal calcula el gasto con los tokens de cada tanda y la tarifa publicada del modelo, y deja de generar
             antes de pasarse; cada tanda reserva lo máximo que podría costar, así que el tope corta un poco antes. Quitar la
-            clave quita también sus topes. Es una estimación, no tu factura: para un límite que no se pueda saltar, ponlo también en{" "}
+            clave quita también sus topes y su gasto. Es una estimación, no tu factura: para un límite que no se pueda saltar, ponlo también en{" "}
             {savedProvider?.keyConsole ?? "la consola de tu proveedor"}.
           </p>
           {limitsDirty && (
@@ -333,6 +352,37 @@ export function AiKeySettings() {
           )}
         </form>
       )}
+
+      <Dialog open={confirming !== null} onOpenChange={(open) => !open && setConfirming(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {confirming === "remove" ? "¿Quitar tu clave de IA?" : "¿Poner a cero el gasto total?"}
+            </DialogTitle>
+            <DialogDescription>
+              {confirming === "remove"
+                ? "Se borran la clave, sus topes y el gasto apuntado, y las ideas vuelven a la versión gratuita. Para volver a usarla tendrás que pegarla otra vez."
+                : `El total vuelve a 0 y el tope total empieza a contar desde hoy. Lo gastado hasta ahora (${mine ? usd(mine.totalSpentMicros) : ""}) deja de contar. El gasto del mes no cambia.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose
+              render={
+                <Button variant="outline" disabled={removing || resetting}>
+                  Cancelar
+                </Button>
+              }
+            />
+            <Button
+              variant="destructive"
+              onClick={confirming === "remove" ? handleRemove : handleReset}
+              pending={confirming === "remove" ? removing : resetting}
+            >
+              {confirming === "remove" ? "Quitar clave" : "Poner a cero"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

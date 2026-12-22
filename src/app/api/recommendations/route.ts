@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { ConvexError } from "convex/values";
 import { fetchMutation, fetchQuery } from "convex/nextjs";
-import { generateObject, NoObjectGeneratedError, type LanguageModel, type LanguageModelUsage } from "ai";
+import { generateObject, type LanguageModel } from "ai";
 import { google } from "@ai-sdk/google";
 import { z } from "zod";
 import { api } from "../../../../convex/_generated/api";
@@ -24,11 +24,10 @@ import { ageBandForPrompt } from "@/lib/ageBand";
 import { portableSchema } from "@/lib/aiSchema";
 import { decryptApiKey } from "@/lib/server/aiKeyCrypto";
 import { ownKeyModel, ownKeyProviderOptions } from "@/lib/server/aiProvider";
+import { failedSpendMicros, usageCostMicros } from "@/lib/server/ownKeySpend";
 import {
   OWN_KEY_MAX_OUTPUT_TOKENS,
-  costMicros,
   estimateInputTokens,
-  findModel,
   findProvider,
 } from "../../../../convex/aiModels";
 
@@ -55,6 +54,9 @@ type PexelsPhoto = {
  */
 async function attachStockImages(
   ideas: Array<Record<string, unknown>>,
+  // `false` en las tandas con clave propia pasadas las 10 del día: Pexels da
+  // 200 búsquedas por hora a toda la app (ver `OWN_KEY_DAILY_LIMIT`).
+  enabled: boolean,
 ): Promise<Array<Record<string, unknown>>> {
   const apiKey = process.env.PEXELS_API_KEY;
   const stripped = ideas.map((idea) => {
@@ -62,7 +64,7 @@ async function attachStockImages(
     delete rest.imageQuery;
     return rest;
   });
-  if (!apiKey) return stripped;
+  if (!apiKey || !enabled) return stripped;
 
   const images = await Promise.all(
     ideas.map(async (idea): Promise<Record<string, unknown> | undefined> => {
@@ -191,7 +193,8 @@ async function resolveBrandStore(
  * igual que las fotos de Pexels: sin BRANDFETCH_CLIENT_ID, sin marcas o sin
  * resolución, las ideas salen sin el campo y la card usa el botón de búsqueda
  * de marca (Capa 0). Nunca lanza. Sin caché: el volumen está acotado por la
- * cuota de 10 generaciones/día × las pocas marcas que matchea una tanda.
+ * cuota de 10 generaciones/día (30 con clave propia) × las pocas marcas que
+ * matchea una tanda.
  */
 async function attachBrandStores(
   ideas: Array<Record<string, unknown>>,
@@ -233,28 +236,6 @@ async function attachBrandStores(
       .filter((r): r is BrandStoreResolution => Boolean(r));
     return stores.length > 0 ? { ...idea, matchedBrandStores: stores } : idea;
   });
-}
-
-/**
- * Coste real de una generación con clave propia, en millonésimas de dólar.
- * Sin datos de uso (algún error del proveedor no los trae) se cobra la reserva
- * entera: para un tope, mejor de más que de menos. El razonamiento va en
- * `outputTokens`; se compara con el desglose por si un proveedor no lo suma.
- */
-function usageCostMicros(
-  provider: string,
-  model: string,
-  usage: LanguageModelUsage | undefined,
-  reservedMicros: number,
-): number {
-  const info = findModel(provider, model);
-  if (!info || !usage || typeof usage.inputTokens !== "number") return reservedMicros;
-  const details = usage.outputTokenDetails;
-  const output = Math.max(
-    usage.outputTokens ?? 0,
-    (details?.textTokens ?? 0) + (details?.reasoningTokens ?? 0),
-  );
-  return costMicros(info, usage.inputTokens, output);
 }
 
 export async function POST(req: NextRequest) {
@@ -367,6 +348,7 @@ export async function POST(req: NextRequest) {
   }
 
   let ownKey: OwnKeyReservation | null = null;
+  let stockPhotos = true;
   try {
     const reserved = await fetchMutation(
       api.recommendationUsage.reserve,
@@ -376,6 +358,7 @@ export async function POST(req: NextRequest) {
     remaining = reserved.remaining;
     reservedDay = reserved.day;
     ownKey = reserved.ownKey;
+    stockPhotos = reserved.stockPhotos;
   } catch (err) {
     // «No autorizado.» es el secreto de servidor, no la cuota: un
     // CONVEX_SERVER_SECRET distinto en Next y en Convex. Sin esto salía como
@@ -393,9 +376,11 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // `settle` una sola vez: si la generación salió y falla después (guardar),
-  // el gasto ya está liquidado y el catch solo devuelve la unidad del día.
+  // `settle` una sola vez. Lo que costó una generación que salió se apunta en
+  // `generatedMicros` y se liquida después de guardar: si guardar falla, el
+  // catch lo liquida igual, pero sin contar la tanda como generada.
   let settled = false;
+  let generatedMicros: number | undefined;
   // Lo que se haya reservado y no se use se devuelve: la unidad del día y,
   // con clave propia, la reserva de gasto por lo que costó de verdad.
   const releaseReservation = async (actualMicros: number) => {
@@ -529,11 +514,7 @@ export async function POST(req: NextRequest) {
     });
     const object = result.object as { ideas: Array<Record<string, unknown>> };
     if (ownKey) {
-      await settleSpend(
-        usageCostMicros(ownKey.provider, ownKey.model, result.usage, ownKey.reservedMicros),
-        true,
-        await freshToken(),
-      );
+      generatedMicros = usageCostMicros(ownKey.provider, ownKey.model, result.usage, ownKey.reservedMicros);
     }
 
     // La cuota ya quedó reservada antes de llamar a Gemini; aquí solo
@@ -549,12 +530,16 @@ export async function POST(req: NextRequest) {
       seenTitles.add(title);
       return true;
     });
-    const ideasWithImages = await attachStockImages(uniqueIdeas);
+    const ideasWithImages = await attachStockImages(uniqueIdeas, stockPhotos);
     // Resuelve la tienda oficial de las marcas favoritas matcheadas (Brandfetch).
     // Best-effort: degrada al botón de búsqueda de marca si no hay clave/resolución.
     const ideasWithBrands = await attachBrandStores(ideasWithImages, person.favoriteBrands);
+    const saveToken = await freshToken();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await fetchMutation(api.recommendations.upsert, { personId, occasionLabel, giftType, ideas: ideasWithBrands as any, secret: serverSecret },{ token: await freshToken() });
+    await fetchMutation(api.recommendations.upsert, { personId, occasionLabel, giftType, ideas: ideasWithBrands as any, secret: serverSecret },{ token: saveToken });
+    if (ownKey && generatedMicros !== undefined) {
+      await settleSpend(generatedMicros, true, saveToken);
+    }
 
     return NextResponse.json({ ideas: ideasWithBrands, remaining });
   } catch (err) {
@@ -571,12 +556,10 @@ export async function POST(req: NextRequest) {
     // una de sus generaciones diarias.
     //
     // Con clave propia, en cambio, lo que el proveedor haya cobrado sí cuenta
-    // para los topes de dinero: un JSON que no valida se paga igual.
-    // Un error de la API (clave mala, sin saldo, 503) no se cobra.
+    // para los topes de dinero (`failedSpendMicros`). Si la generación salió y
+    // lo que falló fue guardar, se cobra lo que costó.
     await releaseReservation(
-      ownKey && NoObjectGeneratedError.isInstance(err)
-        ? usageCostMicros(ownKey.provider, ownKey.model, err.usage, ownKey.reservedMicros)
-        : 0,
+      !ownKey ? 0 : generatedMicros !== undefined ? generatedMicros : failedSpendMicros(err, ownKey),
     );
     return NextResponse.json(
       { error: failure.error },

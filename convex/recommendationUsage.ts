@@ -1,5 +1,6 @@
 import { v, ConvexError } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { mutation, query, type MutationCtx, type QueryCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
 import { requireUser } from "./auth";
 import { checkAndIncrement } from "./rateLimit";
 import { ownKeyOf, reserveOwnKeySpend, type OwnKeyReservation } from "./aiKeys";
@@ -8,10 +9,16 @@ const DAILY_LIMIT = 10;
 
 /**
  * Con clave de IA propia (`convex/aiKeys.ts`) la IA la paga quien genera, pero
- * cada tanda sigue gastando las fotos de Pexels y las marcas de Brandfetch de
- * PickPal (9 búsquedas por tanda; Pexels da 200 por hora a toda la app). Por
- * eso hay tope también aquí, más alto que el gratuito. Más allá de esto, el
- * gasto lo acotan los topes de dinero de la propia clave.
+ * cada tanda sigue usando lo de PickPal (Pexels, Brandfetch, Convex). Por eso
+ * hay tope también aquí, más alto que el gratuito. Más allá de esto, el gasto
+ * lo acotan los topes de dinero de la propia clave.
+ *
+ * Las fotos, en cambio, no suben con la clave: Pexels da 200 búsquedas por
+ * hora a toda la app y cada tanda gasta 9, así que una cuenta con 30 tandas en
+ * una hora dejaría sin fotos a todos. Pasadas las `DAILY_LIMIT` del día, las
+ * tandas salen sin foto (`stockPhotos: false` en `reserve`) y la card usa la
+ * cabecera de icono, como cuando Pexels falla. Así una cuenta no pide más
+ * fotos al día con clave propia que sin ella.
  */
 export const OWN_KEY_DAILY_LIMIT = 30;
 const OWN_KEY_ATTEMPT_DAILY_LIMIT = 60;
@@ -69,12 +76,32 @@ export function assertServerCaller(secret: string) {
 }
 
 /**
+ * La clave propia del usuario si se puede usar en esta ficha, o `null`. Solo
+ * en fichas propias: en una compartida la ficha es del dueño, y elegir a qué
+ * proveedor y a qué cuenta va le toca a él, no a un invitado. Ahí se genera
+ * con la versión gratuita, como siempre (docs/privacy.md §4.1 bis). Sin
+ * `personId`, tampoco: no se sabe de quién es la ficha.
+ */
+async function usableOwnKey(
+  ctx: QueryCtx | MutationCtx,
+  clerkUserId: string,
+  personId: Id<"people"> | undefined,
+) {
+  const storedKey = await ownKeyOf(ctx, clerkUserId);
+  if (!storedKey || !personId) return null;
+  const person = await ctx.db.get(personId);
+  return person?.clerkUserId === clerkUserId ? storedKey : null;
+}
+
+/**
  * Comprueba si el usuario tiene cuota disponible sin consumirla.
- * Lanza ConvexError si ya alcanzó el límite.
+ * Lanza ConvexError si ya alcanzó el límite. Con `personId` aplica el mismo
+ * límite que `reserve` para esa ficha (30 con clave propia en una ficha
+ * propia, 10 en las demás); sin él, el gratuito.
  */
 export const check = query({
-  args: {},
-  handler: async (ctx) => {
+  args: { personId: v.optional(v.id("people")) },
+  handler: async (ctx, { personId }) => {
     const clerkUserId = await requireUser(ctx);
     const day = todayUTC();
     const existing = await ctx.db
@@ -84,7 +111,7 @@ export const check = query({
       )
       .unique();
     const count = existing?.count ?? 0;
-    const limit = (await ownKeyOf(ctx, clerkUserId)) ? OWN_KEY_DAILY_LIMIT : DAILY_LIMIT;
+    const limit = (await usableOwnKey(ctx, clerkUserId, personId)) ? OWN_KEY_DAILY_LIMIT : DAILY_LIMIT;
     if (count >= limit) {
       throw new ConvexError(
         `Has alcanzado el límite diario de ${limit} recomendaciones. Vuelve mañana.`,
@@ -108,9 +135,7 @@ export const reserve = mutation({
   // reservar el peor caso contra los topes de la clave propia. Sin clave no se usa.
   //
   // `personId`: la ficha para la que se genera. La clave propia solo se usa en
-  // fichas propias: en una compartida, las notas son del dueño, y mandarlas al
-  // proveedor y a la cuenta que haya elegido el invitado sería decidir por él.
-  // Ahí se genera con la versión gratuita, como siempre (docs/privacy.md §4.1 bis).
+  // fichas propias (`usableOwnKey`).
   args: {
     secret: v.string(),
     inputTokens: v.optional(v.number()),
@@ -120,9 +145,7 @@ export const reserve = mutation({
     const clerkUserId = await requireUser(ctx);
     assertServerCaller(secret);
     const day = todayUTC();
-    const storedKey = await ownKeyOf(ctx, clerkUserId);
-    const person = storedKey && personId ? await ctx.db.get(personId) : null;
-    const key = storedKey && person?.clerkUserId === clerkUserId ? storedKey : null;
+    const key = await usableOwnKey(ctx, clerkUserId, personId);
     const limit = key ? OWN_KEY_DAILY_LIMIT : DAILY_LIMIT;
 
     const existing = await ctx.db
@@ -175,6 +198,9 @@ export const reserve = mutation({
       // gasto, que la route liquida con `aiKeys.settle`. Esta mutation exige
       // el secreto de servidor, así que el texto cifrado no llega al navegador.
       ownKey,
+      // Fotos de Pexels para esta tanda: solo en las `DAILY_LIMIT` primeras del
+      // día (ver `OWN_KEY_DAILY_LIMIT`). Sin clave propia, siempre.
+      stockPhotos: count + 1 <= DAILY_LIMIT,
     };
   },
 });

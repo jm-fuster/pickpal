@@ -502,7 +502,7 @@ Los números concretos de RPM/RPD del free tier **ya no aparecen en la doc de Go
 
 ## Clave propia (desde el 19-dic-2026)
 
-Por defecto todo va como arriba: Gemini 3.6 Flash con la clave de PickPal y 10 tandas al día. En **Ajustes → Inteligencia artificial** un usuario puede poner su clave de API de Anthropic, OpenAI o Google; desde entonces genera con su cuenta en **sus propias fichas**, hasta 30 tandas al día, y puede ponerse un tope de gasto al mes y otro total (mínimo 1 US$). En las fichas que le comparten sigue la versión gratuita: las notas son del dueño. Con clave propia no hay reintentos automáticos (`maxRetries: 0`), para que cada intento cobrado quede apuntado. La seguridad (cifrado, qué ve el navegador, topes) está en [`security.md`](security.md) §4.
+Por defecto todo va como arriba: Gemini 3.6 Flash con la clave de PickPal y 10 tandas al día. En **Ajustes → Inteligencia artificial** un usuario puede poner su clave de API de Anthropic, OpenAI o Google; desde entonces genera con su cuenta en **sus propias fichas**, hasta 30 tandas al día, y puede ponerse un tope de gasto al mes y otro total (mínimo 1 US$). En las fichas que le comparten sigue la versión gratuita: la ficha es del dueño. A partir de la 11.ª tanda del día las ideas salen sin foto de Pexels, que es de toda la app (200 búsquedas por hora). Con clave propia no hay reintentos automáticos (`maxRetries: 0`), para que cada intento cobrado quede apuntado. La seguridad (cifrado, qué ve el navegador, topes) está en [`security.md`](security.md) §4.
 
 **Catálogo** ([`convex/aiModels.ts`](../convex/aiModels.ts)): dos modelos por proveedor, el primero es el recomendado. Precios de la tarifa estándar publicada, consultados el 19-dic-2026:
 

@@ -293,6 +293,74 @@ describe("reservar con clave propia", () => {
   });
 });
 
+describe("lo que pidió la revisión del 20-dic", () => {
+  test("con clave, las tandas pasadas las 10 del día salen sin fotos de Pexels", async () => {
+    const t = await withKey();
+    const alices = await personOf(t, ALICE.subject);
+    const photos: boolean[] = [];
+    for (let i = 0; i < 12; i++) {
+      const r = await t.withIdentity(ALICE).mutation(api.recommendationUsage.reserve, {
+        secret: SECRET,
+        inputTokens: INPUT_TOKENS,
+        personId: alices,
+      });
+      photos.push(r.stockPhotos);
+    }
+    expect(photos).toEqual([...Array(10).fill(true), false, false]);
+  });
+
+  test("sin clave, las 10 tandas llevan fotos", async () => {
+    const t = convexTest(schema, modules);
+    for (let i = 0; i < 10; i++) {
+      const r = await t.withIdentity(ALICE).mutation(api.recommendationUsage.reserve, { secret: SECRET });
+      expect(r.stockPhotos).toBe(true);
+    }
+  });
+
+  test("check da el mismo límite que reserve para cada ficha", async () => {
+    const t = await withKey();
+    const alices = await personOf(t, ALICE.subject);
+    const bobs = await personOf(t, BOB.subject);
+    expect((await t.withIdentity(ALICE).query(api.recommendationUsage.check, { personId: alices })).limit).toBe(30);
+    expect((await t.withIdentity(ALICE).query(api.recommendationUsage.check, { personId: bobs })).limit).toBe(10);
+    expect((await t.withIdentity(ALICE).query(api.recommendationUsage.check, {})).limit).toBe(10);
+  });
+
+  test("quitar la clave borra también el gasto por mes", async () => {
+    const t = await withKey();
+    await t.withIdentity(ALICE).mutation(api.recommendationUsage.reserve, {
+      secret: SECRET,
+      inputTokens: INPUT_TOKENS,
+      personId: await personOf(t, ALICE.subject),
+    });
+    await t.withIdentity(ALICE).mutation(api.aiKeys.remove, {});
+    expect(await t.run((ctx) => ctx.db.query("aiSpend").collect())).toEqual([]);
+  });
+
+  test("la primera tanda de un mes borra el gasto de los anteriores, y solo de quien genera", async () => {
+    const t = await withKey();
+    await t.run(async (ctx) => {
+      await ctx.db.insert("aiSpend", { clerkUserId: ALICE.subject, month: "2026-01", spentMicros: 5, generations: 1 });
+      await ctx.db.insert("aiSpend", { clerkUserId: ALICE.subject, month: "2025-12", spentMicros: 5, generations: 1 });
+      await ctx.db.insert("aiSpend", { clerkUserId: BOB.subject, month: "2026-01", spentMicros: 5, generations: 1 });
+    });
+    const { ownKey } = await t.withIdentity(ALICE).mutation(api.recommendationUsage.reserve, {
+      secret: SECRET,
+      inputTokens: INPUT_TOKENS,
+      personId: await personOf(t, ALICE.subject),
+    });
+    const rows = await t.run((ctx) => ctx.db.query("aiSpend").collect());
+    expect(rows.map((r) => `${r.clerkUserId} ${r.month}`).sort()).toEqual(
+      [`${ALICE.subject} ${currentMonthUTC()}`, `${BOB.subject} 2026-01`].sort(),
+    );
+    // Una tanda del mes pasado que se liquida ahora no encuentra su fila y no falla.
+    await t.withIdentity(ALICE).mutation(api.aiKeys.settle, {
+      secret: SECRET, month: "2026-01", reservedMicros: ownKey!.reservedMicros, reservedAt: ownKey!.reservedAt,
+      actualMicros: 100, succeeded: true,
+    });
+  });
+});
+
 describe("borrar la cuenta", () => {
   test("se lleva la clave y el gasto", async () => {
     const t = await withKey();

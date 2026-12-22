@@ -9,7 +9,7 @@
 // solo entra después de probarlo con el schema de las ideas (ver
 // docs/ia-regalos.md, «Clave propia»).
 
-export const PRICES_CHECKED = "2026-12-19";
+export const PRICES_CHECKED = "2026-12-22";
 
 export type AiProviderId = "anthropic" | "openai" | "google";
 
@@ -30,32 +30,37 @@ export type AiProvider = {
   /** Dónde se saca la clave de API (no vale la suscripción del chat). */
   keyUrl: string;
   keyConsole: string;
+  /** Página oficial de la que salen los precios de sus modelos. */
+  pricesUrl: string;
   models: readonly AiModel[];
 };
 
-// Fuentes de los precios (19-dic-2026):
-//   https://platform.claude.com/docs/en/about-claude/pricing
-//   https://developers.openai.com/api/docs/pricing
-//   https://aistudio.google.com/docs/pricing
-// Gemini 3.6 Flash pasa de 0,75/3,75 a 1,50/7,50 el 1-ene-2027; se pone ya el
-// precio nuevo: para un tope, mejor estimar de más doce días que de menos.
+// Precios contrastados el 22-dic-2026 con la página de cada proveedor
+// (`pricesUrl`), tarifa estándar, sin caché ni lotes. Que coincidan entre
+// proveedores no es un error de copia: Haiku 5.5 y GPT-6 Luna cuestan los dos
+// 0,10/0,50; Sonnet 5.5 y GPT-6.2 Sol, 2/10; Gemini 4 Hydrogen, 1,50/7,50, lo
+// mismo que 3.6 Flash desde el 1-ene-2027.
 export const AI_PROVIDERS: readonly AiProvider[] = [
   {
     id: "google",
     label: "Gemini (Google)",
     keyUrl: "https://aistudio.google.com/app/apikey",
     keyConsole: "Google AI Studio",
+    pricesUrl: "https://aistudio.google.com/docs/pricing",
     models: [
       {
         id: "gemini-3.6-flash",
         label: "Gemini 3.6 Flash",
         hint: "El de la versión gratuita. Rápido.",
+        // 0,75/3,75 hasta el 31-dic-2026; 1,50/7,50 desde el 1-ene-2027. Se
+        // pone ya el nuevo: para un tope, mejor estimar de más unos días.
         inputPerMTok: 1.5,
         outputPerMTok: 7.5,
       },
       {
         id: "gemini-4-hydrogen",
         label: "Gemini 4 Hydrogen",
+        // Tarifa estándar, sin cambio anunciado.
         hint: "Ideas algo más pegadas a la ficha. Más lento.",
         inputPerMTok: 1.5,
         outputPerMTok: 7.5,
@@ -67,10 +72,14 @@ export const AI_PROVIDERS: readonly AiProvider[] = [
     label: "Claude (Anthropic)",
     keyUrl: "https://platform.claude.com/settings/keys",
     keyConsole: "Claude Console",
+    pricesUrl: "https://platform.claude.com/docs/en/about-claude/pricing",
     models: [
       {
         id: "claude-haiku-5-5",
         label: "Claude Haiku 5.5",
+        // Prompts de hasta 100k tokens (de 100k para arriba, 0,50/2,50). Una
+        // ficha no pasa de unos miles: `reserve` acota la estimación a 200k,
+        // pero la real nunca se acerca.
         hint: "Rápido y muy barato.",
         inputPerMTok: 0.1,
         outputPerMTok: 0.5,
@@ -78,6 +87,7 @@ export const AI_PROVIDERS: readonly AiProvider[] = [
       {
         id: "claude-sonnet-5-5",
         label: "Claude Sonnet 5.5",
+        // Igual en todo el contexto.
         hint: "Mejores ideas. Unas 20 veces más caro.",
         inputPerMTok: 2,
         outputPerMTok: 10,
@@ -89,10 +99,12 @@ export const AI_PROVIDERS: readonly AiProvider[] = [
     label: "ChatGPT (OpenAI)",
     keyUrl: "https://platform.openai.com/api-keys",
     keyConsole: "OpenAI Platform",
+    pricesUrl: "https://developers.openai.com/api/docs/pricing",
     models: [
       {
         id: "gpt-6-luna",
         label: "GPT-6 Luna",
+        // Contexto corto (hasta 272k tokens de entrada).
         hint: "Rápido y muy barato.",
         inputPerMTok: 0.1,
         outputPerMTok: 0.5,
@@ -100,6 +112,7 @@ export const AI_PROVIDERS: readonly AiProvider[] = [
       {
         id: "gpt-6.2-sol",
         label: "GPT-6.2 Sol",
+        // Contexto corto (hasta 272k tokens de entrada).
         hint: "Mejores ideas. Unas 20 veces más caro.",
         inputPerMTok: 2,
         outputPerMTok: 10,
