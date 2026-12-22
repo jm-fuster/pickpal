@@ -273,16 +273,9 @@ lista» y en las listas que lleva. Detalle técnico en
   dar, que la herramienta no es un encargado de PickPal y cómo se revoca.
   `/terminos` hace una excepción a «No automatizar el uso del servicio» para
   estas claves.
-- **No se trata como cambio sustancial (§11)**, a propuesta del 22-dic-2026;
-  lo confirma quien mantiene PickPal en la revisión del PR. Motivo: a nadie
-  que no cree una clave le cambia nada (ni qué se guarda de él, ni quién lo
-  ve), y quien la crea lo hace él mismo, después de leer en Ajustes y en
-  `/privacidad` qué sale y adónde. Es lo contrario de `2026-12-franja-edad`,
-  que cambiaba lo que se manda a Gemini sin que el usuario hiciera nada. Los
-  avisos retirados de octubre (`2026-10-ideas-propias`, también una función
-  opcional) se quitaron por la fecha, no por este criterio, así que no lo
-  fijan. Si se decide que sí lo es, hace falta un aviso nuevo en `NOTICES` y
-  no dejar crear claves hasta su entrada en vigor.
+- **No se trata como cambio sustancial (§11)** (22-dic-2026): solo afecta a
+  quien crea una clave, y quien la crea lee antes en Ajustes y en
+  `/privacidad` qué sale y adónde.
 
 ---
 
