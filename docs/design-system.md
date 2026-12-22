@@ -457,11 +457,13 @@ El archivo se auditó con tres criterios del usuario —que no dependa del códi
 
 **Formulario de Community, listo para pegar** (actualizado la misma tarde, cuando el archivo pasó a caso de producto; ver la sección siguiente). Título: *PickPal · Product case study & design system*. Categoría: *Design systems*. Licencia: *CC BY 4.0*. Etiquetas: `design system`, `case study`, `design tokens`, `light and dark modes`, `wcag 2.2 aa`. Descripción (inglés):
 
-**Descripción para la v1.2 (20-nov-2026)**, que sustituye a la anterior:
+**Descripción para la v1.3 (22-dic-2026)**, que sustituye a la de la v1.2. Cifras contadas en el archivo ese día; la beta pasa de «ten-person» a once cuentas, como dice `04 · What the beta changed`. La publicada no cambia hasta que Jorge la pegue al republicar:
 
 > My phone reminds me of a birthday on the day, when it’s too late to give anything good, and I’m worse at the second half: finding a gift that actually fits the person. PickPal is the notebook I built for both. It keeps the people you care about next to their dates, reminds you while there’s still time to plan, and turns what you’ve noted about each of them into gift ideas that fit the person, the occasion and the budget, with links to the stores you actually use.
 >
-> This file is the case from start to finish: the problem, the decisions made before designing, how a date becomes a gift, what a ten-person private beta changed, six paths not taken, the accessibility pass with its measurements, and what shipped. Behind it sits the system that holds it together: 360 variables in four layers, with Light and Dark as real modes and a Pointer collection that sizes controls for touch; 29 component sets on six pages, one per family; 74 Lucide icons and 11 store logos; 25 text styles; and 116 product frames, every screen in Light and Dark, with click-through flows in both themes.
+> This file is the case from start to finish: the problem, the decisions made before designing, how a date becomes a gift, what a private beta with eleven accounts (mine included) changed, six paths not taken, the accessibility pass with its measurements, and what shipped. One more page follows a single feature, saved ideas by occasion, from proposal to release.
+>
+> Behind it sits the system that holds it together: 373 variables in four layers, with Light and Dark as real modes and a Pointer collection that sizes controls for touch; 33 component sets on six pages, one per family; 93 Lucide icons and 11 store logos; 25 text styles; and 180 product frames, every screen in Light and Dark, with six click-through flows: desktop, mobile and birth notice, each in both themes.
 >
 > Documentation is in English. The product is in Spanish, and its copy stays that way, as it ships.
 
