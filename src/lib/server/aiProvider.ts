@@ -9,15 +9,25 @@ import type { AiProviderId } from "../../../convex/aiModels";
  * servidor: la clave llega aquí recién descifrada y no sale de la petición.
  */
 export function ownKeyModel(provider: AiProviderId, model: string, apiKey: string): LanguageModel {
+  // La dirección va fija: sin `baseURL`, `@ai-sdk/anthropic` y `@ai-sdk/openai`
+  // leen ANTHROPIC_BASE_URL y OPENAI_BASE_URL del entorno, y con una puesta en
+  // el servidor (un proxy de pruebas, por ejemplo) la clave del usuario iría a
+  // ese otro sitio. Son las mismas que usa `checkApiKey`.
   switch (provider) {
     case "anthropic":
-      return createAnthropic({ apiKey })(model);
+      return createAnthropic({ apiKey, baseURL: OWN_KEY_BASE_URLS.anthropic })(model);
     case "openai":
-      return createOpenAI({ apiKey })(model);
+      return createOpenAI({ apiKey, baseURL: OWN_KEY_BASE_URLS.openai })(model);
     case "google":
-      return createGoogleGenerativeAI({ apiKey })(model);
+      return createGoogleGenerativeAI({ apiKey, baseURL: OWN_KEY_BASE_URLS.google })(model);
   }
 }
+
+export const OWN_KEY_BASE_URLS: Record<AiProviderId, string> = {
+  anthropic: "https://api.anthropic.com/v1",
+  openai: "https://api.openai.com/v1",
+  google: "https://generativelanguage.googleapis.com/v1beta",
+};
 
 // La forma de `providerOptions` del AI SDK: objetos JSON por proveedor.
 type Json = string | number | boolean | null | Json[] | { [key: string]: Json | undefined };
@@ -60,13 +70,13 @@ export async function checkApiKey(provider: AiProviderId, apiKey: string): Promi
   const request: { url: string; headers: Record<string, string> } =
     provider === "anthropic"
       ? {
-          url: "https://api.anthropic.com/v1/models?limit=1",
+          url: `${OWN_KEY_BASE_URLS.anthropic}/models?limit=1`,
           headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
         }
       : provider === "openai"
-        ? { url: "https://api.openai.com/v1/models", headers: { Authorization: `Bearer ${apiKey}` } }
+        ? { url: `${OWN_KEY_BASE_URLS.openai}/models`, headers: { Authorization: `Bearer ${apiKey}` } }
         : {
-            url: "https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",
+            url: `${OWN_KEY_BASE_URLS.google}/models?pageSize=1`,
             headers: { "x-goog-api-key": apiKey },
           };
   try {
