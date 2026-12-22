@@ -884,6 +884,8 @@ Antes de declarar un aviso "no arreglable", tres comprobaciones:
 
 El 10-10-2026 `npm audit fix` (sin `--force`) cerró a la vez los otros cinco avisos abiertos, todos dentro de los rangos ya permitidos: `proxy-addr` 2.0.8 (crítico, vía el servidor MCP de `shadcn`), `@modelcontextprotocol/sdk` 1.32.1, `sharp` 0.35.5, `source-map-js` 1.2.2 y `postcss-selector-parser` 7.1.6. Ninguno llegaba a la app en producción; se arreglaron igual porque el parche cabía.
 
+El 22-12-2026 `npm update semver` cerró la alerta n.º 118 (moderada, regex lenta al leer rangos): la copia que trae `sharp` pasa de 7.8.5 a 7.8.6 y la 6.x del lint, a 6.3.2. Nadie de fuera puede pasarle un rango; se arregló porque el parche cabía.
+
 ### Historial: lo que se aceptó y por qué dejó de aceptarse
 
 | Aviso | Paquete | Qué pasó |
