@@ -638,11 +638,11 @@ El archivo [PickPal — Design System](https://www.figma.com/design/4hQt4BnsEluK
 
 | Capa | Nº | Colección | Ejemplos | Aliasa a |
 |---|---|---|---|---|
-| Primitivo | 172 | `Primitives` (142) · `Typography` (30) | `color/Green/900`, `spacing/4`, `radius/md`, `opacity/50`, `typography/font-size/lg` | valor directo |
-| Semántico | 138 | `Semantic` | `color/fill/component`, `color/icon/secondary`, `space/stack/lg` | primitivo, o marca si el token es de identidad |
-| Semántico de puntero | 10 | `Pointer` (modos `Fine` · `Coarse`, desde el 21-oct-2026) | `sizing/control/height`, `space/reaction/gap` | primitivo |
-| Marca | 10 | `Semantic` | `brand/primary`, `brand/primary-hover`, `brand/primary-text`, `brand/logo` | primitivo |
-| Componente | 30 | `Semantic` | `color/field/placeholder`, `space/card/padding`, `sizing/checkbox/box` | **semántico**, nunca primitivo |
+| Primitivo | 174 | `Primitives` (144) · `Typography` (30) | `color/Green/900`, `spacing/4`, `radius/md`, `opacity/50`, `typography/font-size/lg` | valor directo |
+| Semántico | 139 | `Semantic` | `color/fill/component`, `color/icon/secondary`, `space/stack/lg` | primitivo, o marca si el token es de identidad |
+| Semántico de puntero | 20 | `Pointer` (modos `Fine` · `Coarse`, desde el 21-oct-2026) | `sizing/control/height`, `space/reaction/gap` | primitivo |
+| Marca | 11 | `Semantic` | `brand/primary`, `brand/primary-hover`, `brand/primary-pressed`, `brand/primary-text`, `brand/logo` | primitivo |
+| Componente | 29 | `Semantic` | `color/field/placeholder`, `space/card/padding`, `sizing/checkbox/box` | **semántico**, nunca primitivo |
 
 #### Colección `Pointer`: el tamaño táctil como modo (21-oct-2026)
 
@@ -1365,7 +1365,7 @@ Consecuencia práctica: las rampas **Red, Terracotta y Amber no tienen pasos osc
 
 **Los 17 tokens nuevos no existen en `globals.css`**, así que nacen sin `codeSyntax`. Figma va por delante del código a propósito: al adoptarlos hay que sustituir las utilidades con alfa por la custom property nueva, y entonces rellenar el `codeSyntax`. Dos de ellos son además una **corrección**, no un espejo:
 
-- `color/fill/brand-solid-hover` sube un paso de rampa en Dark en vez de diluirse. `hover:bg-primary/80` sobre fondo oscuro **oscurece** el botón al pasar el ratón y el cambio queda casi invisible.
+- `color/fill/brand-solid-hover` es un paso sólido de la rampa, no un velo: `Green/900` en claro (aclara) y `Green/700` en oscuro (oscurece). Pulsado, `color/fill/brand-solid-pressed`: `Green/1000` en claro y `Green/800` en oscuro. En oscuro los dos bajan porque subir deja el texto por debajo de 4,5:1.
 - `color/text/tertiary` da 3,97:1 en Light: **no pasa AA** para texto normal y solo debe usarse en texto no esencial. La rampa Umber está comprimida ahí y el paso siguiente es indistinguible de `secondary`.
 
 **«Deshabilitado» es opacidad en casi todo el sistema, menos en dos componentes.** `Button` (sus 6 tipos), `Button Icon`, `Select`, `Switch`, `Label` y `GiftRecommendationCard` apagan con `disabled:opacity-50` más `cursor-not-allowed`, que atenúa fondo, texto e icono de una vez; para eso está `opacity/disabled` (50) en `Medidas`. Pero **`Input` y `Textarea` sí pintan color**: `disabled:bg-input/50` en Light y `dark:disabled:bg-input/80` en Dark, encima del `opacity-50`. De ahí `color/fill/field-disabled` (ver abajo), y de ahí que **no** exista un `fill/disabled` genérico ni la familia entera (`text/disabled`, `border/disabled`, `icon/disabled`): en todo lo demás el apagado es de verdad solo opacidad. Los `bg/disabled/*` que se crearon y se borraron el 25-ago-2026 eran otra cosa —grises de superficie sin consumidor—, ver más arriba.
@@ -2414,7 +2414,7 @@ Lo que se toca se posa, se desliza o se pliega, como en una libreta. Nada brilla
   - Los disparadores de menú y de desplegable (`aria-haspopup` `menu`, `listbox` o `true`) no se hunden, para que la capa anclada no baile.
   - `:active` también vale para los antepasados de lo pulsado: `press` va solo en el control, nunca en un contenedor con controles dentro (para eso está `press-card`).
   - Fuera el recuadro gris del móvil (`-webkit-tap-highlight-color: transparent` en `html`).
-  - **El primario tiene hover y pulsado propios**: `--primary-hover` y `--primary-press`, pasos sólidos y no alfa (ver «Alfa o paso sólido»). Antes el hover de `default` solo valía para enlaces y 22 botones lo llevaban pegado a mano con `hover:bg-primary/80`; los otros 26, nada. En oscuro los dos pasos **bajan** (0,49 y 0,45 de luminosidad): subir un paso de rampa, como dice `color/fill/brand-solid-hover` en Figma, deja el texto blanco por debajo de 4,5:1. Queda por decidir cuál de los dos manda.
+  - **El primario tiene hover y pulsado propios**: `--primary-hover` y `--primary-press`, pasos sólidos y no alfa (ver «Alfa o paso sólido»). Antes el hover de `default` solo valía para enlaces y 22 botones lo llevaban pegado a mano con `hover:bg-primary/80`; los otros 26, nada. En oscuro los dos pasos **bajan** (0,49 y 0,45 de luminosidad): subir un paso de rampa deja el texto blanco por debajo de 4,5:1. En el Figma, desde el 22-dic-2026, `color/fill/brand-solid-hover` y `-pressed` hacen lo mismo.
 - **Esperas en el botón: `pending` y `done`** (`ui/button.tsx`, 13-dic-2026). `<Button pending={saving}>Guardar</Button>` sustituye a `disabled={saving}` con «Guardando…»: el botón conserva el ancho y el color, no admite otro clic (ni Intro) y, si la espera pasa de 180 ms, cambia la etiqueta por un aro. Un guardado rápido no parpadea. `done` escribe un check (`animate-draw`) en su sitio. «Generando…» se queda con texto: son 10–20 s y ya tiene su espera propia. `disabled` sigue siendo para lo que no se puede pulsar (falta un campo).
 - **Confirmar donde se ha tocado.** «Copiar invitación» pasa a «✓ Copiada» en el propio botón durante 1,9 s, sin aviso. Se retiraron los avisos de éxito que repetían lo que ya se ve aparecer: «Ocasión añadida», «Ocasión guardada», «Idea apuntada», «Regalo añadido al historial», «Regalo actualizado» y «Apuntado en tu lista». Los de borrar y los que dicen adónde ha ido algo se quedan.
 - **La marca de lo elegido viaja: `useIndicator`** (`components/layout/useIndicator.ts`). La raya de las pestañas de la ficha y el relleno del chip de ocasión (y el del carril) se deslizan al nuevo en `--dur-move`, como la raya del menú de abajo. Hasta que la marca está colocada el contenedor no lleva `data-ink` y el elegido pinta su propio fondo, así que sin JS se ve igual. La marca anima `width` y `height` además de `transform`: es un elemento absoluto que no empuja a nadie, la única excepción a «solo `transform` y `opacity`».
@@ -2874,6 +2874,18 @@ Punto de vuelta atrás: «Before the 21 Dec gift sync». Versión: «21 Dec · B
 - **La séptima tanda del 13-dic se había perdido** y se rehízo el 21-dic con los mismos guiones: `Menu Trigger` (364 instancias cambiadas a mano; las que viven dentro de otra instancia lo heredan), los rótulos de v1.3, el carrusel de Mi lista, el titular de la landing móvil en oscuro y el tinte del contador de `Occasion Chip`. Son 33 component sets. Versión: «v1.3 · December 2026, complete». Nadie restauró nada: lo más probable es que Figma se cerrara antes de sincronizar. Al acabar una sesión larga, comprobar en otra ventana que los cambios han llegado.
 - **Trampa**: buscar con `findAll` en todos los marcos de `Screens & prototype` en una sola llamada deja el plugin ocupado unos siete minutos.
 
+### Pulsado, espera y errores en el sitio (22-dic-2026)
+
+Las dos tandas del 13-dic que faltaban (855055b y 15cda16). Punto de vuelta atrás: «Before pressed, waiting and form error states». Versión: «Pressed, waiting and form error states, final».
+
+- **Tres variables nuevas**, 373 en total: `color/Green/1000`, `brand/primary-pressed` y `color/fill/brand-solid-pressed`. `brand/primary-hover` pasa en claro a `Green/900`. En oscuro los pasos de la rampa son parecidos a los `oklch` del código, no iguales (#416947 frente a #476a4c, #315837 frente a #3e5f42), así que van sin `codeSyntax`. El volcado `design/figma-tokens.snapshot.json` sigue siendo el de noviembre.
+- **`Button`**, de 72 a 98 variantes: `Pressed` en Primary, Secondary, Ghost y Outline; `Pending` y `Done` solo donde el producto los usa (Primary Sm, Default y Lg; Outline y Destructive Default). El `Hover` de Primary y Secondary estaba pintado igual que `Default`: ahora usa su token.
+- **Sin variante `Pressed`** en `Button Icon`, `Person Card`, `Idea Tile` y `Gift Recommendation Card`: es el tinte del hover más un encogido, y una imagen fija no lo enseña. Lo cuenta su descripción.
+- **`Toast`**: radio `radius/xl`, relleno 12 × 14, hueco 10, icono en `color/icon/brand` si salió bien y en `color/icon/destructive` si falló. `Shadow/toast` pasa a dos sombras suaves (0 4 16 al 8 % y 0 1 2 al 6 %).
+- **Ocho marcos nuevos** en `Screens · Person profile states`, a 1440 y 390, en claro y oscuro: el sello «Regalado» sobre la tesela y «Nueva persona» con «No se pudo guardar» encima de los botones. Son 180 marcos. El error se dibuja en un solo formulario; los demás llevan la misma línea en el mismo sitio.
+- **De paso**: en 36 marcos «Descartar» salía cortado en la tarjeta de lista recibida. `Pick` pasa a envolver, como en el código.
+- **Sin dibujar**: «✓ Copiada», el hueco de la foto mientras carga y el movimiento de pestañas y hojas.
+
 ---
 
 ## Cuatro pendientes de Figma se cierran (18-sep-2026)
@@ -2882,7 +2894,7 @@ Los cuatro puntos de diseño que la pasada de Community dejó abiertos, resuelto
 
 **Button: Md mide 32 px.** `Size=Md` bajaba de la rampa de espaciado (`paddingTop`/`paddingBottom` a 8) y salía a 36, igual que Lg, mientras el producto tiene `h-8` por defecto y `h-9` en grande. Las 18 variantes Md llevan ahora un relleno vertical literal de 6, sin variable, porque 32 menos la línea de 20 son 12 y la rampa no tiene paso de 6; es la única medida fuera de la cuadrícula de 4 en el set, y la nota de la página lo dice. Sm (28), Md (32) y Lg (36) coinciden con `sm`, `default` y `lg` del código. **Queda por revisar** `sizing/control/*`: sus descripciones dicen sm 32, default 36, lg 44, que no es la escala del Button del producto (28 · 32 · 36); ningún nodo los aplica.
 
-**Hover de marca en oscuro: se queda oscureciendo, y ahora con razón escrita.** `brand/primary-hover` es `Green/800` en claro (aclara) y `Green/700` en oscuro (oscurece). Medido antes de cambiarlo: `text/on-brand-solid` da 4,59:1 sobre el relleno en reposo `Green/600`, 5,85:1 sobre `Green/700` y **3,30:1 sobre `Green/500`**. Subir un paso dejaría el texto de todos los botones primarios por debajo de AA mientras el puntero está encima. El producto llega al mismo sitio con `hover:bg-primary/80` (solo en `<a>`), que sobre página oscura también oscurece. Decisión 20 en el apéndice de Figma.
+**Hover de marca en oscuro: se queda oscureciendo, y ahora con razón escrita.** `brand/primary-hover` es `Green/800` en claro (aclara; `Green/900` desde el 22-dic-2026, como el código) y `Green/700` en oscuro (oscurece). Medido antes de cambiarlo: `text/on-brand-solid` da 4,59:1 sobre el relleno en reposo `Green/600`, 5,85:1 sobre `Green/700` y **3,30:1 sobre `Green/500`**. Subir un paso dejaría el texto de todos los botones primarios por debajo de AA mientras el puntero está encima. El producto llega al mismo sitio con `hover:bg-primary/80` (solo en `<a>`), que sobre página oscura también oscurece. Decisión 20 en el apéndice de Figma.
 
 **Terracota: la convención ya era numérica.** El rename `text` → `1000` y `brand` → `vivid` se hizo el 11-sep (A5/A6) pero dos textos del archivo seguían diciendo lo viejo: el swatch de la rampa en 01 · Colour y la decisión 11 del apéndice. Corregidos. `vivid` no es un paso y no lo pretende.
 
@@ -3305,6 +3317,8 @@ La pregunta «¿Puedo entrar ya?» de la landing describe este flujo. **Si se ab
 **Medido** con el build de producción: a 390 × 844 la página baja de 9.851 a 8.651 px (de 11,7 a 10,3 pantallas) y a 360 × 640, de 10.092 a 8.835. En escritorio sube un poco (7.301 → 7.494 a 1440), por el hero, que ahora lleva dos filas, y la pregunta nueva. Sin scroll horizontal de 360 a 1440. Contraste AA en claro y en oscuro en todos los anchos. La cifra de un chip marcado (`Count inverted`) daba 3,19:1 en oscuro, aquí y en la app: el velo pasa a `dark:bg-black/20`.
 
 **Desvíos nuevos**, todos en la lista de Componentes · Landing page: el hero sin chips de ocasión, el capítulo 3 sin el diálogo de «qué le pareció» y con el historial abierto, y en el móvil no se repite el historial en el capítulo 4 ni sale el correo en el 2.
+
+**Los filtros del generador, arreglados el 22-dic-2026.** Las tarjetas salían pegadas a los filtros (0 px): el `m-0` del `fieldset` de `IdeasSwitcher` anulaba el margen de `space-y-5`. Sin él quedan los 20 px previstos; el margen del navegador ya lo quita Tailwind.
 
 **Las imágenes, el 22-dic-2026.** Las capturas `landing-*` de los README se repitieron con `scripts/screenshots.mjs --base` contra producción. `src/app/opengraph-image.png` se recompuso con las piezas de la propia landing: el mismo reparto de siempre y la réplica del hero de diciembre, que ahora es más alta y se corta por abajo, a la altura de la segunda fila de teselas. El `.alt.txt` cambia con ella.
 

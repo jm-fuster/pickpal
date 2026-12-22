@@ -32,7 +32,7 @@ export function IdeasSwitcher() {
           </span>
         </p>
       </div>
-      <fieldset className="m-0 min-w-0 border-0 p-0">
+      <fieldset className="min-w-0 border-0 p-0">
         {/* «Prueba», como antes: entre réplicas que no responden, esta sí y
             tiene que decirlo. */}
         <legend className="mb-2 text-sm font-medium">Prueba a filtrarlas por tipo</legend>
