@@ -2128,7 +2128,7 @@ La función entera está en [`docs/encargo-lista.md`](encargo-lista.md). Aquí, 
   - **Estados**: en `Screens · Person profile states`, fecha lejana, sin fechas y editando gustos. En `Screens · My list states`, el formulario de apuntar (con y sin errores), los editores de nota y cumpleaños (la nota se edita en la fila de la cabecera, con el «⋯» al lado) y la lista llena, con «100 de 100» junto al «⋯». «Row menu» pasa a «Item sheet, owner»: el menú de la fila ya no existe, porque sus acciones viven en la hoja. El diálogo «¿Dejar la lista de Marta?» tenía detrás la ficha de antes del 14-oct; ahora lleva la actual.
   - **`Screens · Other stores states` pasa a `Screens · Item sheet states`**: la hoja de quien lee a 390 y a 1440 (centrada, 512 de ancho), con «Buscar en otras tiendas» abierto. La cabecera sigue diciendo 104 marcos: salen cuatro y entran cuatro.
   - **Landing**: las dos réplicas (`ListOwnerMock`, `ListReaderMock`) en los seis marcos.
-  - **Divergencias asumidas**: «Subir un puesto» usa `chevron-down` girado, porque la librería no tiene `arrow-up`. La hoja va en `color/bg/surface-raised` con `Shadow/lg`, y el velo es negro al 10 % con desenfoque de fondo de 4, como `bg-black/10 backdrop-blur-xs`.
+  - **Divergencias asumidas**: la hoja va en `color/bg/surface-raised` con `Shadow/lg`, y el velo es negro al 10 % con desenfoque de fondo de 4, como `bg-black/10 backdrop-blur-xs`.
 
 **`AddToHistoryDialog`** ([`src/components/people/AddToHistoryDialog.tsx`](../src/components/people/AddToHistoryDialog.tsx)) es el diálogo que antes vivía dentro de la ficha para «Lo regalé». Lo comparten las ideas guardadas, con la ocasión fija en la descripción, y la lista, que pregunta la ocasión con un `Input` relleno con la fecha de la ficha más cercana a hoy (`closestOccasionLabel`).
 
@@ -2459,38 +2459,38 @@ Lo que se toca se posa, se desliza o se pliega, como en una libreta. Nada brilla
 Set único: [`lucide-react`](https://lucide.dev). Stroke 2 (default), tamaño `size-4` (16px) en botones y nav, `size-3.5` en botones `icon-sm`, `size-5` para iconos decorativos en headers.
 
 Iconos en uso:
-- `CalendarDays` — sección Agenda (nav).
-- `Bell` — campanita de notificaciones.
-- `Menu` — hamburguesa, abre el `Sheet` de navegación en móvil.
+- `CalendarDays` — botón que abre el selector del cumpleaños en móvil (`PersonForm`). Era también el icono de la Agenda y de «Eventos», que ya no existen.
+- ~~`Bell`~~ — campanita de notificaciones. **No se usa** desde el 13-dic-2026 (eca9dbd).
+- ~~`Menu`~~ — hamburguesa del menú móvil. **No se usa** desde el 8-dic-2026, con la barra inferior (a2c6f24).
 - `Plus` — crear nueva entidad.
-- `Sparkles` — reservado; el botón "Ideas de regalo" usa `Gift` (ver regla más abajo).
+- ~~`Sparkles`~~ — **no se usa** desde el 2-nov-2026 (cb503e3); el botón "Ideas de regalo" usa `Gift` (ver regla más abajo).
 - ~~`Pencil`~~ — **no se usa**: el código solo importa `PencilLine`. Verificado el 25-ago-2026 al inventariar los imports para la librería de Figma.
 - `PencilLine` — editar inline dentro de una lista (abre formulario en lugar, sin navegar).
 - `Trash2` — eliminar (siempre con `text-destructive`).
 - `X` — cerrar / quitar elemento de una lista.
 - `RefreshCw` — regenerar / refrescar (regenerar ideas de regalo en `GiftsPanel`, refrescar sugerencias de intereses en `InterestTagInput`). El avatar picker ya no lo usa (se construye por rasgos, sin "Regenerar").
-- `Repeat2` — evento recurrente (anual).
-- `CalendarX2` — evento de fecha única (no recurrente).
+- ~~`Repeat2`~~ y ~~`CalendarX2`~~ — evento recurrente y de fecha única. **No se usan** desde el 13-dic-2026 (7e20f3b).
 - `Check` — indicador de guardado exitoso (pill fijo en perfil de persona).
 - `ArrowLeft` — enlace de retroceso ("← Seres queridos", "← [nombre]"). Siempre `size-3.5`.
-- `Star` — eyebrow de sección "Intereses" (ficha y formulario).
-- `Tags` — eyebrow de sección "Marcas favoritas" (ficha).
-- `NotebookPen` — eyebrow de sección "Notas" (ficha).
-- `CalendarDays` — eyebrow de sección "Eventos" (ficha y formulario) y nav "Agenda".
-- `Ruler` — eyebrow de sección "Datos prácticos" (ficha y formulario).
-- `Gift` — eyebrow de sección "Historial de regalos" (ficha), botón "Ideas de regalo" y empty state de la campana. También el botón "Lo regalo yo" de una lista ajena.
-- `BookHeart` — todo lo de «Mi lista»: nav, eyebrow de "Lo que te haría ilusión" y de "La lista de {nombre}", icono de la tarjeta de lista recibida y empty state de `/mi-lista`.
-- `ShoppingBag`, `Ticket`, `Heart` y `Shuffle` — cabecera de respaldo de una idea antigua sin `imageKey`, por tipo («Producto físico», «Experiencia», «Tiempo juntos», «Sorpréndeme»). Hasta el 3-nov-2026 eran también los iconos de las cuatro fichas de tipo del generador, que pasaron a ser un filtro sin iconos.
-- `ExternalLink` — chips de tienda en `GiftRecommendationCard` (size-3, detrás del texto).
-- `Gift` — icono del botón "Ideas de regalo" (agenda y ficha de persona) y empty state de la campana de notificaciones.
+- ~~`Star`~~ — eyebrow de sección "Intereses". **No se usa** desde el 14-oct-2026 (dba61a8).
+- `Tags` — marca favorita en una idea generada (`GiftRecommendationCard`) y enlace a la tienda de una marca cuando su logo no carga (`BrandStoreLink`).
+- `NotebookPen` — idea propia sin foto (`ideaParts.tsx`).
+- ~~`Ruler`~~ — eyebrow de sección "Datos prácticos". **No se usa** desde el 2-nov-2026 (bc4df62).
+- `Gift` — «Ideas de regalo» y «Regalar» en la lista, el botón que genera ideas, «Lo regalo yo», «¿Qué le regalaste?» y los estados vacíos del generador.
+- `BookHeart` — todo lo de «Mi lista»: barra lateral y barra inferior, tarjeta de lista recibida y estado vacío de `/mi-lista`.
+- `ShoppingBag` — «Ya lo he comprado» y «Comprado», y «Buscar en otras tiendas». `Heart` — lo que más ilusión hace, en las listas. `Shuffle` — avatar al azar (`AvatarPickerDialog`).
+- `ShoppingBag`, `Ticket`, `Heart` y `Shuffle` — también, cabecera de respaldo de una idea antigua sin `imageKey`, por tipo («Producto físico», «Experiencia», «Tiempo juntos», «Sorpréndeme»). Hasta el 3-nov-2026 eran también los iconos de las cuatro fichas de tipo del generador, que pasaron a ser un filtro sin iconos.
+- `ExternalLink` — enlaces que salen de la app: tienda de una marca, enlace de una cosa de la lista, «Buscar» y «Comparar precios en idealo». Siempre detrás del texto.
 - **Catálogo visual de ideas** — la cabecera de `GiftRecommendationCard` usa 30 iconos lucide adicionales (Smartphone, Headphones, ChefHat, Wine, Plane, Drama, etc.) mapeados en `src/lib/giftImages.ts`. Es el único sitio donde se usan iconos `size-9` con `strokeWidth={1.5}`; ver Componentes · Cards · Cabecera visual.
+- `ArrowUp`, `ArrowDown`, `ImageOff`, `StickyNote`, `CakeSlice` y `ListPlus` — «Mi lista»: subir o bajar un puesto, quitar la foto, la nota, tu cumpleaños y crear una lista para otra persona.
+- `ImagePlus` — la foto de una idea propia (`OwnIdeaForm`). `Undo2` — «Aún no lo he comprado». `Download` — «Descargar JSON», en Ajustes.
 - **Nota tiendas**: los chips de tienda ya NO usan iconos Lucide. Usan logos PNG/SVG oficiales en `public/stores/`. Ver sección Chips de tienda.
 
 **Reglas:**
 - **Botones icon-only** necesitan `aria-label` y `title`. Usar variant `ghost` y size `icon` o `icon-sm`.
 - **Botones con icono + texto**: el icono va antes del texto, separado por el gap nativo del botón. No añadir `mr-2`.
 - **No mezclar sets**: no usar Heroicons / Phosphor / SVG inline como icono funcional. Si lucide no tiene un icono concreto, abrir issue en pendientes antes de meter algo ad-hoc. **Excepción**: las ilustraciones de marca (logo-mark, pictogramas de la landing en `src/components/landing/StepIllustrations.tsx`) sí son SVG propio — son ilustración, no iconografía. Ver Componentes · Landing page.
-- **NADA de emojis en ningún sitio de la UI** (botones, chips, tarjetas, headers, navegación y también empty states). Siempre el icono de lucide más cercano. Equivalencias usadas en empty states: libreta → `Notebook`, café/calma → `Coffee`, ideas/destellos → `Sparkles`.
+- **NADA de emojis en ningún sitio de la UI** (botones, chips, tarjetas, headers, navegación y también empty states). Siempre el icono de lucide más cercano. Equivalencias usadas en empty states: libreta → `Notebook`, mi lista → `BookHeart`, ideas → `Gift`.
 - **Iconos decorativos**: `aria-hidden`. Solo los que aportan información llevan label.
 
 #### Figma — librería de iconos (25-ago-2026)
@@ -2504,6 +2504,7 @@ Página **`Foundations - Iconography`** → sección `Iconography` → frame `Lu
 - **Un componente por glifo, no un component set con 66 variantes.** Es como lo montan Material, Radix y la propia librería oficial de Lucide: el `/` del nombre ya agrupa en carpeta en el instance swap, y un desplegable de 66 valores sería impracticable.
 - **Estructura de cada componente**: frame 24×24 (el viewBox nativo de lucide) con `clipsContent` desactivado —el trazo centrado se sale hasta 1px—, trazo 2, cap y join `round`, e hijos con constraints `SCALE` para que el glifo escale al redimensionar la instancia a 16 · 20 · 24 (`sizing/icon/*`).
 - **El trazo va vinculado a `color/icon`**, no pintado. Los dos glifos que llevan relleno (`palette` y `tags`) lo tienen vinculado también en el fill: lucide los declara `fill="currentColor"`, que Figma no entiende y habría dejado en negro fijo.
+- **Hoy son 93 (22-dic-2026)**: los 82 que importa el código y 11 retirados, que se quedan porque algunos salen en páginas de historia del archivo. Su descripción acaba en «No longer used in the product since…». Ver «La historia y los iconos, a diciembre».
 - **El alcance es lo que el producto usa, no la librería entera** (2.025 iconos disponibles). Si un diseño necesita uno nuevo se añade en el momento y se anota aquí — mismo criterio que con los tokens sin consumidor.
 
 #### Migración de los glifos dibujados a mano (25-ago-2026)
@@ -2885,6 +2886,31 @@ Las dos tandas del 13-dic que faltaban (855055b y 15cda16). Punto de vuelta atr�
 - **Ocho marcos nuevos** en `Screens · Person profile states`, a 1440 y 390, en claro y oscuro: el sello «Regalado» sobre la tesela y «Nueva persona» con «No se pudo guardar» encima de los botones. Son 180 marcos. El error se dibuja en un solo formulario; los demás llevan la misma línea en el mismo sitio.
 - **De paso**: en 36 marcos «Descartar» salía cortado en la tarjeta de lista recibida. `Pick` pasa a envolver, como en el código.
 - **Sin dibujar**: «✓ Copiada», el hueco de la foto mientras carga y el movimiento de pestañas y hojas.
+
+### Cifras, textos y prototipo (22-dic-2026)
+
+Repaso del archivo entero después de las tandas de arriba. Punto de vuelta atrás: «Antes de cuadrar cifras, textos y prototipo (Claude)». Versión: «Cifras, textos y prototipo al día (Claude)».
+
+- **Prototipo**: 54 enlaces añadidos o rehechos. «Sign in» no llevaba a ningún sitio, a «Paste a list» no se llegaba y 14 marcos en oscuro saltaban a uno en claro. Desde la landing se recorren ya diez pantallas en escritorio y cinco en móvil, en claro y en oscuro, sin enlaces rotos ni saltos de tema. Son seis flujos.
+- **Cifras que seguían en valores viejos**: 229 variables publicadas y 144 ocultas, 116 variantes en `01 · Actions`, y cuatro componentes con 13 variantes en `03 · Navigation`, que gana la fila de `Occasion Chip`.
+- **Agenda y campana**, fuera de la cabecera de `Screens & prototype`, de las descripciones de componentes y variables y del espécimen de `Design decisions`.
+- **La página 02** daba por abierto el contraste del texto en oscuro, resuelto en noviembre con `Cream/450` (10,76:1).
+- **Tablas**: la de vocabulario recoge las propiedades de los componentes nuevos, y `01 · Colour` gana la muestra de `border/strong`.
+
+### La historia y los iconos, a diciembre (22-dic-2026)
+
+Punto de vuelta atrás: «Antes de los nueve iconos y la historia de diciembre (Claude)». Versión: «Nueve iconos y la historia, a diciembre (Claude)». Falta republicar la librería y Community.
+
+- **Nueve iconos nuevos** en `04 · Iconography`, con el trazado de `lucide-react` 1.94.0: `arrow-up`, `arrow-down`, `cake-slice`, `download`, `image-off`, `image-plus`, `list-plus`, `sticky-note` y `undo-2`. Son 93, y la rejilla vuelve a ir en orden alfabético (`share-2`, `log-out` y `minus` estaban al final).
+- **Once retirados, sin borrar.** Al comparar la librería con los imports de `src/` salieron once que el código ya no usa: `bell`, `calendar-x-2`, `hand-heart`, `menu`, `repeat-2`, `ruler`, `sparkles`, `star`, `thumbs-down`, `thumbs-up` y `user-round`. Lo dice su descripción, con el mes. Los textos del archivo pasan de «84, los que usa el producto» a «93: 82 en uso y 11 retirados».
+- **`03 · From a date to a gift`**: los pasos 01, 03 y 04 cuentan el alta corta, la lista única por fecha, los avisos por correo o en el móvil y las tiendas sin el tope de dos. Las cuatro capturas son ahora «Nueva persona», la ficha junto a la lista, «Seres queridos» y el generador.
+- **`05 · Paths not taken`**: la agenda, en pasado. Las tiendas de una idea se ven al abrirla, no en la tarjeta.
+- **`07 · What shipped, what is next`**: párrafo de diciembre y las cuatro capturas de listas exportadas otra vez. El modelo pasa a Gemini 3.6 Flash y las tareas diarias, a dos, como en el código. La captura «The agenda on a phone, September 2026» se queda: su pie lleva la fecha.
+- **La lista de personas no estaba por fecha**: Bruno (14 de febrero) salía antes que Teo (30 de noviembre). El cumpleaños de Teo pasa al 30 de abril en las 60 copias. Así cuadra también que no lleve «Ideas de regalo», porque queda a más de cuatro meses.
+- **«La lista de Marta» en escritorio y tableta** tenía el contenido a 316 px, el ancho del móvil, dentro de un hueco de 598 a 818. Ahora lo ocupa entero en las 26 copias.
+- **Cifras**: 373 variables, 33 component sets, 93 iconos, 11 logos de tienda, 25 estilos de texto y 180 marcos.
+- **Fuera los sustitutos**: «Subir un puesto» llevaba un `chevron-down` girado en los dos marcos de la hoja de Mi lista, y «Nota», un vector suelto en las seis landings. Ahora son instancias de `arrow-up` y `sticky-note`, con el mismo color, tamaño y trazo. Versión: «Iconos sustitutos cambiados por los de la librería (Claude)».
+- **Sin repetir**: el recuento de «87 icon renders» de la sección `Sizes` es el de cuando se escribió la página, y así lo dice.
 
 ---
 
@@ -3322,7 +3348,7 @@ La pregunta «¿Puedo entrar ya?» de la landing describe este flujo. **Si se ab
 
 **Las imágenes, el 22-dic-2026.** Las capturas `landing-*` de los README se repitieron con `scripts/screenshots.mjs --base` contra producción. `src/app/opengraph-image.png` se recompuso con las piezas de la propia landing: el mismo reparto de siempre y la réplica del hero de diciembre, que ahora es más alta y se corta por abajo, a la altura de la segunda fila de teselas. El `.alt.txt` cambia con ella.
 
-**En el Figma, desde el 22-dic-2026.** Las seis landings de `Screens & prototype` (1440, 1024 y 390, en claro y en oscuro) llevan todo lo de esta sección, comparadas con capturas de producción. Diferencias a propósito: los titulares van en Fraunces SemiBold, porque Figma no ofrece el corte Medium de la web; la quinta pregunta sale abierta; «Lo regalas tú» de Mi lista es un botón local con un velo dentro, y el icono de «Nota» es un vector suelto, porque la librería no tiene `sticky-note`. El menú y el sello del capítulo 3 están ocultos en su capa, como fotogramas de la escena.
+**En el Figma, desde el 22-dic-2026.** Las seis landings de `Screens & prototype` (1440, 1024 y 390, en claro y en oscuro) llevan todo lo de esta sección, comparadas con capturas de producción. Diferencias a propósito: los titulares van en Fraunces SemiBold, porque Figma no ofrece el corte Medium de la web; la quinta pregunta sale abierta; y «Lo regalas tú» de Mi lista es un botón local con un velo dentro. El menú y el sello del capítulo 3 están ocultos en su capa, como fotogramas de la escena.
 
 **Los regalos a medias, solo en Preguntas (22-dic-2026).** «¿Puedo llevar una ficha a medias con alguien?» cuenta también que se puede apuntar a un regalo y que el precio se divide. Sin sección ni réplica: la historia de Marta va de una persona que regala. En el Figma, la pregunta está en las seis landings, abierta para que se lea la respuesta (las demás siguen plegadas).
 
