@@ -1,7 +1,9 @@
 "use node";
 
 import { v } from "convex/values";
-import webpush from "web-push";
+// Desde la v4 no hay export por defecto. `tsc` no lo ve, porque los tipos
+// siguen siendo los de la v3: lo que falla es el empaquetado de Convex.
+import * as webpush from "web-push";
 import { internalAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { buildPushMessage, type PushMessage } from "./pushMessage";
