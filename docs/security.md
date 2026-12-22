@@ -13,6 +13,7 @@ El objetivo: que ningún usuario autenticado pueda ver datos de otros, agotar re
 | Cliente (navegador, formularios, args en `useMutation`) | **No confiable** | Validación cliente = UX. **Nunca** es seguridad. |
 | Endpoints API en `src/app/api/**` | **Frontera** | Validar token Clerk + body con zod antes de tocar nada. |
 | Funciones Convex (`convex/**`) | **Frontera** | Validar identidad + ownership + tamaños en cada handler. |
+| API pública y MCP (`<deployment>.convex.site/api/v1/*`, `/mcp`) | **Frontera** | Sin sesión: la autoriza una clave de API con permisos y listas fijos. Ver §13. |
 | Datos en Convex / Clerk / Gemini | Confiables | Han pasado las fronteras anteriores. |
 
 **Regla básica:** el `userId` siempre se lee de `ctx.auth.getUserIdentity()` o `auth()` de Clerk. **Nunca** se acepta como argumento del cliente.
@@ -221,7 +222,7 @@ Aplícalo a cualquier mutation que:
 - Llame a APIs externas de pago (cuota).
 - Envíe notificaciones / emails.
 
-Buckets actuales: `gift_push` (30/día — avisos que provoca una persona en los regalos a medias; con `tryIncrement`, que no lanza: al llegar al tope la acción sigue y solo deja de avisar), `create_person` (50/día), `create_date` (100/día), `save_idea` (50/día), `invite_person` (20/día — compartir una ficha, o varias con la misma persona de una vez, ver §9), `invite_lookup` (30/día — comprobar un email antes de invitar, ver §9; lo comparten las fichas y «Mi lista»), `create_list_item` (100/día), `import_list` (5/día — «Pegar una lista»: una unidad por importación, no por fila, porque fila a fila una lista de 100 gastaría el cupo entero de `create_list_item`; `lists.importItems` valida todas las filas antes de insertar ninguna, con el número de fila en el error, y comprueba el tope de 100 elementos antes que el cupo, así que ni una fila inválida ni una lista que no cabe gastan la unidad; ver §11), `claim_list_item` (100/día — marcar «Lo regalo yo»), `invite_list` (20/día — compartir tu lista, por email o de vuelta; ver §11; también se gasta cuando quien recibe te tiene bloqueado, ver §11), `list_photo_upload` (30/día — direcciones de subida de fotos de «Mi lista»; se gasta en `lists.generatePhotoUploadUrl`, antes de que el navegador suba nada, porque lo que ocupa almacenamiento es la subida y no el apunte), `create_managed_list` (10/día — empezar una lista a cargo, ver §11; `lists.createManagedList` comprueba antes el tope de 5 listas por adulto, así que llegar a él no gasta la unidad, y como borrar una lista no devuelve nada, crear y borrar en bucle se para en 10), `generate_ideas_attempt` (30/día — cada `recommendationUsage.reserve` que pasa, salga o no la generación; ver abajo), `create_gift_history` (100/día — `giftHistory.create`; se gasta después de validar, así que una entrada inválida no cuesta nada; hasta el 12-dic-2026 no tenía cubo y era la única mutation que creaba filas sin tope), `push_failure_log` (20/día — `push.reportSubscribeFailure`, una línea en el log cuando el navegador no logra activar los avisos; ver «Lo que NO está implementado»), `recommendationUsage` (10/día, tabla aparte por motivos históricos).
+Buckets actuales: `gift_push` (30/día — avisos que provoca una persona en los regalos a medias; con `tryIncrement`, que no lanza: al llegar al tope la acción sigue y solo deja de avisar), `create_person` (50/día), `create_date` (100/día), `save_idea` (50/día), `invite_person` (20/día — compartir una ficha, o varias con la misma persona de una vez, ver §9), `invite_lookup` (30/día — comprobar un email antes de invitar, ver §9; lo comparten las fichas y «Mi lista»), `create_list_item` (100/día), `import_list` (5/día — «Pegar una lista»: una unidad por importación, no por fila, porque fila a fila una lista de 100 gastaría el cupo entero de `create_list_item`; `lists.importItems` valida todas las filas antes de insertar ninguna, con el número de fila en el error, y comprueba el tope de 100 elementos antes que el cupo, así que ni una fila inválida ni una lista que no cabe gastan la unidad; ver §11), `claim_list_item` (100/día — marcar «Lo regalo yo»), `invite_list` (20/día — compartir tu lista, por email o de vuelta; ver §11; también se gasta cuando quien recibe te tiene bloqueado, ver §11), `list_photo_upload` (30/día — direcciones de subida de fotos de «Mi lista»; se gasta en `lists.generatePhotoUploadUrl`, antes de que el navegador suba nada, porque lo que ocupa almacenamiento es la subida y no el apunte), `create_managed_list` (10/día — empezar una lista a cargo, ver §11; `lists.createManagedList` comprueba antes el tope de 5 listas por adulto, así que llegar a él no gasta la unidad, y como borrar una lista no devuelve nada, crear y borrar en bucle se para en 10), `generate_ideas_attempt` (30/día — cada `recommendationUsage.reserve` que pasa, salga o no la generación; ver abajo), `create_gift_history` (100/día — `giftHistory.create`; se gasta después de validar, así que una entrada inválida no cuesta nada; hasta el 12-dic-2026 no tenía cubo y era la única mutation que creaba filas sin tope), `push_failure_log` (20/día — `push.reportSubscribeFailure`, una línea en el log cuando el navegador no logra activar los avisos; ver «Lo que NO está implementado»), `create_api_key` (10/día — `apiKeys.insertKey`, después de validar todo y de comprobar el tope de 10 claves, así que una petición inválida no lo gasta; ver §13), `api_request` (1.000/día — cada llamada a la API pública y cada herramienta de MCP con una clave válida, salga bien o mal, sumando todas las claves del usuario; el saludo de MCP no cuenta; ver §13), `recommendationUsage` (10/día, tabla aparte por motivos históricos).
 
 Los cubos de «Mi lista» son **por persona, no por lista**: quien lleva listas a cargo comparte `create_list_item`, `import_list`, `invite_list`, `claim_list_item` y `list_photo_upload` entre la suya y las de sus hijos. Decidido así (docs/encargo-listas-ninos.md §5): con los topes de hoy no molesta, y un cubo por lista multiplicaría por seis lo que una cuenta puede crear al día.
 
@@ -767,6 +768,103 @@ a uno solo:
   siguiente persona no recibe los avisos de la anterior ni ve qué listas
   miraba. Lo que no cubre está en «Lo que NO está implementado todavía».
 
+### 13. Claves de API y servidor MCP
+
+Desde el 19-dic-2026, «Mi lista» se puede rellenar desde fuera de la app: un
+script o un asistente de IA conectado por MCP. Uso en
+[`docs/api.md`](api.md). Tres archivos, una responsabilidad cada uno:
+[`convex/apiKeys.ts`](../convex/apiKeys.ts) (crear, ver y revocar claves, con
+sesión), [`convex/apiAccess.ts`](../convex/apiAccess.ts) (lo que puede hacer
+una clave: `internalMutation`s que reciben el hash) y
+[`convex/publicApi.ts`](../convex/publicApi.ts) (las HTTP actions de
+`/api/v1/*` y `/mcp`).
+
+- **Grano fino de verdad.** Cada clave lleva permisos (`list:read`,
+  `list:write`, `list:delete`, por separado), listas (la propia y/o algunas
+  a cargo) y caducidad obligatoria (7, 30, 90 o 365 días). No existe un
+  permiso «todo»: lo que no es «Mi lista» o una lista a cargo no tiene ruta.
+  Fichas, fechas, alergias, lectores, marcas, nota, cumpleaños y subida de
+  fotos quedan fuera a propósito. Un permiso nuevo es una decisión, no un
+  `scope` más: hay que añadirlo aquí.
+- **La clave no se guarda.** Se genera en una action (`apiKeys.create`) con
+  `crypto.getRandomValues`, 32 bytes, porque en queries y mutations el
+  azar va sembrado para que sean deterministas y no sirve para un secreto. Se
+  guarda su SHA-256 (`apiKeys.tokenHash`, índice `by_token_hash`) y el
+  prefijo con 6 caracteres para reconocerla; la clave entera solo sale en la
+  respuesta de la action, que la página enseña una vez. Con 256 bits
+  aleatorios no hace falta un hash lento: no hay diccionario que probar. Ni
+  `mine` ni la exportación devuelven el hash.
+- **La clave en claro no llega a ninguna función con argumentos.** La HTTP
+  action comprueba la forma (`TOKEN_PATTERN`), calcula el hash y solo pasa el
+  hash a las `internalMutation`s: el dashboard de Convex enseña los
+  argumentos, y el hash no sirve para llamar a la API. Solo se acepta en
+  `Authorization: Bearer`, nunca en la dirección (acaba en registros). El
+  prefijo `pickpal_` la hace reconocible si aparece pegada donde no debe.
+- **Contar y operar son dos transacciones, a propósito.** Primero
+  `apiAccess.meter` comprueba que la clave vale, gasta `api_request` y apunta
+  `lastUsedAt`, en su propia mutation. Después la operación vuelve a
+  autorizar (existe, no ha caducado, tiene el permiso, cubre la lista) y, en
+  la misma transacción, llama al mismo núcleo que la app (`addItemFor`,
+  `importItemsFor`, `updateItemFor`, `setFavoriteFor`, `removeItemFor`,
+  `myItemsFor` en `lists.ts`) con el dueño de la clave. Así no hay una
+  validación, un tope ni un cupo distintos, y una clave revocada entre los
+  dos pasos no escribe nada. Hasta la revisión del 19-dic-2026 el cupo se
+  gastaba dentro de la operación, y cualquier error lo devolvía: las
+  llamadas fallidas (un 403, un 404, una fila inválida) salían gratis. Las
+  lecturas (`whoami`, `listItems`) son queries. El saludo de MCP
+  (`initialize`, `ping`, `tools/list`) solo pasa por `whoami` y no gasta
+  cupo; cada `tools/call`, sí.
+- **Las listas se comprueban en cada llamada.** `managedListIds` se valida al
+  crear la clave (que las lleve quien la crea) y otra vez en cada uso
+  (`ownerList`/`assertManagedList`): una lista a cargo borrada no vale aunque
+  siga en la clave. Un elemento se resuelve por su `managedListId`: tiene que
+  ser del dueño de la clave y de una lista que la clave cubre. Mismo 404 si el
+  id está mal, no existe, es de otro o la clave no lo cubre (§5).
+- **Mismo 401 para todo lo que no es una clave válida**: sin clave, mal
+  formada, inventada, revocada o caducada. El 403 solo sale con una clave
+  válida a la que le falta el permiso, y dice cuál (ya lo sabe quien la
+  tiene).
+- **Nada desde un navegador.** Cualquier petición con `Origin` recibe 403, y
+  no hay ruta `OPTIONS` ni cabeceras CORS, así que un navegador no puede ni
+  mandar `Authorization` a esas rutas. Es también la defensa contra DNS
+  rebinding que pide la especificación de MCP. Una clave no debe vivir en el
+  JavaScript de una página.
+- **Errores (§5).** Los `ConvexError` de texto de la app ya están escritos
+  para el usuario y salen tal cual (400, o 404/429 según el mensaje). Los de
+  zod salen como «Parámetros inválidos.», sin `issues`. Cualquier otro error
+  sale como «Error interno.» y el detalle va al log. En MCP, los fallos de una
+  herramienta van en el resultado (`isError`) para que el modelo los corrija;
+  un 401 sigue siendo HTTP 401.
+- **Tamaños.** Cuerpo de 512 KB como mucho (413), medidos en bytes sobre lo
+  que llega: `readJson` lee el stream contando y lo corta en cuanto pasa del
+  tope, así que un cuerpo por trozos sin `Content-Length` (o con uno que
+  miente) no se guarda entero en memoria antes de rechazarlo. Lotes de 1 a 100
+  elementos, y zod con topes generosos antes de llegar a los validadores de
+  siempre (`validateListItemInput`, `validateListItemPrice`).
+- **Límites.** Como mucho 10 claves por cuenta, `create_api_key` y
+  `api_request` (§4), más los cupos de la app: uno suelto gasta
+  `create_list_item` y un lote gasta una unidad de `import_list`, como
+  «Pegar una lista». Todo es por usuario, así que diez claves no dan diez
+  veces el cupo.
+- **Revocar y borrar.** Revocar borra la fila: la siguiente llamada da 401.
+  `deleteMyAccount` borra las claves lo primero, antes de la cascada. La
+  exportación las lleva (`clavesDeApi`) sin hash.
+- **Las claves no miran la cuenta de Clerk.** Una llamada con clave no pasa
+  por Clerk: solo se comprueba la fila de `apiKeys`. Si se banea a alguien o
+  se le borra desde el dashboard de Clerk (y no con «Eliminar mi cuenta»),
+  sus claves siguen valiendo hasta que caducan, 365 días como mucho, igual
+  que sus datos siguen en Convex. Mientras no haya un webhook de Clerk que lo
+  limpie (ver «Lo que NO está implementado todavía»), quien lo haga tiene que
+  borrar a mano sus filas de `apiKeys` (índice `by_user`) en el dashboard de
+  Convex.
+- **Métodos.** Una ruta que existe con un método que no tiene da 405 con
+  `Allow` (`PUT` se registra en `http.ts` solo para eso); una ruta que no
+  existe, 404. En `/mcp`, todo lo que no es POST da 405.
+- **El servidor MCP no guarda estado.** Cada POST es un mensaje JSON-RPC que
+  se autoriza de nuevo; no hay sesiones, SSE ni lotes. Solo ofrece en
+  `tools/list` las herramientas que permite la clave, y `tools/call` lo
+  vuelve a comprobar igualmente.
+
 ---
 
 ## Checklist de PR
@@ -785,6 +883,12 @@ Antes de mergear, verifica que el cambio no rompe ninguno de estos:
 - [ ] Body parseado con zod.
 - [ ] Errores genéricos al cliente; detalles a `console.error`.
 - [ ] Sin nombres de env vars en mensajes de error visibles al cliente.
+
+### Si tocas la API pública o el MCP (`convex/publicApi.ts`, `convex/apiAccess.ts`):
+- [ ] Cada operación nueva es una `internalMutation` que empieza con `authorize(ctx, tokenHash, <permiso>)`.
+- [ ] Pasa por el mismo núcleo de `lists.ts` que la app, no por una copia.
+- [ ] Recibe el hash, nunca la clave en claro.
+- [ ] Un permiso o un alcance nuevo está explicado en §13.
 
 ### Si tocas `src/proxy.ts`:
 - [ ] Si añades a `isPublicRoute`, el commit explica por qué la ruta es legítimamente pública.
@@ -850,8 +954,10 @@ y no un descuido.
 Decisiones explícitas de "ahora no":
 
 - **CSP enforcing**: la CSP vive en `Content-Security-Policy-Report-Only` ([`next.config.ts`](../next.config.ts)): registra violaciones en la consola del navegador sin bloquear nada. Motivo: Next.js 16 + Clerk requiere `'unsafe-inline'` en scripts (o nonces), y una CSP enforcing mal ajustada rompe la app silenciosamente. Antes de pasar a enforcing: ajustar el host de Clerk (`*.clerk.accounts.dev`) al dominio de producción y revisar los reports en staging. También se envía `Cross-Origin-Opener-Policy: same-origin-allow-popups` (aísla la ventana sin romper los popups OAuth de Clerk) y `poweredByHeader: false` (no anunciar Next.js).
-- **Rate limit por IP**: solo hay rate limit por usuario autenticado. Suficiente mientras no haya endpoints anónimos.
-- **Webhooks**: no existen. Cuando se añadan (Clerk, Stripe, etc.), **siempre verificar firma con el secret del proveedor antes de procesar**.
+- **Rate limit por IP**: solo hay rate limit por usuario autenticado. Desde el 19-dic-2026 hay rutas que se alcanzan sin sesión (`/api/v1/*` y `/mcp`, §13): una clave mal formada se rechaza sin tocar la base de datos, pero una con forma válida e inventada cuesta una lectura por índice antes del 401. No hay forma práctica de acertar una (256 bits) y el volumen lo acota la propia plataforma de Convex; si llegara tráfico de abuso, el siguiente paso es un límite por IP en esas rutas.
+- **OAuth para el servidor MCP**: solo se entra con clave en la cabecera `Authorization`. Los clientes que solo saben de OAuth (los conectores personalizados de claude.ai, por ejemplo) no pueden conectarse. Añadirlo es montar un servidor de autorización (o delegarlo en Clerk) con el mismo modelo de permisos y listas por concesión; no se ha hecho porque Claude Code, Claude Desktop y Cursor aceptan cabeceras, y es mucha superficie nueva.
+- **Registro de lo que hace cada clave**: solo se guarda `lastUsedAt` (como mucho una escritura por minuto). No hay historial de llamadas por clave; lo que apunta una clave se ve en la propia lista. Revisar si se añaden permisos de más alcance que «Mi lista».
+- **Webhooks**: no existen. Cuando se añadan (Clerk, Stripe, etc.), **siempre verificar firma con el secret del proveedor antes de procesar**. Uno de Clerk (`user.deleted`, y `user.updated` con `banned`) debería borrar las claves de API de esa cuenta: hoy siguen valiendo hasta que caducan si el usuario se borra o se banea desde el dashboard de Clerk (§13).
 - **Auditoría de acceso**: no se loguea quién leyó qué. Aceptable para una app personal; revisar si pasa a multi-tenant.
 - **El dueño no puede revocar a un invitado.** Solo existe `personShares.leave` (el invitado se va solo). Añadir un `personShares.revoke` (dueño quita a un invitado concreto) es sencillo con la tabla actual, pero no lo pedía el encargo y no hay un caso de uso claro que lo motive todavía — revisar si aparece.
 - **Compartir concede acceso al momento, sin que el invitado acepte.** `personShares.invite` resuelve el email y da acceso en la misma llamada; no hay un estado "pendiente" ni una notificación al invitado de que ahora tiene acceso a una ficha con datos de salud. Aceptable para el caso de uso (hermanos que ya han hablado de compartir antes de escribir el email), pero si se abre a compartir con desconocidos, esto necesita revisarse.

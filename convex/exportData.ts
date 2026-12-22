@@ -375,7 +375,7 @@ export const mine = query({
       if (!(await ctx.db.get(s.personId))) huerfanas.push(s);
     }
 
-    const [ajustes, avisos, cuotaIA, cubosDeLimite] = await Promise.all([
+    const [ajustes, avisos, cuotaIA, cubosDeLimite, misClaves] = await Promise.all([
       ctx.db
         .query("userSettings")
         .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
@@ -391,6 +391,10 @@ export const mine = query({
       ctx.db
         .query("rateLimitBuckets")
         .withIndex("by_user_day_bucket", (q) => q.eq("clerkUserId", clerkUserId))
+        .collect(),
+      ctx.db
+        .query("apiKeys")
+        .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
         .collect(),
     ]);
 
@@ -430,7 +434,11 @@ export const mine = query({
         "En \"listasQueTeComparten\", \"paraQuien\" es para quién es la lista " +
         "si quien te la comparte la lleva para otra persona. " +
         "\"listasQueNoQuieres\" son las personas a las que bloqueaste para que " +
-        "no te compartan más su lista.",
+        "no te compartan más su lista. " +
+        "\"clavesDeApi\" son las claves que creaste para usar tu lista desde " +
+        "otras herramientas: su nombre, el principio de la clave, qué permiten, " +
+        "sobre qué listas, cuándo caducan y cuándo se usaron por última vez. La " +
+        "clave entera no se guarda en ningún sitio, así que tampoco sale aquí.",
       usuario: {
         // El identificador con el que se guarda todo lo de abajo.
         clerkUserId,
@@ -465,6 +473,20 @@ export const mine = query({
         email: b.ownerEmail ?? null,
         desde: b._creationTime,
       })),
+      // Sin el hash: no sirve para llamar a la API, pero tampoco es tuyo
+      // en ningún sentido útil, y no hace falta que viaje.
+      clavesDeApi: await Promise.all(
+        misClaves.map(async (k) => ({
+          nombre: k.name,
+          empiezaPor: k.prefix,
+          permisos: k.scopes,
+          miLista: k.ownList,
+          listasQueLlevas: await Promise.all(k.managedListIds.map((id) => paraQuienDe(id))),
+          creada: k._creationTime,
+          caduca: k.expiresAt,
+          ultimoUso: k.lastUsedAt ?? null,
+        })),
+      ),
       // Su ficha ya no existe, y sus eventos tampoco.
       ideasGuardadasDePersonasYaBorradas: await Promise.all(huerfanas.map((idea) => conOcasion(ctx, idea, [], clerkUserId))),
       avisosPorEmailEnviados: avisos.map(limpiar),

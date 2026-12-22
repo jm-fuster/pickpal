@@ -509,4 +509,30 @@ export default defineSchema({
   })
     .index("by_owner_and_reader", ["ownerClerkUserId", "readerClerkUserId"])
     .index("by_reader", ["readerClerkUserId"]),
+
+  // Claves de API (convex/apiKeys.ts, docs/security.md §13). Cada una dice qué
+  // puede hacer (`scopes`) y sobre qué listas (`ownList`, `managedListIds`), y
+  // caduca siempre. La clave en claro solo existe en la respuesta de
+  // `apiKeys.create`: aquí se guarda su SHA-256, que no sirve para llamar a la
+  // API. Revocar borra la fila. Los permisos se vuelven a comprobar en cada
+  // llamada contra la cuenta (una lista a cargo que ya no llevas no vale,
+  // aunque siga en `managedListIds`).
+  apiKeys: defineTable({
+    clerkUserId: v.string(),
+    name: v.string(),
+    tokenHash: v.string(),
+    // Los primeros caracteres de la clave, para reconocerla en Ajustes.
+    prefix: v.string(),
+    scopes: v.array(
+      v.union(v.literal("list:read"), v.literal("list:write"), v.literal("list:delete")),
+    ),
+    ownList: v.boolean(),
+    managedListIds: v.array(v.id("managedLists")),
+    expiresAt: v.number(),
+    // Se apunta como mucho una vez por minuto, para que dos llamadas seguidas
+    // no choquen escribiendo la misma fila.
+    lastUsedAt: v.optional(v.number()),
+  })
+    .index("by_token_hash", ["tokenHash"])
+    .index("by_user", ["clerkUserId"]),
 });

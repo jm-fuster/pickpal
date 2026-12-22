@@ -84,6 +84,15 @@ export default function PrivacyPage() {
               tema claro u oscuro se queda en tu navegador, no llega a nuestros
               servidores.
             </li>
+            <li>
+              <span className="text-foreground">
+                Tus claves de acceso para otras apps,
+              </span>{" "}
+              si creas alguna en Ajustes: el nombre que le pones, qué puede
+              hacer, en qué listas, cuándo caduca y cuándo se usó por última
+              vez, más cuántas llamadas se han hecho hoy con tus claves. De la
+              clave misma solo guardamos una huella que no sirve para usarla.
+            </li>
           </ul>
         </section>
 
@@ -94,8 +103,8 @@ export default function PrivacyPage() {
           <ul className="space-y-2 text-sm text-foreground list-disc pl-5">
             <li>
               <span className="text-foreground">Darte el servicio</span> —tu
-              cuenta, tu libreta, las ideas de regalo, compartir fichas y tu
-              lista—: es la
+              cuenta, tu libreta, las ideas de regalo, compartir fichas, tu
+              lista y el acceso para otras apps que tú configures—: es la
               ejecución del contrato que aceptas al registrarte (art. 6.1.b del
               RGPD).
             </li>
@@ -336,7 +345,8 @@ export default function PrivacyPage() {
             otra app, de una nota o de un mensaje, se lee en tu navegador: a
             PickPal solo llega lo que eliges apuntar. Solo la ven las
             personas con cuenta en PickPal a las que tú invitas, hasta un
-            máximo de 20. Junto a la lista ven tu nombre y tu email, para saber
+            máximo de 20, y las apps a las que tú des una clave que la cubra
+            (ver &laquo;Acceso para otras apps&raquo;). Junto a la lista ven tu nombre y tu email, para saber
             quién se la comparte. Ninguna sabe quién más la lee. Al invitar a
             alguien le llega un correo que le avisa, con tu nombre y tu email:
             como mucho uno cada 30 días por persona, aunque vuelvas a invitarla.
@@ -364,8 +374,9 @@ export default function PrivacyPage() {
             Tu lista no se envía a Google Gemini. Si alguien apunta en su
             historial que te regaló algo de ella, ese título pasa a su libreta
             y, como el resto de su historial, puede enviarse a Google Gemini
-            cuando pida ideas para ti. Fuera de eso, de lo que apuntas solo
-            salen de PickPal unas cifras: el correo de aviso de quien te tiene en
+            cuando pida ideas para ti. Fuera de eso y de lo que tú mandes a
+            otra app con una clave, de lo que apuntas solo salen de PickPal
+            unas cifras: el correo de aviso de quien te tiene en
             su libreta puede decir cuántas cosas de tu lista no ha marcado
             nadie y cuántas le quedan a esa persona por comprar, y el de quien lee tu lista,
             cuántas cosas nuevas has apuntado. Nunca cuáles. Si cierras tu cuenta, tu lista se borra entera, con
@@ -418,11 +429,41 @@ export default function PrivacyPage() {
             fotos tienen que ser de las cosas, no de la persona.
           </p>
           <p className="text-sm text-foreground">
+            Si le das a una app una clave que cubra una de estas listas, esa app
+            (y, si es un asistente de IA, su proveedor) recibe lo que hay en
+            ella y el nombre de pila de la persona. Lo decides tú, en su
+            nombre: dale una clave solo si te parece bien que esos datos
+            lleguen allí.
+          </p>
+          <p className="text-sm text-foreground">
             Si borras una de estas listas o cierras tu cuenta, se borra entera,
             con sus accesos y sus marcas, y no pasa a nadie. Si eres su madre,
             padre o tutor y quieres que se borre una lista que lleva otra
             persona, escríbenos a la dirección de contacto del final con el
             nombre de quien la lleva y el de la persona para la que es.
+          </p>
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-xl font-medium">Acceso para otras apps</h2>
+          <p className="text-sm text-foreground">
+            En Ajustes puedes crear claves para que un script o un asistente de
+            IA que tú elijas (por ejemplo, para traer una lista de otra app)
+            lea o apunte en &laquo;Mi lista&raquo; y en las listas que llevas.
+            Cada clave solo puede lo que marques (ver, apuntar o borrar), en
+            las listas que marques, y caduca como mucho al año. No da acceso a
+            tus seres queridos, a quién lee tus listas ni a lo que han marcado
+            otros.
+          </p>
+          <p className="text-sm text-foreground">
+            Lo que esa app lee de tus listas sale de PickPal porque tú se lo
+            pides con tu clave, igual que cuando descargas tus datos: PickPal
+            no le manda nada por su cuenta. Desde ahí se rige por las
+            condiciones de esa app y, si es un asistente de IA, por las de su
+            proveedor. Puedes revocar una clave cuando quieras y deja de
+            funcionar en ese momento. Las claves salen en &laquo;Descargar mis
+            datos&raquo; (sin la clave) y se borran al quitarlas o al cerrar tu
+            cuenta.
           </p>
         </section>
 
@@ -577,7 +618,7 @@ export default function PrivacyPage() {
         </section>
 
         <p className="text-xs text-muted-foreground">
-          Última actualización: 21 de diciembre de 2026.
+          Última actualización: 22 de diciembre de 2026.
         </p>
       </main>
 

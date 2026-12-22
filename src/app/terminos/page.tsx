@@ -91,7 +91,15 @@ export default function TermsPage() {
               No intentar saltarte las medidas de seguridad ni los límites de
               uso, ni acceder a datos de otros usuarios.
             </li>
-            <li>No automatizar el uso del servicio mediante bots o scraping.</li>
+            <li>
+              No automatizar el uso del servicio mediante bots o scraping. La
+              excepción son las claves de &laquo;Acceso para otras apps&raquo;
+              de Ajustes: con ellas, un script o un asistente de IA que tú
+              elijas puede leer o apuntar en las listas que marques, solo con
+              los permisos de cada clave y dentro de los mismos límites de uso.
+              Lo que haga con tu clave lo haces tú: no la compartas, y
+              revócala si crees que alguien más la tiene.
+            </li>
             <li>
               Si pegas en &laquo;Mi lista&raquo; una lista que tenías en otro
               servicio, trae solo lo que tengas derecho a usar. Lo mismo con
@@ -318,7 +326,7 @@ export default function TermsPage() {
         </section>
 
         <p className="text-xs text-muted-foreground">
-          Última actualización: 21 de noviembre de 2026.
+          Última actualización: 22 de diciembre de 2026.
         </p>
       </main>
 
