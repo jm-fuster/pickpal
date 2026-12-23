@@ -51,7 +51,7 @@ export const AI_PROVIDERS: readonly AiProvider[] = [
       {
         id: "gemini-3.6-flash",
         label: "Gemini 3.6 Flash",
-        hint: "El de la versión gratuita. Rápido.",
+        hint: "Para uso general.",
         // 0,75/3,75 hasta el 31-dic-2026; 1,50/7,50 desde el 1-ene-2027. Se
         // pone ya el nuevo: para un tope, mejor estimar de más unos días.
         inputPerMTok: 1.5,

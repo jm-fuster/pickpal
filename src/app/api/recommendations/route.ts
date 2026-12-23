@@ -24,6 +24,7 @@ import { ageBandForPrompt } from "@/lib/ageBand";
 import { portableSchema } from "@/lib/aiSchema";
 import { decryptApiKey } from "@/lib/server/aiKeyCrypto";
 import { ownKeyModel, ownKeyProviderOptions } from "@/lib/server/aiProvider";
+import { FREE_MODEL_OPTIONS, withFreeModels } from "@/lib/server/freeModels";
 import { failedSpendMicros, usageCostMicros } from "@/lib/server/ownKeySpend";
 import {
   OWN_KEY_MAX_OUTPUT_TOKENS,
@@ -414,7 +415,8 @@ export async function POST(req: NextRequest) {
     }
   };
 
-  let model: LanguageModel;
+  // Solo con clave propia; sin ella genera `withFreeModels`.
+  let ownModel: LanguageModel | null = null;
   let providerOptions: ReturnType<typeof ownKeyProviderOptions> = undefined;
   if (ownKey) {
     let apiKey: string;
@@ -432,7 +434,7 @@ export async function POST(req: NextRequest) {
         { status: 500 },
       );
     }
-    model = ownKeyModel(ownKey.provider, ownKey.model, apiKey);
+    ownModel = ownKeyModel(ownKey.provider, ownKey.model, apiKey);
     providerOptions = ownKeyProviderOptions(ownKey.provider, ownKey.model);
   } else {
     if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
@@ -445,7 +447,6 @@ export async function POST(req: NextRequest) {
         { status: 503 },
       );
     }
-    model = google("gemini-3.6-flash");
   }
 
   const noStores = giftType === "experiencia" || giftType === "tiempo-juntos";
@@ -460,58 +461,39 @@ export async function POST(req: NextRequest) {
   const needsPortableSchema = ownKey !== null && ownKey.provider !== "google";
 
   try {
-    const result = await generateObject({
-      // Migrado desde gemini-2.5-flash el 20-sep-2026: Google lo retiró para
-      // claves nuevas y devolvía 404 "no longer available to new users".
-      // La elección entre sustitutos se hizo midiendo, no leyendo la tabla de
-      // modelos: 3 intentos con este mismo schema contra cada candidato.
-      //   3.8-flash          0/3, saturado
-      //   3.7-flash          1/3, saturado
-      //   3.5-flash          3/3, ~20 s   <- este
-      //   flash-latest       cuota agotada (alias flotante, además:
-      //                      un cambio de modelo por debajo puede romper el
-      //                      structured output sin avisar; no usar)
-      // Se midió en la capa gratuita, donde la disponibilidad fluctúa por
-      // horas: 3.8 iba fino veinte minutos antes de la medición. Si vuelve a
-      // haber 503 sostenidos, medir otra vez antes de cambiar. Se prefiere el
-      // lento que responde al rápido que devuelve 503 a mitad de una
-      // generación que ya reservó cuota.
-      //
-      // 12-dic-2026: Google retiró gemini-3.5-flash el 8-oct y desde entonces
-      // desviaba las peticiones a gemini-3.6-flash sin avisar; se pide ya por
-      // su nombre, para que no se rompa el día que quite el desvío. Se midió
-      // otra vez, en la capa gratuita, con este schema y dos fichas:
-      //   4-hydrogen         3/7 «high demand»; las que salen, 26–94 s
-      //                      (a nivel de razonamiento medio, 14–48 s)
-      //   3.8-flash          1/2 «high demand», la otra 70 s
-      //   3.6-flash          4/4, 12–19 s   <- este
-      // Hydrogen da ideas algo más pegadas a la ficha, pero salió hace un mes
-      // y en la capa gratuita va saturado. Volver a medirlo más adelante; si
-      // se cambia, con `thinkingLevel: "medium"`: con el de por defecto
-      // tarda el doble y repite la ocasión en las descripciones.
-      //
-      // Esto es la versión gratuita. Con clave propia el modelo lo elige el
-      // usuario entre los de `convex/aiModels.ts`.
-      model,
+    const request = {
       schema: needsPortableSchema ? portableSchema(ideasSchema) : ideasSchema,
       prompt,
-      providerOptions,
-      // Con clave propia, el peor caso que se reservó contra los topes.
-      maxOutputTokens: ownKey ? OWN_KEY_MAX_OUTPUT_TOKENS : undefined,
-      // Razonamiento dinámico: se deja en el default del modelo. Con 2.5,
-      // desactivarlo con `thinkingBudget: 0` degradaba la fiabilidad del
-      // structured output (9 objetos con enums/arrays) y provocaba "response did
-      // not match schema"; no hay motivo para tocarlo ahora.
-      // `maxRetries: 2` repite la llamada si falla la red o el proveedor (un
-      // 503, un 429 por minuto). No repite una tanda que no valide contra el
-      // schema: esa va directa al `catch`. Lo que el schema deja pasar y
-      // `upsert` rechazaría lo arregla `repairGeneratedIdeas`.
-      // Con clave propia, sin reintentos: el `usage` solo cuenta el último
-      // intento, y uno cortado a medias se puede cobrar sin quedar apuntado en
-      // los topes. Un fallo devuelve la unidad del día, así que repetir a mano
-      // no cuesta nada.
-      maxRetries: ownKey ? 0 : 2,
-    });
+    };
+    // `maxRetries` repite la llamada si falla la red o el proveedor (un 503, un
+    // 429 por minuto). No repite una tanda que no valide contra el schema: en la
+    // versión gratuita esa pasa al modelo de reserva; con clave propia va
+    // directa al `catch`. Lo que el schema deja pasar y `upsert` rechazaría lo
+    // arregla `repairGeneratedIdeas`.
+    const result = ownModel
+      ? await generateObject({
+          ...request,
+          model: ownModel,
+          providerOptions,
+          // El peor caso que se reservó contra los topes.
+          maxOutputTokens: OWN_KEY_MAX_OUTPUT_TOKENS,
+          // Sin reintentos: el `usage` solo cuenta el último intento, y uno
+          // cortado a medias se puede cobrar sin quedar apuntado en los topes.
+          // Un fallo devuelve la unidad del día, así que repetir a mano no
+          // cuesta nada.
+          maxRetries: 0,
+        })
+      : // La versión gratuita: qué modelos, en qué orden y las mediciones que
+        // lo deciden, en `freeModels.ts`.
+        await withFreeModels((free, abortSignal) =>
+          generateObject({
+            ...request,
+            model: google(free.id),
+            providerOptions: FREE_MODEL_OPTIONS,
+            maxRetries: free.maxRetries,
+            abortSignal,
+          }),
+        );
     const object = result.object as { ideas: Array<Record<string, unknown>> };
     if (ownKey) {
       generatedMicros = usageCostMicros(ownKey.provider, ownKey.model, result.usage, ownKey.reservedMicros);

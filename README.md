@@ -88,7 +88,7 @@ occasion, in which year, how it was received, and any notes — and that history
 is fed back into the next generation.
 
 **Gift ideas on a short leash.** Pick the occasion and press **Generar 9 ideas**.
-The request asks Gemini 3.6 Flash for nine and accepts between six and nine
+The request asks Gemini 4 Helium for nine and accepts between six and nine
 (`giftRecommendationsSchemaMixed`, `src/lib/gifts.ts`), then drops duplicate
 titles. The batch is mixed — things to buy, experiences, plans together — and a
 row of filters narrows it afterwards. Each idea is a tile with a photo, a title
@@ -176,7 +176,7 @@ POST /api/recommendations
  │
  ├─ reserve quota ──┐ ────── atomic, and before the model is called
  │                  │
- ├─ generateObject ─┤ ────── gemini-3.6-flash, Zod-typed output, maxRetries: 2
+ ├─ generateObject ─┤ ────── gemini-4-helium (then 3.5-flash-lite, 3.6-flash), Zod-typed output
  ├─ dedupe titles ──┤
  ├─ enrich ─────────┤ ────── Pexels photo (4 s) · Brandfetch store (4 s / 2.5 s)
  │  (best effort)   │        both optional, both allowed to fail quietly
@@ -265,7 +265,7 @@ that never ended up on a list item.
 
 Next.js 16 (App Router) · React 19 · TypeScript 6 · Tailwind CSS 4 ·
 [Convex](https://convex.dev) 1.52 · [Clerk](https://clerk.com) 7 ·
-[AI SDK](https://sdk.vercel.ai) 7 with Google Gemini 3.6 Flash · Zod 4 ·
+[AI SDK](https://sdk.vercel.ai) 7 with Google Gemini 4 Helium · Zod 4 ·
 react-hook-form · [Base UI](https://base-ui.com) primitives following shadcn
 conventions · next-themes · Resend · Web Push · Vitest.
 

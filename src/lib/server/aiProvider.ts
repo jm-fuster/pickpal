@@ -42,8 +42,8 @@ type ProviderOptions = Record<string, { [key: string]: Json | undefined }>;
  *   el schema de las ideas tiene `suggestedStores` opcional. La respuesta la
  *   valida igual el schema de zod (`portableSchema`).
  * - Gemini 4 Hydrogen: `thinkingLevel: "medium"` (con el de por defecto tarda
- *   el doble y repite la ocasión en las descripciones; ver la route).
- *   Gemini 3.6 Flash va como en la versión gratuita.
+ *   el doble y repite la ocasión en las descripciones). Gemini 3.6 Flash va
+ *   con el suyo por defecto.
  */
 export function ownKeyProviderOptions(provider: AiProviderId, model: string): ProviderOptions | undefined {
   switch (provider) {
