@@ -2,26 +2,26 @@
 
 <!-- GENERADO por scripts/token-map.mjs. No editar a mano: se regenera. -->
 
-Figma: **PickPal · Product case study & design system** · volcado del 2026-11-20 · 359 variables.
+Figma: **PickPal · Product case study & design system** · volcado del 2026-12-28 · 378 variables.
 Código: [`src/app/globals.css`](../src/app/globals.css).
 
 Este documento responde a una sola pregunta: **¿dónde dicen Figma y el código cosas distintas?**
-No genera CSS desde Figma — solo 71 de las 359 variables tienen contraparte en código
-y las otras 288 no deben tenerla, así que un generador aplanaría el criterio en vez de aplicarlo.
+No genera CSS desde Figma — solo 73 de las 378 variables tienen contraparte en código
+y las otras 305 no deben tenerla, así que un generador aplanaría el criterio en vez de aplicarlo.
 
 ## Resumen
 
 | | Nº |
 |---|---|
-| Espejados (Figma ↔ código) | 71 |
-| … de acuerdo | 71 |
+| Espejados (Figma ↔ código) | 73 |
+| … de acuerdo | 73 |
 | … iguales salvo redondeo oklch↔hex | 0 |
 | … en divergencia **ya declarada** | 0 |
 | … en divergencia **nueva, sin declarar** | 0 |
 | Props del código que varias variables de Figma reclaman con valores distintos | 0 |
 | Solo-código (sin variable en Figma) | 8 |
-| Solo-Figma · capa Semantic (decisión pendiente) | 145 |
-| Solo-Figma · Primitives (por diseño: ocultos al publicar) | 134 |
+| Solo-Figma · capa Semantic (decisión pendiente) | 149 |
+| Solo-Figma · Primitives (por diseño: ocultos al publicar) | 136 |
 
 ## Espejados
 
@@ -101,6 +101,8 @@ Valores: `Figma / código`. `≈` = mismo color, ±1 por canal del ida y vuelta 
 | `color/fill/field-disabled` | Semantic | `--field-disabled` | :root / .dark | ✅ #efeae2 / #efeae2 | ✅ #302621 / #302621 |
 | `color/field/border` | Semantic | `--input` | :root / .dark | ✅ #917a6d / #917a6d | ✅ #ffffff/36 / #ffffff/36 |
 | `color/icon/category/3` | Semantic | `--category-amber` | :root / .dark | ✅ #b45309 / #b45309 | ✅ #f3ae51 / #f3ae51 |
+| `typography/small-text/font-size` | Pointer | `--text-xs` | — | — 12 / — | — 12 / — |
+| `typography/small-text/line-height` | Pointer | `--text-xs--line-height` | — | — 16 / — | — 16 / — |
 
 ## Solo-código
 
@@ -123,7 +125,7 @@ Escalas propias en `@theme` sin variable equivalente:
 
 ## Solo-Figma
 
-### Capa Semantic — 145 variables sin contraparte
+### Capa Semantic — 149 variables sin contraparte
 
 Aquí está el trabajo pendiente de verdad: por cada una hay que decidir si merece una custom
 property, si el código ya lo resuelve con utilidades de Tailwind, o si es de uso exclusivo en Figma.
@@ -132,20 +134,20 @@ Mientras no se decida, ni Figma ni el código están completos.
 | Grupo | Nº | Variables |
 |---|---|---|
 | `space/` | 45 | `space/badge/padding-x`, `space/card/padding`, `space/card/padding-dense`, `space/card/padding-lg`, `space/container/padding`, `space/container/padding-lg`, `space/control/gap`, `space/control/gap-sm`, `space/control/padding-x`, `space/control/padding-x-sm`, `space/control/padding-y-lg`, `space/control/padding-y-md`, `space/control/padding-y-sm`, `space/control/padding-y-xs`, `space/empty-state/padding-full`, `space/empty-state/padding-minimal`, `space/field-group/gap`, `space/field/gap`, `space/inline/2xs`, `space/inline/lg`, `space/inline/md`, `space/inline/sm`, `space/inline/xl`, `space/inline/xs`, `space/inset/2xs`, `space/inset/lg`, `space/inset/md`, `space/inset/sm`, `space/inset/xl`, `space/inset/xs`, `space/layout/grid-gap`, `space/menu/item-padding-x`, `space/menu/padding`, `space/page/padding-lg`, `space/panel/gap`, `space/popover/padding`, `space/section/gap`, `space/section/gap-hero`, `space/stack/2xs`, `space/stack/lg`, `space/stack/md`, `space/stack/sm`, `space/stack/xl`, `space/stack/xs`, `space/switch/track-inset` |
-| `sizing/` | 34 | `sizing/avatar/badge-default`, `sizing/avatar/badge-lg`, `sizing/avatar/badge-sm`, `sizing/avatar/default`, `sizing/avatar/lg`, `sizing/avatar/sm`, `sizing/card/visual-header`, `sizing/checkbox/box`, `sizing/control/default`, `sizing/control/icon-md`, `sizing/control/icon-sm`, `sizing/control/icon-xs`, `sizing/control/lg`, `sizing/control/sm`, `sizing/event-column/width`, `sizing/icon/lg`, `sizing/icon/md`, `sizing/icon/sm`, `sizing/icon/xl`, `sizing/selection/lg`, `sizing/selection/md`, `sizing/selection/sm`, `sizing/sidebar/width`, `sizing/slider/thumb`, `sizing/slider/thumb-dragging`, `sizing/slider/track`, `sizing/spinner/dot`, `sizing/switch/thumb-default`, `sizing/switch/thumb-sm`, `sizing/switch/track-height-default`, `sizing/switch/track-height-sm`, `sizing/switch/track-width-default`, `sizing/switch/track-width-sm`, `sizing/textarea/min-height` |
+| `sizing/` | 33 | `sizing/avatar/badge-default`, `sizing/avatar/badge-lg`, `sizing/avatar/badge-sm`, `sizing/avatar/default`, `sizing/avatar/lg`, `sizing/avatar/sm`, `sizing/card/visual-header`, `sizing/checkbox/box`, `sizing/control/default`, `sizing/control/icon-md`, `sizing/control/icon-xs`, `sizing/control/lg`, `sizing/control/sm`, `sizing/event-column/width`, `sizing/icon/lg`, `sizing/icon/md`, `sizing/icon/sm`, `sizing/icon/xl`, `sizing/selection/lg`, `sizing/selection/md`, `sizing/selection/sm`, `sizing/sidebar/width`, `sizing/slider/thumb`, `sizing/slider/thumb-dragging`, `sizing/slider/track`, `sizing/spinner/dot`, `sizing/switch/thumb-default`, `sizing/switch/thumb-sm`, `sizing/switch/track-height-default`, `sizing/switch/track-height-sm`, `sizing/switch/track-width-default`, `sizing/switch/track-width-sm`, `sizing/textarea/min-height` |
+| `color/fill/` | 13 | `color/fill/brand-secondary-solid-hover`, `color/fill/brand-solid-hover`, `color/fill/brand-subtle`, `color/fill/destructive-subtle`, `color/fill/destructive-subtle-hover`, `color/fill/success-solid`, `color/fill/success-subtle`, `color/fill/warning-solid`, `color/fill/warning-subtle`, `color/fill/field`, `color/fill/brand-solid-pressed`, `color/fill/outline`, `color/fill/outline-hover` |
+| `brand/` | 11 | `brand/logo`, `brand/primary`, `brand/primary-border`, `brand/primary-hover`, `brand/primary-subtle`, `brand/primary-text`, `brand/secondary`, `brand/secondary-border`, `brand/secondary-hover`, `brand/secondary-text`, `brand/primary-pressed` |
 | `color/icon/` | 11 | `color/icon`, `color/icon/destructive`, `color/icon/info`, `color/icon/on-brand-secondary-solid`, `color/icon/on-destructive-solid`, `color/icon/on-success-solid`, `color/icon/on-warning-solid`, `color/icon/secondary`, `color/icon/strong`, `color/icon/success`, `color/icon/warning` |
-| `brand/` | 10 | `brand/logo`, `brand/primary`, `brand/primary-border`, `brand/primary-hover`, `brand/primary-subtle`, `brand/primary-text`, `brand/secondary`, `brand/secondary-border`, `brand/secondary-hover`, `brand/secondary-text` |
-| `color/fill/` | 10 | `color/fill/brand-secondary-solid-hover`, `color/fill/brand-solid-hover`, `color/fill/brand-subtle`, `color/fill/destructive-subtle`, `color/fill/destructive-subtle-hover`, `color/fill/success-solid`, `color/fill/success-subtle`, `color/fill/sunken`, `color/fill/warning-solid`, `color/fill/warning-subtle` |
 | `radius/` | 8 | `radius/checkbox`, `radius/control`, `radius/control-sm`, `radius/logo`, `radius/panel`, `radius/pill`, `radius/surface`, `radius/tag` |
 | `z-index/` | 6 | `z-index/dropdown`, `z-index/modal`, `z-index/overlay`, `z-index/popover`, `z-index/sticky`, `z-index/toast` |
+| `color/field/` | 5 | `color/field/border-destructive`, `color/field/border-focus`, `color/field/fill-disabled`, `color/field/placeholder`, `color/field/fill` |
 | `color/text/` | 5 | `color/text/info`, `color/text/on-destructive-solid`, `color/text/on-success-solid`, `color/text/on-warning-solid`, `color/text/success` |
 | `color/border/` | 4 | `color/border/brand`, `color/border/brand-secondary`, `color/border/strong`, `color/border/subtle` |
-| `color/field/` | 4 | `color/field/border-destructive`, `color/field/border-focus`, `color/field/fill-disabled`, `color/field/placeholder` |
 | `opacity/` | 4 | `opacity/disabled`, `opacity/hover`, `opacity/pressed`, `opacity/skeleton` |
 | `border-width/` | 3 | `border-width/default`, `border-width/focus`, `border-width/strong` |
 | `color/bg/` | 1 | `color/bg/subtle` |
 
-### Primitives — 134 variables, y está bien así
+### Primitives — 136 variables, y está bien así
 
 Los primitivos tienen scope vacío y están ocultos al publicar: no viajan a los archivos que
 consumen la librería y no deben aparecer en el CSS. El código consume la capa semántica, no la rampa.
@@ -156,15 +158,15 @@ Los 9 `radius/*` que sí cruzan son la excepción documentada.
 | `spacing/` | 29 |
 | `color/Terracotta/` | 14 |
 | `color/Red/` | 13 |
+| `color/Green/` | 12 |
 | `color/Amber/` | 11 |
 | `color/Bronze/` | 11 |
-| `color/Green/` | 11 |
 | `color/Neutral/` | 11 |
 | `color/Umber/` | 11 |
 | `color/Cream/` | 7 |
 | `opacity/` | 7 |
+| `color/White/` | 5 |
 | `border-width/` | 4 |
-| `color/White/` | 4 |
 | `radius/` | 1 |
 
 ---

@@ -3,7 +3,7 @@
   "meta": {
     "fileName": "PickPal · Product case study & design system",
     "fileKey": "4hQt4BnsEluKsYk5qbKkCz",
-    "capturedAt": "2026-11-20",
+    "capturedAt": "2026-12-28",
     "collections": [
       {
         "name": "Semantic",
@@ -11,7 +11,7 @@
           "Light",
           "Dark"
         ],
-        "count": 177
+        "count": 181
       },
       {
         "name": "Typography",
@@ -25,7 +25,7 @@
         "modes": [
           "Value"
         ],
-        "count": 143
+        "count": 145
       },
       {
         "name": "Pointer",
@@ -33,10 +33,10 @@
           "Fine",
           "Coarse"
         ],
-        "count": 9
+        "count": 22
       }
     ],
-    "total": 359
+    "total": 378
   },
   "fields": [
     "figma",
@@ -542,6 +542,20 @@
       "--category-amber",
       "#b45309",
       "#f3ae51"
+    ],
+    [
+      "typography/small-text/font-size",
+      "Pointer",
+      "--text-xs",
+      12,
+      12
+    ],
+    [
+      "typography/small-text/line-height",
+      "Pointer",
+      "--text-xs--line-height",
+      16,
+      16
     ]
   ],
   "figmaOnly": {
@@ -575,7 +589,6 @@
       "color/fill/destructive-subtle-hover",
       "color/fill/success-solid",
       "color/fill/success-subtle",
-      "color/fill/sunken",
       "color/fill/warning-solid",
       "color/fill/warning-subtle",
       "color/icon",
@@ -616,7 +629,6 @@
       "sizing/checkbox/box",
       "sizing/control/default",
       "sizing/control/icon-md",
-      "sizing/control/icon-sm",
       "sizing/control/icon-xs",
       "sizing/control/lg",
       "sizing/control/sm",
@@ -690,7 +702,13 @@
       "z-index/overlay",
       "z-index/popover",
       "z-index/sticky",
-      "z-index/toast"
+      "z-index/toast",
+      "color/fill/field",
+      "brand/primary-pressed",
+      "color/fill/brand-solid-pressed",
+      "color/fill/outline",
+      "color/fill/outline-hover",
+      "color/field/fill"
     ],
     "Primitives": [
       "border-width/0",
@@ -787,7 +805,6 @@
       "color/Umber/900",
       "color/Umber/950",
       "color/White/alpha-10",
-      "color/White/alpha-12",
       "color/White/alpha-36",
       "color/White/alpha-8",
       "opacity/0",
@@ -826,7 +843,10 @@
       "spacing/84",
       "spacing/88",
       "spacing/92",
-      "spacing/96"
+      "spacing/96",
+      "color/White/alpha-18",
+      "color/Green/1000",
+      "color/White/alpha-0"
     ],
     "Pointer": [
       "sizing/control/height",
@@ -837,7 +857,18 @@
       "sizing/reaction/icon",
       "sizing/slider/control",
       "sizing/slider/thumb-rest",
-      "space/reaction/gap"
+      "space/reaction/gap",
+      "sizing/control/height-sm",
+      "sizing/switch/track-width",
+      "sizing/switch/track-height",
+      "sizing/switch/thumb",
+      "sizing/checkbox/box",
+      "sizing/menu/row-height",
+      "sizing/select/option-height",
+      "sizing/menu/trigger-icon",
+      "sizing/pill/height",
+      "typography/control-sm/font-size",
+      "sizing/control/icon-sm"
     ]
   }
 }
