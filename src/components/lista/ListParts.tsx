@@ -323,7 +323,11 @@ export function SheetActions({ groups, onDone }: { groups: MenuGroup[]; onDone: 
                 type="button"
                 disabled={busy || action.disabled}
                 onClick={() => run(action)}
-                className={cn(SHEET_ROW, action.destructive && "text-destructive")}
+                className={cn(
+                  SHEET_ROW,
+                  action.destructive &&
+                    "text-destructive hover:text-destructive-foreground active:text-destructive-foreground",
+                )}
               >
                 {Icon ? <Icon className="size-4 shrink-0" aria-hidden /> : <span aria-hidden className="size-4 shrink-0" />}
                 <span className="min-w-0 flex-1">{action.label}</span>

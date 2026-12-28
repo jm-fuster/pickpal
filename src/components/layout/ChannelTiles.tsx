@@ -74,7 +74,9 @@ export function ChannelTile({
         <span
           className={cn(
             "text-xs font-normal [overflow-wrap:anywhere]",
-            detailTone === "error" ? "text-destructive" : "text-muted-foreground",
+            // Este aviso sale con la tarjeta marcada, o sea sobre `bg-muted`: ahí
+            // el rojo de los errores no llega a 4,5:1.
+            detailTone === "error" ? "text-destructive-foreground" : "text-muted-foreground",
           )}
         >
           {detail}

@@ -201,7 +201,7 @@ export function ApiKeysSection() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="shrink-0 text-destructive"
+                  className="shrink-0 text-destructive hover:text-destructive-foreground active:text-destructive-foreground"
                   aria-label={`${expired ? "Quitar" : "Revocar"} la clave «${k.name}»`}
                   onClick={() => setRevoking({ keyId: k.keyId, name: k.name })}
                 >

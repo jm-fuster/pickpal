@@ -86,7 +86,11 @@ export function ActionMenu({
                   <button
                     key={action.label}
                     type="button"
-                    className={cn(ITEM, action.destructive && "gap-2 text-destructive")}
+                    className={cn(
+                      ITEM,
+                      action.destructive &&
+                        "gap-2 text-destructive hover:text-destructive-foreground active:text-destructive-foreground focus-visible:text-destructive-foreground",
+                    )}
                     disabled={busy || action.disabled}
                     onClick={() => run(action)}
                   >

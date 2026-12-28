@@ -173,10 +173,12 @@
   --accent: oklch(0.93 0.03 78);
   --accent-foreground: oklch(0.4014 0.0404 51.47);
   --destructive: oklch(0.55 0.2 28);
-  /* El rojo del texto del botón `destructive`, que va sobre su propio tinte:
-     más oscuro que --destructive en claro y más claro en oscuro, para dar
-     4,5:1 también en el pie de los diálogos y con el ratón encima. No es el
-     blanco sobre rojo sólido de shadcn. Mismo patrón que --primary/--brand. */
+  /* El rojo del texto que no va sobre un fondo neutro: el del botón
+     `destructive`, encima de su propio tinte, y el de los textos rojos sin
+     fondo mientras tienen detrás el beige del hover. Más oscuro que
+     --destructive en claro y más claro en oscuro, para dar 4,5:1 en los dos.
+     No es el blanco sobre rojo sólido de shadcn. Mismo patrón que
+     --primary/--brand. */
   --destructive-foreground: oklch(0.51 0.19 28);
   --warning: oklch(0.5553 0.1455 49);
   --category-amber: oklch(0.5553 0.1455 49);

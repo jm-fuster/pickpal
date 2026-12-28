@@ -150,7 +150,7 @@ export function ListReaders({ listId, forName }: { listId?: Id<"managedLists">; 
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="shrink-0 text-destructive hover:text-destructive"
+                    className="shrink-0 text-destructive hover:text-destructive-foreground active:text-destructive-foreground"
                     onClick={() => setRemoving({ shareId: r.shareId, label })}
                   >
                     Quitar

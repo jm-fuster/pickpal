@@ -160,7 +160,7 @@ export default function ManagedListPage({ params }: { params: Promise<{ listId: 
           <Button
             variant="ghost"
             size="sm"
-            className="text-destructive hover:text-destructive"
+            className="text-destructive hover:text-destructive-foreground active:text-destructive-foreground"
             onClick={() => setConfirmDelete(true)}
           >
             Borrar la lista
