@@ -255,6 +255,8 @@ Todo verificado contra el código, no inventado: el label baja a 12px porque los
 
 ### Preparación para Figma Community (10-sep-2026)
 
+> Registro histórico: el archivo salió de Community el 28-dic-2026. Ver «El archivo sale de Figma Community».
+
 El archivo pasa de librería interna a archivo publicable. Lo que cambió, y las decisiones que lo sostienen.
 
 **Estructura: 40 → 47 páginas, en cinco bloques.** `Cover`, `Start here`, `About PickPal`, divisor, `FOUNDATIONS` con `01 · Color`, `02 · Typography`, `03 · Space, Radius & Elevation` y `04 · Iconography`, divisor, `COMPONENTS · ATOMS` con sus 10, `COMPONENTS · MOLECULES` con sus 20, divisor, `APPENDIX` con `Design decisions` y `Changelog`. Antes las 30 páginas de componente iban en una sola tirada alfabética con átomos y moléculas entremezclados: el índice los separaba y el orden de páginas no. **Renombrar y reordenar una página no toca ningún enlace del índice**, porque los 37 son `hyperlink` de tipo `NODE` a un id de página; lo que no se actualiza solo es el rótulo, que es texto aparte.
@@ -449,6 +451,8 @@ La lista compartida ([`docs/encargo-lista.md`](encargo-lista.md)) se dibuja en l
 **Divergencias asumidas.** «Lo regalo yo» va sin el icono `Gift` y «Regalado» sin `Check`, porque los huecos de icono de `Button` y `Badge` siguen siendo rectángulos (el pendiente de siempre). «Entendido» es `Button` Sm: el código usa `xs` y la librería no tiene ese tamaño. Ya no queda ninguna pantalla de la función sin dibujar. Para que nada de esto llegue a la versión de Community hay que publicar una actualización desde Figma.
 
 ### Pasada de portfolio para Figma Community (11-sep-2026)
+
+> Registro histórico, igual que el formulario, la descripción y el carrusel de más abajo: el archivo salió de Community el 28-dic-2026. Ver «El archivo sale de Figma Community».
 
 El archivo se auditó con tres criterios del usuario —que no dependa del código, que lo entienda alguien que no conoce el proyecto, y sin datos que sobren ni información plana— y el mismo día se ejecutó la pasada. El diagnóstico, en una frase: el archivo era sólido por dentro pero estaba encuadrado como *espejo de un repositorio privado* y lo decía unas doscientas veces. Versión con nombre guardada antes del primer cambio: «Before the Community pass».
 
@@ -2746,7 +2750,7 @@ Lista de cosas que sé que faltan o que no han recibido pasada todavía. Se irá
 - [x] ~~**Color principal de Clerk**~~ → resuelto el 20-oct-2026 en los dos entornos (Account Portal → Customization → Appearance; la Backend API no tiene endpoint para el tema). Pasa del morado por defecto `#6c47ff` a `#A44C1D` (`--brand-secondary`) en claro, porque con el texto blanco de los botones da 5,8:1. En oscuro va `#C56A3E` (`--secondary`): sobre el fondo `#1F1F23`, `#A44C1D` dejaba los enlaces en 2,8:1, y `#C56A3E` los deja en 4,3:1 con el texto blanco de los botones en 3,8:1. `display_config.theme.general.color` devuelve `#A44C1D` en las dos instancias.
 - [x] ~~**Capturas de la app del README con el logo viejo**~~ → resuelto el 20-oct-2026: las siete (`agenda-*`, `gifts-*`, `people-light`, `person-light`, `settings-light`) repetidas con `node scripts/screenshots.mjs --auth --base http://localhost:3210`, contra un `next build` local y la cuenta de ejemplo de siempre (Marta, Andrés y Lucía, con el correo tapado). Solo cambia el logo.
 - [x] ~~**Controles propios por debajo de 44 en táctil**~~ → resuelto el 20-nov-2026 con la utilidad `touch-target`, zonas asimétricas en la cabecera de la ficha y filas que crecen a 44 donde iban apretadas; ver Accesibilidad · Áreas táctiles. «Ver el regalo» medía 24, no 40, y «Faltan sus marcas.» (24) no estaba en la lista. Las casillas de Ajustes miden 16, pero su `<label>` ocupa la fila entera y no cuentan. Sin probar todavía en un móvil real.
-- [x] ~~**«Touch & fit» en el Figma**~~ → resuelto el 21-oct-2026 con la colección `Pointer` (ver «Figma — arquitectura de variables · Colección `Pointer`»): componentes, pulgares de la tarjeta, Dialog y los 42 marcos táctiles de `Screens & prototype`, en claro y oscuro. **Sigue en pie**: publicar la librería para que la colección nueva llegue a los consumidores. (El Playground se quitó el 20-nov-2026.)
+- [x] ~~**«Touch & fit» en el Figma**~~ → resuelto el 21-oct-2026 con la colección `Pointer` (ver «Figma — arquitectura de variables · Colección `Pointer`»): componentes, pulgares de la tarjeta, Dialog y los 42 marcos táctiles de `Screens & prototype`, en claro y oscuro. La librería se publicó después, con la colección nueva (comprobado el 28-dic-2026). (El Playground se quitó el 20-nov-2026.)
 - [ ] **Footer global**: minimal por ahora. Decidir si crece o se queda así. La revisión de la landing del 19-oct-2026 echó en falta un contacto o una forma de dar opinión, siendo una beta.
 - [x] **Lo que dejó abierto la revisión de la landing (19-oct-2026)**: ~~el capítulo 2 nombra «la campana» y ninguna réplica la enseña~~; ~~sin `:has()`, la casilla del selector cambia pero las tarjetas se quedan en «Producto físico» (parece roto, no una caída elegante)~~ (resuelto el 20-nov-2026: sin `:has()` el `fieldset` del filtro no se enseña y queda la mezcla de «Todas», `landing.css`); ~~`name="faq"` impide tener dos respuestas abiertas para compararlas~~ (resuelto el 20-nov-2026, Jorge eligió quitarlo); ~~en oscuro, el disco del hero con `dark:opacity-70` se lee gris turbio; y en el móvil las teselas del hero van de tres en tres con títulos de tres líneas~~. Los tres, aprobados por Jorge en localhost el 20-nov-2026: la réplica del capítulo 2 enseña la campana, el disco oscuro es `chart-3` al 15 % y las teselas van en carrusel por debajo de `@sm`. En el Figma, las seis landings de `Screens & prototype` igual (versión «Landing: bell, dark disc, mobile tiles»): la escena de la campana usa instancias de `Logo` (Sm), `Bell Trigger` (Count, «1») y `Notification Popover` (List, con una sola fila); el disco oscuro va en `color/bg/category/3` con la opacidad del 15 % en el óvalo, porque la de un relleno ligado no se conserva, y el marco del disco vuelve al 100 %; en el móvil, las teselas de `OccasionCard` (hero y capítulo 3) van a 144 px en una fila que recorta. De paso se arregló `Notification Popover` en la librería: su borde y la línea bajo la cabecera iban en `color/text` al 100 % (la opacidad del 10 % se perdía) y ahora van en `color/border`, como el `ring`/`border` del código. Fraunces + Geist sobre crema, que el detector marca como combinación de moda, es del sistema y no se toca por la landing.
 - [ ] **Skeletons consistentes**: todos en `rounded-2xl` y `border-dashed`, pero verificar dimensiones uniformes.
@@ -2867,7 +2871,7 @@ Primera pasada sobre la lista «Cambios del código que faltan en el Figma» del
 
 **Lo que falta.**
 
-- Publicar la librería y actualizar Community (portada y carrusel exportados de nuevo). Los rótulos dicen ya «v1.3 · December 2026», también el chip de la cabecera de `Screens & prototype`.
+- ~~Publicar la librería y actualizar Community~~ → la librería está publicada y al día, y el archivo salió de Community el 28-dic-2026 (ver «El archivo sale de Figma Community»). Los rótulos dicen «v1.3 · December 2026», también el chip de la cabecera de `Screens & prototype`.
 - El `Sidebar` entero no es componente (sí `Sidebar Link`, con su `Collapsed`).
 - Capturas de los README: rehechas el 13-dic con `scripts/screenshots.mjs --auth --person Marta` (lista en claro y oscuro, ficha, ideas en claro y oscuro). Las `agenda-*` se borran. `settings-light.png` no se usa en los README y sigue siendo la de octubre.
 
@@ -2908,7 +2912,7 @@ Repaso del archivo entero después de las tandas de arriba. Punto de vuelta atr�
 
 ### La historia y los iconos, a diciembre (22-dic-2026)
 
-Punto de vuelta atrás: «Antes de los nueve iconos y la historia de diciembre (Claude)». Versión: «Nueve iconos y la historia, a diciembre (Claude)». Falta republicar la librería y Community.
+Punto de vuelta atrás: «Antes de los nueve iconos y la historia de diciembre (Claude)». Versión: «Nueve iconos y la historia, a diciembre (Claude)». La librería se publicó después, y el archivo salió de Community el 28-dic-2026.
 
 - **Nueve iconos nuevos** en `04 · Iconography`, con el trazado de `lucide-react` 1.94.0: `arrow-up`, `arrow-down`, `cake-slice`, `download`, `image-off`, `image-plus`, `list-plus`, `sticky-note` y `undo-2`. Son 93, y la rejilla vuelve a ir en orden alfabético (`share-2`, `log-out` y `minus` estaban al final).
 - **Once retirados, sin borrar.** Al comparar la librería con los imports de `src/` salieron once que el código ya no usa: `bell`, `calendar-x-2`, `hand-heart`, `menu`, `repeat-2`, `ruler`, `sparkles`, `star`, `thumbs-down`, `thumbs-up` y `user-round`. Lo dice su descripción, con el mes. Los textos del archivo pasan de «84, los que usa el producto» a «93: 82 en uso y 11 retirados».
@@ -3324,7 +3328,7 @@ Revisando dónde seguía el logo viejo salieron las imágenes que lo llevan pint
 - **`docs/screenshots/landing-light.png` y `landing-dark.png`**: repetidas con `scripts/screenshots.mjs --base` contra producción, que ya servía el logo nuevo.
 - **Figma**: las 9 capturas de pantalla incrustadas como imagen (el carrusel «My list» de la portada, cuatro en `03 · From a date to a gift` y cuatro en `07 · What shipped, what is next`) se volvieron a exportar dentro del plugin desde sus marcos de `Screens & prototype`. Se ocultaron las capas `Hotspots` mientras se exportaba. «My list» y «Managed list» han crecido desde que se capturaron (1.216 → 1.282 y 1.212 → 1.298 px), y el carrusel enseña solo los primeros 900 px. En esos tres el relleno pasa a `CROP` y enseña la parte de arriba, para mantener el encuadre de antes. Versión «Screenshots re-exported with the new logo».
 
-Lo que queda fuera de este repositorio o pide la sesión de Jorge está en Pendientes. **Para la próxima prueba de interfaz**: se crea otra vez una página `Playground` al final, tras un separador, y se borra antes de cada publicación en Community. Las menciones al Playground en este documento son históricas.
+Lo que queda fuera de este repositorio o pide la sesión de Jorge está en Pendientes. **Para la próxima prueba de interfaz**: se crea otra vez una página `Playground` al final, tras un separador. Desde el 28-dic-2026 el archivo se abre con un enlace de solo lectura, así que quien lo tenga ve esa página mientras exista. Las menciones al Playground en este documento son históricas.
 
 ## La lista de espera se queda en la app (21-oct-2026)
 
@@ -3360,6 +3364,20 @@ La pregunta «¿Puedo entrar ya?» de la landing describe este flujo. **Si se ab
 **En el Figma, desde el 22-dic-2026.** Las seis landings de `Screens & prototype` (1440, 1024 y 390, en claro y en oscuro) llevan todo lo de esta sección, comparadas con capturas de producción. Diferencias a propósito: los titulares van en Fraunces SemiBold, porque Figma no ofrece el corte Medium de la web; la quinta pregunta sale abierta; y «Lo regalas tú» de Mi lista es un botón local con un velo dentro. El menú y el sello del capítulo 3 están ocultos en su capa, como fotogramas de la escena.
 
 **Los regalos a medias, solo en Preguntas (22-dic-2026).** «¿Puedo llevar una ficha a medias con alguien?» cuenta también que se puede apuntar a un regalo y que el precio se divide. Sin sección ni réplica: la historia de Marta va de una persona que regala. En el Figma, la pregunta está en las seis landings, abierta para que se lea la respuesta (las demás siguen plegadas).
+
+---
+
+## El archivo sale de Figma Community (28-dic-2026)
+
+Estuvo publicado desde el 19-sep-2026. Community publica todo lo gratuito con CC BY 4.0, que deja copiarlo y reutilizarlo con atribución, y el código tiene todos los derechos reservados desde el 23-sep-2026: ahora el archivo también. Quien lo duplicó mientras estuvo allí conserva su copia y ese permiso.
+
+- **Cómo se abre**: con un [enlace de solo lectura](https://www.figma.com/design/4hQt4BnsEluKsYk5qbKkCz/PickPal?node-id=34-854) que empieza por la portada.
+- **Es el archivo de trabajo, no una copia publicada**: lo que cambia se ve al momento, también una página `Playground` a medias.
+- **Licencia**: «Start here» (el paso 1 de «How to use it» y los créditos) dice «All rights reserved». El crédito a Natalia Spivak se queda, porque lo exige la CC BY 4.0 de su dibujo. Versiones: «Before the licence change» y «All rights reserved, view only».
+- **Librería**: publicada y al día (146 componentes, 29 estilos y las cuatro colecciones, comprobado con `getPublishStatusAsync()`).
+- **Renombrar vuelve a costar poco hacia fuera**: la ventana se cerró el 19-sep-2026 por las copias que se hacían desde Community. Ahora solo hay que volver a publicar la librería.
+- **Ya no se usan** el formulario, las descripciones, las etiquetas ni el carrusel de Community.
+- **Falta dibujar** los dos apartados nuevos de Ajustes: «Acceso para otras apps» e «Inteligencia artificial».
 
 ---
 
