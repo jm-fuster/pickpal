@@ -11,7 +11,7 @@
           "Light",
           "Dark"
         ],
-        "count": 181
+        "count": 183
       },
       {
         "name": "Typography",
@@ -25,7 +25,7 @@
         "modes": [
           "Value"
         ],
-        "count": 145
+        "count": 147
       },
       {
         "name": "Pointer",
@@ -36,7 +36,7 @@
         "count": 22
       }
     ],
-    "total": 378
+    "total": 382
   },
   "fields": [
     "figma",
@@ -556,6 +556,20 @@
       "--text-xs--line-height",
       16,
       16
+    ],
+    [
+      "color/text/on-destructive-subtle",
+      "Semantic",
+      "--destructive-foreground",
+      "#ba1f1c",
+      "#fd968f"
+    ],
+    [
+      "color/icon/on-destructive-subtle",
+      "Semantic",
+      "--destructive-foreground",
+      "#ba1f1c",
+      "#fd968f"
     ]
   ],
   "figmaOnly": {
@@ -846,7 +860,9 @@
       "spacing/96",
       "color/White/alpha-18",
       "color/Green/1000",
-      "color/White/alpha-0"
+      "color/White/alpha-0",
+      "color/Red/1000",
+      "color/Red/750"
     ],
     "Pointer": [
       "sizing/control/height",

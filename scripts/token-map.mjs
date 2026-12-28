@@ -391,7 +391,7 @@ if (conflicts.length) {
 
 w("## Espejados");
 w();
-w("Las 67 variables de Figma con `codeSyntax.WEB` relleno, que es el puente que Figma trae de serie.");
+w(`Las ${rows.length} variables de Figma con \`codeSyntax.WEB\` relleno, que es el puente que Figma trae de serie.`);
 w("Valores: `Figma / código`. `≈` = mismo color, ±1 por canal del ida y vuelta oklch↔hex.");
 w();
 w("| Variable Figma | Colección | Custom property | Origen del valor | Light | Dark |");

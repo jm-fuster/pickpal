@@ -403,7 +403,7 @@ properties reales de `src/app/globals.css`, escribe la tabla de correspondencias
 aparece una divergencia, una entrada obsoleta del registro o un conflicto que no esté
 declarado en `design/token-divergences.json`. Una
 comprobación que está siempre en rojo enseña a ignorarla, así que todo lo que decidimos
-tolerar tiene que estar escrito con su motivo al lado. Ahora mismo: 71 variables
+tolerar tiene que estar escrito con su motivo al lado. Ahora mismo: 75 variables
 espejadas y cero divergencias sin declarar.
 
 Otras dos cosas que salieron de hacerlo bien:

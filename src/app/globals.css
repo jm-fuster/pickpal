@@ -23,6 +23,7 @@
   --color-field-disabled: var(--field-disabled);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
   --color-category-amber: var(--category-amber);
   --color-accent-foreground: var(--accent-foreground);
@@ -172,6 +173,11 @@
   --accent: oklch(0.93 0.03 78);
   --accent-foreground: oklch(0.4014 0.0404 51.47);
   --destructive: oklch(0.55 0.2 28);
+  /* El rojo del texto del botón `destructive`, que va sobre su propio tinte:
+     más oscuro que --destructive en claro y más claro en oscuro, para dar
+     4,5:1 también en el pie de los diálogos y con el ratón encima. No es el
+     blanco sobre rojo sólido de shadcn. Mismo patrón que --primary/--brand. */
+  --destructive-foreground: oklch(0.51 0.19 28);
   --warning: oklch(0.5553 0.1455 49);
   --category-amber: oklch(0.5553 0.1455 49);
   --border: oklch(0.88 0.025 75);
@@ -212,6 +218,7 @@
   --accent: oklch(0.28 0.022 78);
   --accent-foreground: oklch(0.94 0.012 80);
   --destructive: oklch(0.7 0.18 25);
+  --destructive-foreground: oklch(0.78 0.125 25);
   --warning: oklch(0.7993 0.1349 71.71);
   --category-amber: oklch(0.7993 0.1349 71.71);
   --border: oklch(1 0 0 / 10%);

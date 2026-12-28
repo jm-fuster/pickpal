@@ -415,7 +415,7 @@ properties in `src/app/globals.css`, writes the correspondence table to
 divergences, stale registry entries or conflicts that have not been declared in
 `design/token-divergences.json`. A
 check that goes permanently red teaches you to ignore it, so anything we chose to
-live with has to be written down with a reason next to it. The current state is 71
+live with has to be written down with a reason next to it. The current state is 75
 variables mirrored and zero undeclared divergences.
 
 Two other things that came out of doing it properly:

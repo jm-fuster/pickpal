@@ -2,30 +2,30 @@
 
 <!-- GENERADO por scripts/token-map.mjs. No editar a mano: se regenera. -->
 
-Figma: **PickPal · Product case study & design system** · volcado del 2026-12-28 · 378 variables.
+Figma: **PickPal · Product case study & design system** · volcado del 2026-12-28 · 382 variables.
 Código: [`src/app/globals.css`](../src/app/globals.css).
 
 Este documento responde a una sola pregunta: **¿dónde dicen Figma y el código cosas distintas?**
-No genera CSS desde Figma — solo 73 de las 378 variables tienen contraparte en código
-y las otras 305 no deben tenerla, así que un generador aplanaría el criterio en vez de aplicarlo.
+No genera CSS desde Figma — solo 75 de las 382 variables tienen contraparte en código
+y las otras 307 no deben tenerla, así que un generador aplanaría el criterio en vez de aplicarlo.
 
 ## Resumen
 
 | | Nº |
 |---|---|
-| Espejados (Figma ↔ código) | 73 |
-| … de acuerdo | 73 |
+| Espejados (Figma ↔ código) | 75 |
+| … de acuerdo | 75 |
 | … iguales salvo redondeo oklch↔hex | 0 |
 | … en divergencia **ya declarada** | 0 |
 | … en divergencia **nueva, sin declarar** | 0 |
 | Props del código que varias variables de Figma reclaman con valores distintos | 0 |
 | Solo-código (sin variable en Figma) | 8 |
 | Solo-Figma · capa Semantic (decisión pendiente) | 149 |
-| Solo-Figma · Primitives (por diseño: ocultos al publicar) | 136 |
+| Solo-Figma · Primitives (por diseño: ocultos al publicar) | 138 |
 
 ## Espejados
 
-Las 67 variables de Figma con `codeSyntax.WEB` relleno, que es el puente que Figma trae de serie.
+Las 75 variables de Figma con `codeSyntax.WEB` relleno, que es el puente que Figma trae de serie.
 Valores: `Figma / código`. `≈` = mismo color, ±1 por canal del ida y vuelta oklch↔hex.
 
 | Variable Figma | Colección | Custom property | Origen del valor | Light | Dark |
@@ -103,6 +103,8 @@ Valores: `Figma / código`. `≈` = mismo color, ±1 por canal del ida y vuelta 
 | `color/icon/category/3` | Semantic | `--category-amber` | :root / .dark | ✅ #b45309 / #b45309 | ✅ #f3ae51 / #f3ae51 |
 | `typography/small-text/font-size` | Pointer | `--text-xs` | — | — 12 / — | — 12 / — |
 | `typography/small-text/line-height` | Pointer | `--text-xs--line-height` | — | — 16 / — | — 16 / — |
+| `color/text/on-destructive-subtle` | Semantic | `--destructive-foreground` | :root / .dark | ✅ #ba1f1c / #ba1f1c | ✅ #fd968f / #fd968f |
+| `color/icon/on-destructive-subtle` | Semantic | `--destructive-foreground` | :root / .dark | ✅ #ba1f1c / #ba1f1c | ✅ #fd968f / #fd968f |
 
 ## Solo-código
 
@@ -147,7 +149,7 @@ Mientras no se decida, ni Figma ni el código están completos.
 | `border-width/` | 3 | `border-width/default`, `border-width/focus`, `border-width/strong` |
 | `color/bg/` | 1 | `color/bg/subtle` |
 
-### Primitives — 136 variables, y está bien así
+### Primitives — 138 variables, y está bien así
 
 Los primitivos tienen scope vacío y están ocultos al publicar: no viajan a los archivos que
 consumen la librería y no deben aparecer en el CSS. El código consume la capa semántica, no la rampa.
@@ -156,8 +158,8 @@ Los 9 `radius/*` que sí cruzan son la excepción documentada.
 | Grupo | Nº |
 |---|---|
 | `spacing/` | 29 |
+| `color/Red/` | 15 |
 | `color/Terracotta/` | 14 |
-| `color/Red/` | 13 |
 | `color/Green/` | 12 |
 | `color/Amber/` | 11 |
 | `color/Bronze/` | 11 |
