@@ -187,7 +187,7 @@ export function AiKeySettings() {
   return (
     <section id="ia" className="space-y-4 rounded-xl border p-5">
       <div className="space-y-1">
-        <h2 className="text-sm font-medium">Inteligencia artificial</h2>
+        <h2 className="font-sans text-sm font-medium">Inteligencia artificial</h2>
         <p className="text-xs text-muted-foreground">
           {mine
             ? "Las ideas de tus fichas salen de tu cuenta y las paga tu clave, hasta 30 tandas al día. En las fichas que te comparten se sigue usando la versión gratuita: la ficha es de quien te la comparte. Ahí el límite es de 10 tandas al día, y cuentan también las que hagas con tu clave. Si compartes una tuya, lo que escriban en ella también va a tu proveedor cuando pides ideas."

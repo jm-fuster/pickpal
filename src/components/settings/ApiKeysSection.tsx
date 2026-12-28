@@ -56,6 +56,10 @@ const fecha = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short",
 const CHECK_ROW =
   "flex items-start gap-2 rounded-lg border px-3 py-2 text-sm cursor-pointer press press-soft pointer-coarse:min-h-12 pointer-coarse:gap-3 pointer-coarse:text-base";
 const CHECKBOX = "mt-0.5 size-4 rounded border-input accent-primary pointer-coarse:size-[22px]";
+// Las filas de listas son de una sola línea: en táctil, a 48 de alto, el nombre
+// y la casilla quedaban pegados arriba.
+const LIST_ROW = cn(CHECK_ROW, "pointer-coarse:items-center");
+const LIST_CHECKBOX = cn(CHECKBOX, "pointer-coarse:mt-0");
 
 async function copy(text: string, what: string) {
   try {
@@ -257,15 +261,15 @@ export function ApiKeysSection() {
 
             <fieldset className="space-y-1.5">
               <legend className="text-sm font-medium">En qué listas</legend>
-              <label className={CHECK_ROW}>
-                <input type="checkbox" className={CHECKBOX} checked={ownList} onChange={() => setOwnList((v) => !v)} />
+              <label className={LIST_ROW}>
+                <input type="checkbox" className={LIST_CHECKBOX} checked={ownList} onChange={() => setOwnList((v) => !v)} />
                 <span className="font-medium">Mi lista</span>
               </label>
               {managed?.map((l) => (
-                <label key={l.listId} className={CHECK_ROW}>
+                <label key={l.listId} className={LIST_ROW}>
                   <input
                     type="checkbox"
-                    className={CHECKBOX}
+                    className={LIST_CHECKBOX}
                     checked={managedIds.includes(l.listId)}
                     onChange={() => toggleManaged(l.listId)}
                   />
@@ -276,6 +280,8 @@ export function ApiKeysSection() {
 
             <div className="space-y-1.5">
               <p className="text-sm font-medium" id="api-key-expiry">Caduca en</p>
+              {/* En el móvil se reparten la fila: con su ancho natural, a 390
+                  «1 año» no cabía por 1,5 px y bajaba bajo el pie del diálogo. */}
               <div role="group" aria-labelledby="api-key-expiry" className="flex flex-wrap gap-2">
                 {EXPIRY_OPTIONS.map((opt) => (
                   <button
@@ -284,7 +290,7 @@ export function ApiKeysSection() {
                     aria-pressed={days === opt.days}
                     onClick={() => setDays(opt.days)}
                     className={cn(
-                      "inline-flex h-8 items-center rounded-full border px-3 text-sm press pointer-coarse:h-10 pointer-coarse:px-3.5 pointer-coarse:text-[15px]",
+                      "inline-flex h-8 grow items-center justify-center rounded-full border px-1 text-sm press sm:grow-0 sm:px-3 pointer-coarse:h-10 pointer-coarse:text-[15px] pointer-coarse:sm:px-3.5",
                       days === opt.days
                         ? "border-foreground bg-foreground text-background"
                         : "border-border hover:bg-muted active:bg-muted",

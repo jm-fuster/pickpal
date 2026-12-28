@@ -296,7 +296,7 @@ export default function SettingsPage() {
       </section>
 
       <section className="space-y-3 rounded-xl border p-5">
-        <h2 className="text-sm font-medium">Avisos</h2>
+        <h2 className="font-sans text-sm font-medium">Avisos</h2>
         <div>
           <p className="text-xs font-medium text-muted-foreground">¿De qué?</p>
           <div className="flex items-center justify-between gap-3">
