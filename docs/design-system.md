@@ -496,6 +496,8 @@ Carrusel, nueve imágenes en este orden: portada; Agenda de escritorio en claro;
 
 ### El archivo pasa a caso de producto (11-sep-2026, tarde)
 
+**Así fue hasta el 28-dic-2026.** Desde ese día el archivo es solo el sistema de diseño: ver «El archivo se queda en sistema de diseño».
+
 La pasada de portfolio dejó un sistema de diseño presentable, y el usuario señaló lo que le faltaba: **el proyecto tiene que vivir en el Figma como proceso, del origen del problema a la solución**, no solo como catálogo. Se acordó un bloque **Story** de siete páginas delante del sistema, que se queda entero como capítulo «cómo lo construí». Los hechos salen de la página del caso en jorgemolinafuster.com/work/pickpal (origen, beta de diez personas de 24 a 58 años desde el 11 de mayo, unas cuarenta observaciones, cuatro cambios, tres aprendizajes) y del repositorio (430 commits del 24 de abril al 11 de septiembre; por mes 2 · 257 · 79 · 29 · 51 · 12). Cada afirmación de producto se comprobó contra el código antes de escribirla: la memoria de categorías descartadas, la cuota que devuelve el fallo, los cuatro tipos de regalo, las once tiendas y los datos mínimos al proveedor de IA existen tal cual.
 
 **Estructura nueva.** `Cover` · `Start here` · divisor · `STORY` · `01 · The problem` · `02 · Decisions before design` · `03 · From a date to a gift` · `04 · What the beta changed` · `05 · Paths not taken` · `06 · Making it hold up` · `07 · What shipped, what is next` · `Screens & prototype` · divisor · `FOUNDATIONS` … El archivo pasa de 47 a **55 páginas**. **About PickPal desaparece como página**: sus bloques se mudan intactos, con sus estilos y sus enlaces, a las páginas nuevas (`Design principles`, `The palette has a reason` y `Type and measure` a la 02; `How it works` a la 03, reescrito como «Four steps»; `Stack` a la 07), y se borran su cabecera y la tabla «What this file covers», cuyo contenido ya vivía en Start here. Las siete páginas usan la geometría de About (sección 1120, marco 1040 con relleno 40, contenido 960, hueco 64) y solo estilos de la escala: `Eyebrow/Section` en terracota, `Heading/Heading 1`, `Body/Body 2` para la entradilla, `Body/Body 3` para la prosa, `Heading/Heading 4` para las secciones, `Label/Label 1` + `Body/Body 4` en las tarjetas, `Mono/Table` en las tablas. Cero textos sin estilo en el bloque.
@@ -1527,7 +1529,7 @@ Geist y Fraunces se cargan en [`src/app/layout.tsx`](../src/app/layout.tsx), se 
 - **Títulos dentro de una tarjeta**: un subgrupo («El resto») o la caja de un formulario en línea («Añadir evento», «Editar regalo», «Apuntar algo») llevan `text-sm font-medium` en la sans. Una etiqueta de campo es un `Label`, sin clases propias.
 - **Sin versalitas espaciadas.** Hasta el 2-nov-2026, cada tarjeta empezaba con `text-xs uppercase tracking-[0.18em]` y, a menudo, un icono lucide de 14 delante: 22 usos en 19 archivos, con tres espaciados distintos (0,12, 0,18 y 0,2 em). Era la marca más visible de interfaz hecha con IA, y se probó en el Playground del Figma (`Playground · Titles & people`) antes de quitarla. En el Figma se hizo el mismo día:
   - en `Screens & prototype` los títulos en versalitas (unos 200, en las pantallas, los estados y las réplicas de la landing) pasan a texto local en Fraunces SemiBold 16/24, sin icono, y «Lo que vas a regalar» lleva su `Count`;
-  - los tres estilos `Eyebrow/` se quedan, porque rotulan la documentación del propio archivo (cabeceras de página, páginas Story, el apéndice), y su descripción dice ya que no tienen uso en el producto.
+  - los tres estilos `Eyebrow/` se quedan, porque rotulan la documentación del propio archivo (cabeceras de página, franjas de cifras, el apéndice), y su descripción dice ya que no tienen uso en el producto.
 
   Versión con nombre: «Card titles and Person Card».
 
@@ -3393,7 +3395,7 @@ Punto de vuelta atrás: «Before the two new Settings sections». Versión: «Se
 
 - **`Screens · Settings states`**, sección nueva al final, con 30 marcos en claro y en oscuro. A 1440: «Inteligencia artificial» sin clave, con clave propia y con sus dos confirmaciones; «Acceso para otras apps» con la lista de claves, «Nueva clave», «Copia la clave ahora» y la confirmación de revocar. A 390, lo mismo sin las dos confirmaciones de la IA y con un marco más, el del gasto y los topes. Son 210 marcos.
 - **`Screen · Settings`** (escritorio, claro y oscuro) lleva los dos apartados, en el orden de la app. De paso entran «Descargar mis datos», el texto de «Eliminar cuenta» y el icono de «Cerrar sesión», que faltaban.
-- **Dos iconos nuevos** en `04 · Iconography`, con el trazado de `lucide-react`: `copy` y `key-round`. Son 95: 84 en uso y 11 retirados. Llegan a la librería la próxima vez que se publique.
+- **Dos iconos nuevos** en `04 · Iconography`, con el trazado de `lucide-react`: `copy` y `key-round`. Son 95: 84 en uso y 11 retirados.
 - **Las claves, los importes y las direcciones son de ejemplo.**
 - **El título de los diálogos nuevos va en Fraunces**, como en el código. Los demás se igualaron después: ver la sección siguiente.
 - **Sin dibujar**: «Cambiar clave», y Ajustes entera a 390 y a 1024.
@@ -3410,7 +3412,7 @@ Aprobado por Jorge. Al poner los diálogos nuevos de Ajustes al lado de la app s
 - **Variables**: 378. Nuevas: `color/White/alpha-0`, `color/fill/outline`, `color/fill/outline-hover`, `color/field/fill` y, en `Pointer`, `typography/control-sm/font-size` y `sizing/control/icon-sm`, que sustituye a la de `Semantic`. Renombradas: `color/fill/sunken` es `color/fill/field`, y `color/White/alpha-12`, `alpha-18`. Un estilo de texto nuevo, `Label/Button Sm`: son 26.
 - **`Screens & prototype`**: catorce diálogos rehechos con el componente al día, el texto de los campos a 16 px en los marcos de 390 y 156 colores que en los marcos oscuros se habían quedado en su valor claro.
 - **Lo que sigue distinto**: los títulos de peso 500 van en SemiBold, porque Fraunces no trae Medium en Figma; el tinte rojo en claro es el paso más cercano de la rampa (`Red/200`), no la mezcla exacta; `Select` `Sm` tiene radio 12 y en el código 10; y el hueco entre icono y texto de `Sm` es de 4 también en táctil (6 en el código).
-- **Llega a la librería** la próxima vez que se publique.
+- **Publicada** ese mismo día.
 
 ## El texto del botón rojo (28-dic-2026)
 
@@ -3421,7 +3423,20 @@ Aprobado por Jorge. Al igualar la librería se vio que el texto del botón `dest
 - **En Figma**: `color/text/on-destructive-subtle` y `color/icon/on-destructive-subtle`, sobre dos pasos nuevos de la rampa: `Red/1000` en claro y `Red/750` en oscuro. Los llevan las 14 variantes `Destructive` de `Button` y, con ellas, los 25 botones rojos del archivo. Son 382 variables.
 - **En Figma, el texto sin fondo** no se dibuja en ningún sitio con el beige detrás, así que solo cambia la descripción de `color/text/on-destructive-subtle`. De paso, dos etiquetas de `Design decisions` que ponían `color/text/destructive` sobre el tinte pasan a ella.
 - Punto de vuelta atrás: «Before the red button label». Versiones: «The red button label has its own red» y «Plain red labels share the button red on hover».
-- **Llega a la librería** la próxima vez que se publique, junto con lo de la sección anterior.
+- **Publicado en la librería** ese mismo día, junto con lo de las dos secciones anteriores.
+
+## El archivo se queda en sistema de diseño (28-dic-2026)
+
+Decidido por Jorge. Desde el 11-sep-2026 el Figma llevaba delante un bloque `◆ STORY` de siete páginas con el caso del producto. El caso está en la web y desde allí se llega al archivo, así que se contaba dos veces. Punto de vuelta atrás: «Before the story leaves the file». Versión: «Design system only».
+
+- **Se van cinco páginas**, ninguna con componentes: `01 · The problem`, `03 · From a date to a gift`, `04 · What the beta changed`, `05 · Paths not taken` y `07 · What shipped, what is next`.
+- **Dos pasan a Foundations**, con el mismo id: `02 · Decisions before design` es ahora `00 · Principles`, y `06 · Making it hold up`, `05 · Accessibility`. El párrafo de privacidad pasa a `00 · Principles`, y «Why a one-person product has a design system», a `Start here`.
+- **Orden**, 25 páginas: `Cover` · `Start here` · `◆ FOUNDATIONS` (00 a 05) · `◆ COMPONENTS` (01 a 06) · `◆ SCREENS` (`Screens & prototype` y `Saved ideas by occasion`) · `◆ APPENDIX`.
+- **El enlace al [caso](https://jorgemolinafuster.com/work/pickpal)** está en la portada, bajo la firma, y en «Looking for the case study?», el primer bloque de `Start here`. Va sin `?lang`, porque la web se abre en el idioma de quien entra.
+- **La portada** dice «DESIGN SYSTEM», y sus cifras son las del sistema: 36 componentes, 382 variables, 95 iconos y 10 pantallas.
+- **Créditos**: un párrafo nuevo dice con qué está hecho el producto y que el código lo escribió Claude Code bajo la dirección de Jorge. Solo lo contaba la página 07.
+- **En la librería** solo cambia la descripción de `Eyebrow/Micro`, que nombraba las páginas que ya no están. Llega la próxima vez que se publique.
+- La página `Cover` no se borra ni se recrea: el enlace de la web apunta a su id.
 
 ---
 
