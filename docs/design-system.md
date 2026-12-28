@@ -3437,6 +3437,8 @@ Decidido por Jorge. Desde el 11-sep-2026 el Figma llevaba delante un bloque `◆
 - **Créditos**: un párrafo nuevo dice con qué está hecho el producto y que el código lo escribió Claude Code bajo la dirección de Jorge. Solo lo contaba la página 07.
 - **En la librería** solo cambia la descripción de `Eyebrow/Micro`, que nombraba las páginas que ya no están. Llega la próxima vez que se publique.
 - La página `Cover` no se borra ni se recrea: el enlace de la web apunta a su id.
+- **El cartel `Carousel · My list`**, que se hizo para Community, sale de la página `Cover`, y con él la sección `Community carousel`. Sigue en la versión «Design system only».
+- **El archivo se llama `PickPal · Design System`**. Los enlaces no cambian, porque van por el id. El volcado de variables se ha repetido con el nombre nuevo y sale igual: las mismas 382.
 
 ---
 

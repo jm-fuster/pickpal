@@ -2,7 +2,7 @@
 
 <!-- GENERADO por scripts/token-map.mjs. No editar a mano: se regenera. -->
 
-Figma: **PickPal · Product case study & design system** · volcado del 2026-12-28 · 382 variables.
+Figma: **PickPal · Design System** · volcado del 2026-12-28 · 382 variables.
 Código: [`src/app/globals.css`](../src/app/globals.css).
 
 Este documento responde a una sola pregunta: **¿dónde dicen Figma y el código cosas distintas?**
