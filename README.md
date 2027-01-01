@@ -245,10 +245,11 @@ cannot call `refund` and reset its own quota.
 
 ### Data and jobs
 
-Twenty Convex tables: `people`, `importantDates`, `userSettings`,
+Twenty-four Convex tables: `people`, `importantDates`, `userSettings`,
 `emailNotifications`, `pushSubscriptions`, `recommendationUsage`,
 `rateLimitBuckets`, `recommendations`, `savedIdeas`, `ideaGivers`, `giftHistory`,
-`giftAskDismissals`, `personShares`, and the seven of
+`giftAskDismissals`, `personShares`, `hiddenPeople`, `apiKeys`, `aiKeys`, `aiSpend`,
+and the seven of
 «Mi lista»: `listItems`, `listAbout`, `listShares`, `listClaims`, `listBlocks`,
 `listInviteEmails` and `managedLists`. The map of what each one is for lives in
 [`docs/estructura.md`](docs/estructura.md).

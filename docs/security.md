@@ -318,7 +318,7 @@ Flujo:
 3. Solo si el purge en Convex sale bien, se llama `clerkClient().users.deleteUser(userId)`.
 4. UI hace `signOut` y redirige a `/`.
 
-**Cascada de borrado de persona:** el helper `deletePersonCascade(ctx, personId)` ([`convex/people.ts`](../convex/people.ts)) borra `importantDates`, `giftHistory`, `recommendations`, `savedIdeas` y `personShares` de una persona y después la persona. Es el **único** camino válido para borrar una persona: lo usan `people.remove` y `account.deleteMyAccount` (cuando la persona no tiene invitados — ver §9). Si añades una tabla anidada bajo `people`, añádela al helper (no a los call sites).
+**Cascada de borrado de persona:** el helper `deletePersonCascade(ctx, personId)` ([`convex/people.ts`](../convex/people.ts)) borra `importantDates`, `giftHistory`, `recommendations`, `savedIdeas`, `personShares` y `hiddenPeople` de una persona y después la persona. Es el **único** camino válido para borrar una persona: lo usan `people.remove` y `account.deleteMyAccount` (cuando la persona no tiene invitados — ver §9). Si añades una tabla anidada bajo `people`, añádela al helper (no a los call sites).
 
 **Reglas al añadir tablas nuevas:** si guardas datos vinculados a un usuario, añade su limpieza a `deleteMyAccount`. La regla aplica también si la tabla no tiene un campo `clerkUserId` directo: el borrado debe alcanzarla por relación (ej. `importantDates` se borra siguiendo `people` → `by_person`). Si una tabla nueva no se puede asociar a un usuario, no se puede exponer.
 
@@ -420,6 +420,14 @@ cron de avisos por correo).
   `personShares.incoming`/`confirmIncoming` solo leen y escriben las filas
   de quien llama. El nombre de pila del dueño se copia del JWT al invitar
   (`ownerName`), como en `listShares`.
+- **Ocultar de la lista es de cada uno (1-ene-2027).** `hiddenPeople` guarda
+  qué fichas ha ocultado cada usuario y si ha silenciado sus avisos.
+  `hiddenPeople.hide` exige acceso (`assertPersonAccess`, dueño o invitado);
+  `mine` y `show` solo leen y borran las filas de quien llama. Ocultar **no
+  quita el acceso** ni es una medida de privacidad: la ficha se abre igual y
+  nadie más se entera. Sin rate limit: como mucho hay una fila por ficha con
+  acceso. El índice `by_person` solo lo usa la cascada de borrado. La fila se
+  borra también al desligarse y con la cuenta.
 - **Sin cuenta, la invitación la manda quien comparte.** Las dos rutas de
   compartir devuelven `code: "no_account"` con el 404 y el diálogo ofrece
   «Copiar invitación» (o el menú de compartir del sistema en táctil): un

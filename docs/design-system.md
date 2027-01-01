@@ -2224,6 +2224,21 @@ La Agenda y «Seres queridos» pasan a ser una sola pantalla, `/seres-queridos`,
 - **Código borrado:** `src/app/(app)/agenda/`, `UpcomingDateCard` y `DateGroupedList`. `GiftAskCard` pasa de `components/dashboard/` a `components/people/`, y la carpeta `dashboard` desaparece.
 - **En el Figma: pendiente.** `Screens & prototype` sigue con las pantallas de Agenda y la rejilla de fichas, `Person Card` con cuatro líneas, `Upcoming Date Card` como componente vivo, y el menú con cuatro secciones. Las capturas `agenda-*` del README también son de la pantalla vieja.
 
+### Ocultar de la lista (1-ene-2027)
+
+Para sacar a alguien de «Seres queridos» sin borrar su ficha: un ex, alguien con quien ya no hay trato, una ficha compartida que no te toca. Hasta ahora solo se podía borrar o desligarse.
+
+- **Dónde:** en el «⋯» de la ficha, «Ocultar de la lista», en su propio grupo entre editar y eliminar. No está en la fila: la lista no tiene menús, y ocultar se hace pocas veces.
+- **El diálogo (`HidePersonDialog`) pregunta una sola cosa:** «Silenciar también sus avisos», con un `Switch`. Nace **apagado**: quien solo quiere ordenar la lista no debe perderse un cumpleaños sin saberlo. La línea de debajo dice qué pasa en cada posición. En una ficha que te han compartido añade que los demás la seguirán viendo igual.
+- **Al ocultarla** se vuelve a la lista, con un aviso que lo confirma y «Deshacer».
+- **En la lista (`HiddenPeople`):** al final, «N fichas ocultas», plegado. Abierto, las mismas filas que arriba (`PersonCard`) con «Mostrar» en lugar de cómo va el regalo (`trailing`), y una campana tachada si sus avisos están silenciados. Nunca llevan el anillo de fecha cercana. La fila sigue abriendo la ficha. Al pulsar «Mostrar», el foco pasa a «N fichas ocultas».
+- **El buscador también encuentra a las ocultas,** bajo la lista y ya abiertas: buscar a alguien y no encontrarlo parecería que se ha borrado. El buscador sale según cuántas personas hay a la vista, sin contar las ocultas.
+- **En su ficha,** una línea bajo la cabecera dice que no sale en la lista (y si está silenciada), con «Volver a mostrar». En el «⋯», además, «Silenciar sus avisos» o «Activar sus avisos», sin tener que mostrarla.
+- **«Compartir fichas» no las incluye,** porque las marca todas de entrada. Una oculta se comparte desde su ficha.
+- **Qué se silencia:** recordatorios de fechas y novedades de su lista (correo y móvil), regalos a medias (móvil), «¿Qué le regalaste?» y «Ya ha nacido» encima de la lista. Ver [`email-notifications.md`](email-notifications.md) · «Silenciar a una persona».
+- **Qué no cambia:** «Lo que vas a regalar» (es lo que tú te has comprometido a regalar) y los selectores de persona de «Mi lista», donde sigue saliendo.
+- **En el Figma: pendiente.** No hay tokens nuevos.
+
 ### Ficha de un ser querido: tres niveles (rediseño del 14-oct-2026)
 
 > **Desde el 12-dic-2026, los niveles 1 y 2 y la tarjeta «Eventos» los sustituye «Ficha: una ocasión cada vez»**, justo después de esta sección. Lo de aquí sobre las teselas, el origen de cada idea, el tinte urgente, el historial y la cabecera sigue valiendo.

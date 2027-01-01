@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Bookmark, Check, Gift, Plus, ShoppingBag } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -58,6 +59,7 @@ export function PersonCard({
   ideas = 0,
   actionsReady = true,
   isSelected = false,
+  trailing,
 }: {
   person: Doc<"people">;
   // Cuando no coincide con clerkUserId, la ficha te la ha compartido otra
@@ -82,10 +84,12 @@ export function PersonCard({
   actionsReady?: boolean;
   /** Su ficha es la que está abierta al lado (solo pasa desde xl): tocarla la cierra. */
   isSelected?: boolean;
+  /** En vez de cómo va su regalo: «Mostrar», en las fichas ocultas. */
+  trailing?: ReactNode;
 }) {
   const isShared = currentUserId != null && person.clerkUserId !== currentUserId;
-  // Con la fecha a una semana o menos, la fila se marca.
-  const urgent = next !== null && next.days <= URGENT_DAYS;
+  // Con la fecha a una semana o menos, la fila se marca; una oculta, nunca.
+  const urgent = trailing === undefined && next !== null && next.days <= URGENT_DAYS;
   // «Cumpleaños, en 12 días»: la parte del cuándo no se parte en dos líneas,
   // así en un móvil estrecho el salto cae en la coma.
   const when = next ? nextDatePhrase(next.label, next.days, next.month, next.day).slice(next.label.length + 2) : "";
@@ -143,7 +147,7 @@ export function PersonCard({
         {/* Al generador de su próxima fecha; desde xl se abre al lado de la
             lista, como la ficha. Sin aria-label: el nombre accesible es el
             texto que se ve en cada ancho, como pide WCAG 2.5.3. */}
-        {!actionsReady || !next ? null : gift ? (
+        {trailing !== undefined ? trailing : !actionsReady || !next ? null : gift ? (
           <span
             className={cn(
               "flex shrink-0 items-center gap-1 text-sm font-medium",

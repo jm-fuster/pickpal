@@ -5,6 +5,7 @@ import { requireUser } from "./auth";
 import { checkAndIncrement } from "./rateLimit";
 import { validatePersonInput } from "./validators";
 import { clearIdeaMarks } from "./ideaMarks";
+import { deleteHiddenPerson } from "./hiddenPeople";
 
 const MAX_INVITEES_PER_PERSON = 20;
 /** Fichas de una vez en «Compartir fichas» y en «Listo» de las recibidas. */
@@ -506,6 +507,7 @@ export const leave = mutation({
       )
       .collect();
     for (const r of recs) await ctx.db.delete(r._id);
+    await deleteHiddenPerson(ctx, clerkUserId, personId);
     // Lo que había dicho que regalaba de esa ficha deja de estar cogido.
     await clearIdeaMarks(ctx, clerkUserId, personId);
   },

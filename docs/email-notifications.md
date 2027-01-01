@@ -119,13 +119,31 @@ Quien tiene una ficha compartida como invitado (`personShares`) recibe los aviso
 
 - **De qué fichas avisa:** `findEventsForUser` pide a `personShares.peopleWithAccess` las fichas de cada destinatario: las suyas (`people.by_user`) y las compartidas (`personShares.by_user`), cada una comprobada con `personHasAccess`, el mismo punto único que usa la app. Una fila de `personShares` que apunte a una ficha borrada no cuenta, y ninguna ficha entra dos veces.
 - **Dedupe por destinatario:** antes era global, por `(importantDateId, occurrenceYear, leadDays)`; con dos destinatarios para la misma fecha, el aviso de la dueña habría tapado el del invitado. Ahora el índice es `by_user_date_year_lead`, con `clerkUserId` delante, y la búsqueda usa `first()` en vez de `unique()` para que una fila repetida no tumbe el cron de todos. `markEmailsSent` siempre ha guardado `clerkUserId`, así que las filas anteriores sirven sin migración.
-- **Cómo deja de recibirlos:** apagando su interruptor o desligándose de la ficha (`personShares.leave`). Sin su fila en `personShares`, la ficha deja de entrar en su correo.
+- **Cómo deja de recibirlos:** apagando su interruptor, silenciando esa ficha (ver «Silenciar a una persona») o desligándose de ella (`personShares.leave`). Sin su fila en `personShares`, la ficha deja de entrar en su correo.
 - **El correo es el mismo:** no dice quién creó la ficha ni que es compartida. El botón de un solo evento lleva a `/seres-queridos/{personId}/gifts`, que el invitado puede abrir porque tiene acceso.
 - **Las cifras de «Mi lista»** cuentan solo las listas que guardó en esa ficha quien recibe el correo, nunca las que asoció la dueña: compartir una ficha no da acceso a sus listas ([`security.md`](security.md) §2).
 
 Tests en [`convex/notifications.test.ts`](../convex/notifications.test.ts): quién lo recibe, con qué antelaciones, que va en un solo correo junto a las fichas propias y que el aviso de la dueña no tapa el del invitado.
 
 ---
+
+## Silenciar a una persona (1-ene-2027)
+
+Al ocultar una ficha de «Seres queridos» se puede elegir silenciar también sus avisos (`hiddenPeople.muted`, [`convex/hiddenPeople.ts`](../convex/hiddenPeople.ts)). Ocultarla sin silenciar no cambia ningún aviso. Es de cada usuario: que un invitado la silencie no toca los de la dueña.
+
+Con la ficha silenciada no sale nada sobre esa persona:
+
+| Aviso | Dónde se mira |
+|---|---|
+| Recordatorios de sus fechas, correo y móvil | `notifications.findEventsForUser` |
+| Novedades de la lista guardada en su ficha, correo y móvil | `listUpdates.listUpdatesFor` |
+| Regalos a medias, móvil | `giftPush.messagesFor`, al enviar |
+| «¿Qué le regalaste?» y «Ya ha nacido», encima de la lista | `giftAsks.pending`, `birthOffers.pending` |
+
+- **Al volver a mostrarla o activar sus avisos** vuelve todo desde ese momento. Un recordatorio cuyo día ya pasó no se recupera. Lo nuevo en su lista sí: no se dio por avisado, así que sale en el siguiente correo, como al encender de nuevo «Listas compartidas».
+- **Una lista que no está guardada en ninguna ficha** sigue avisando: no se sabe de quién es.
+
+Tests en [`convex/hiddenPeople.test.ts`](../convex/hiddenPeople.test.ts).
 
 ## Defaults para nuevos usuarios
 
@@ -459,7 +477,7 @@ Si por alguna razón hay que reenviar un aviso ya marcado como enviado, hay que 
 - **Sin reintentos**: ver "Flujo end-to-end".
 - **Sin email de prueba desde Ajustes**: existe `emails:sendTestEmail`, pero solo por CLI/dashboard. Exponerlo en la UI requiere el bucket de rate limit `email_test`. Ver "Opción B" en la sección de operativa.
 - **Sin localización**: el correo va siempre en español, igual que el resto de la app.
-- **Sin opciones por evento**: el toggle es global. No se puede silenciar el recordatorio de una persona o evento concreto.
+- **Sin opciones por evento**: no se puede silenciar el recordatorio de un evento concreto. El de una persona sí, desde el 1-ene-2027, pero solo al ocultarla de la lista (ver «Silenciar a una persona»).
 - **Sin verificación de email**: si el JWT trae `email_verified=false`, hoy no se rechaza. Aceptable mientras Clerk no permita registros sin verificar; revisar si cambia.
 - **Sin BIMI**: el avatar del remitente en Gmail requiere un registro DNS BIMI con logo SVG. Ver "Sender avatar". Fuera del alcance actual.
 - **Sin DMARC** (decidido el 2026-07-29; **la condición de revisarlo ya se ha cumplido**): SPF y DKIM sí están; falta la política que dice al receptor qué hacer cuando fallan. Su valor real es impedir que suplanten el dominio, y se dejó fuera mientras el dominio escribía a un puñado de direcciones conocidas: nadie tenía incentivo para suplantarlo, y el correo ya entregaba a bandeja, no a spam. La decisión decía «se retoma cuando el dominio pase a ser público», y eso ya ha pasado, así que toca ponerlo. No acumula deuda: es un registro DNS de un minuto:

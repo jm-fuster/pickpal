@@ -2,6 +2,7 @@ import { v, ConvexError } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireUser } from "./auth";
 import { assertIsOwner } from "./personShares";
+import { mutedPeople } from "./hiddenPeople";
 import { checkAndIncrement } from "./rateLimit";
 import { validateDateInput, validatePersonInput } from "./validators";
 import { CREATE_PERSON_DAILY_LIMIT } from "./people";
@@ -32,8 +33,11 @@ export const pending = query({
       .query("people")
       .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
       .collect();
+    // Silenciada, la oferta solo sale en su ficha, no encima de la lista.
+    const muted = await mutedPeople(ctx, clerkUserId);
     const out = [];
     for (const p of people) {
+      if (muted.has(p._id)) continue;
       const dates = await ctx.db
         .query("importantDates")
         .withIndex("by_person", (q) => q.eq("personId", p._id))

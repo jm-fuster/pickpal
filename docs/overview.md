@@ -44,7 +44,7 @@ apuntando sobre esa persona en ideas concretas para esa ocasión y ese presupues
 | Ruta | Descripción |
 |---|---|
 | `/` | Landing pública; si ya tienes sesión, redirige a `/seres-queridos` |
-| `/seres-queridos` | Pantalla de entrada: todas las personas, por la fecha que llega antes (hasta el 12-dic-2026 había además `/agenda`, que ahora redirige aquí) |
+| `/seres-queridos` | Pantalla de entrada: todas las personas, por la fecha que llega antes (hasta el 12-dic-2026 había además `/agenda`, que ahora redirige aquí). Las que ocultas quedan plegadas al final |
 | `/seres-queridos/new` | Alta de persona, con sus fechas |
 | `/seres-queridos/[personId]` | Ficha completa; se edita ahí mismo, con autoguardado |
 | `/seres-queridos/[personId]/gifts` | Panel de ideas de regalo |

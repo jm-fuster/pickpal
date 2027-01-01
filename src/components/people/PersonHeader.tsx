@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { PencilLine, Trash2, Users } from "lucide-react";
+import { Bell, BellOff, Eye, EyeOff, PencilLine, Trash2, Users } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,6 +31,10 @@ export function PersonHeader({
   onDone,
   save,
   onShare,
+  hidden,
+  onHide,
+  onShow,
+  onMutedChange,
   onDelete,
   trailing,
 }: {
@@ -41,6 +45,11 @@ export function PersonHeader({
   onDone: () => void;
   save: (fields: HeaderFields) => void;
   onShare: () => void;
+  /** La has ocultado de tu lista, y si sus avisos están silenciados; `null` si no. */
+  hidden: { muted: boolean } | null;
+  onHide: () => void;
+  onShow: () => unknown;
+  onMutedChange: (muted: boolean) => unknown;
   onDelete: () => void;
   /** Al lado del «⋯», solo en lectura: la ✕ que cierra la ficha en escritorio. */
   trailing?: React.ReactNode;
@@ -199,6 +208,18 @@ export function PersonHeader({
               { label: "Compartir la ficha", icon: Users, onSelect: onShare },
               { label: "Editar nombre y foto", icon: PencilLine, onSelect: () => onEdit() },
             ],
+          },
+          // Solo cambia tu lista, también en una ficha compartida
+          // (convex/hiddenPeople.ts): la oculta cualquiera con acceso.
+          {
+            actions: hidden
+              ? [
+                  { label: "Volver a mostrar en la lista", icon: Eye, onSelect: onShow },
+                  hidden.muted
+                    ? { label: "Activar sus avisos", icon: Bell, onSelect: () => onMutedChange(false) }
+                    : { label: "Silenciar sus avisos", icon: BellOff, onSelect: () => onMutedChange(true) },
+                ]
+              : [{ label: "Ocultar de la lista", icon: EyeOff, onSelect: onHide }],
           },
           // Borrar la ficha para todos es solo de quien la creó (decisión 1
           // de docs/dudas.md); un invitado se desliga desde «Compartir».

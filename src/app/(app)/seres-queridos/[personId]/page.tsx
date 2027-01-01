@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, EyeOff, X } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -24,6 +24,7 @@ import { BackLink } from "@/components/layout/BackLink";
 import { LoadingFallback } from "@/components/layout/LoadingFallback";
 import { useIndicator, useSwapIn } from "@/components/layout/useIndicator";
 import { ShareDialog } from "@/components/people/ShareDialog";
+import { HidePersonDialog } from "@/components/people/HidePersonDialog";
 import { AddToHistoryDialog, type HistoryValues } from "@/components/people/AddToHistoryDialog";
 import { PersonHeader } from "@/components/people/PersonHeader";
 import { OccasionPanel } from "@/components/people/OccasionPanel";
@@ -72,6 +73,7 @@ function PersonDetailContent({
   people,
   favoriteStores,
   isOwner,
+  hidden,
   justCreated,
   askedOccasion,
 }: {
@@ -83,6 +85,8 @@ function PersonDetailContent({
   people: Array<{ _id: Id<"people">; name: string; avatarUrl?: string }>;
   favoriteStores: StoreId[];
   isOwner: boolean;
+  /** La has ocultado de tu lista (convex/hiddenPeople.ts); `null` si no. */
+  hidden: { muted: boolean } | null;
   /** Recién creada desde «Nueva persona»: se abre con «Gustos» en edición. */
   justCreated: boolean;
   /** `?ocasion=`: la ocasión con la que se abre («3 ideas» en la fila de la lista). */
@@ -92,6 +96,8 @@ function PersonDetailContent({
   const router = useRouter();
   const updatePerson = useMutation(api.people.update);
   const removePerson = useMutation(api.people.remove);
+  const hidePerson = useMutation(api.hiddenPeople.hide);
+  const showPerson = useMutation(api.hiddenPeople.show);
   const removeDate = useMutation(api.importantDates.remove);
   const giveIdea = useMutation(api.savedIdeas.give);
   const createHistoryEntry = useMutation(api.giftHistory.create);
@@ -122,6 +128,7 @@ function PersonDetailContent({
   // ── Dialogs, tabs, forms ──
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [hideOpen, setHideOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [removingDate, setRemovingDate] = useState<{ date: Dates[number]; ideas: number } | null>(null);
   const [giving, setGiving] = useState<GiveTarget | null>(null);
@@ -237,6 +244,41 @@ function PersonDetailContent({
     }
   };
 
+  const handleShow = async () => {
+    try {
+      await showPerson({ personId: id });
+      toast.success(`${person.name} vuelve a salir en tu lista`);
+    } catch (err) {
+      toast.error(userErrorMessage(err, "No se pudo volver a mostrar"));
+    }
+  };
+
+  // Ocultarla cierra la ficha, como borrarla o dejar de verla: la lista de la
+  // que acaba de salir es lo que toca ver.
+  const handleHide = async (muted: boolean) => {
+    try {
+      await hidePerson({ personId: id, muted });
+    } catch (err) {
+      toast.error(userErrorMessage(err, `No se pudo ocultar a ${person.name}`));
+      return false;
+    }
+    toast.success(`${person.name} ya no sale en tu lista`, {
+      description: muted ? "Sus avisos están silenciados." : undefined,
+      action: { label: "Deshacer", onClick: () => void handleShow() },
+    });
+    router.push("/seres-queridos");
+    return true;
+  };
+
+  const handleMutedChange = async (muted: boolean) => {
+    try {
+      await hidePerson({ personId: id, muted });
+      toast.success(muted ? "Avisos silenciados" : "Avisos activados");
+    } catch (err) {
+      toast.error(userErrorMessage(err, "No se pudieron cambiar sus avisos"));
+    }
+  };
+
   // Una ocasión cada vez: cada idea guardada y cada cosa que has marcado de su
   // lista cuenta en el chip de su ocasión, o en «Sin ocasión».
   const myItems = lists.flatMap((l) => l.items.filter((i) => i.state === "mine"));
@@ -270,6 +312,10 @@ function PersonDetailContent({
         isOwner={isOwner}
         save={save}
         onShare={() => setShareOpen(true)}
+        hidden={hidden}
+        onHide={() => setHideOpen(true)}
+        onShow={handleShow}
+        onMutedChange={handleMutedChange}
         onDelete={() => setConfirmDeleteOpen(true)}
         trailing={
           // Desde xl la ficha va al lado de la lista: la ✕ la cierra y la
@@ -283,6 +329,26 @@ function PersonDetailContent({
           </Link>
         }
         {...blockProps("cabecera")}
+      />
+
+      {hidden && (
+        <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <p className="flex items-center gap-2">
+            <EyeOff className="size-4 shrink-0" aria-hidden />
+            {hidden.muted ? "No sale en tu lista y sus avisos están silenciados." : "No sale en tu lista."}
+          </p>
+          <Button variant="link" size="sm" className="h-auto px-0" onClick={handleShow}>
+            Volver a mostrar
+          </Button>
+        </div>
+      )}
+
+      <HidePersonDialog
+        personName={person.name}
+        isShared={!isOwner}
+        open={hideOpen}
+        onOpenChange={setHideOpen}
+        onHide={handleHide}
       />
 
       <ShareDialog
@@ -478,6 +544,7 @@ export default function PersonDetailPage({
   const lists = useQuery(api.lists.forPerson, ready ? { personId: id } : "skip");
   const people = useQuery(api.people.getAll, ready ? {} : "skip");
   const settings = useQuery(api.settings.getMine, ready ? {} : "skip");
+  const hiddenPeople = useQuery(api.hiddenPeople.mine, ready ? {} : "skip");
 
   useEffect(() => {
     void loadImportantDateForm();
@@ -490,7 +557,8 @@ export default function PersonDetailPage({
     dates === undefined ||
     giftHistory === undefined ||
     savedIdeas === undefined ||
-    lists === undefined
+    lists === undefined ||
+    hiddenPeople === undefined
   ) {
     return <LoadingFallback />;
   }
@@ -523,6 +591,7 @@ export default function PersonDetailPage({
       people={people ?? []}
       favoriteStores={favoriteStores}
       isOwner={person.clerkUserId === userId}
+      hidden={hiddenPeople.find((h) => h.personId === person._id) ?? null}
       justCreated={justCreated}
       askedOccasion={askedOccasion}
     />

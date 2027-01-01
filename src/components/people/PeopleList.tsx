@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Notebook, Plus, Search, Share2 } from "lucide-react";
+import { EyeOff, Notebook, Plus, Search, Share2 } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
+import { HiddenPeople } from "@/components/people/HiddenPeople";
 import { PersonCard, type NextDate } from "@/components/people/PersonCard";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { useFlip } from "@/components/layout/useFlip";
@@ -72,6 +73,13 @@ export function PeopleList({
   // aquí, en el navegador.
   const upcoming = useQuery(api.importantDates.getUpcoming, ready ? {} : "skip");
 
+  // Las que has ocultado de la lista: salen al final, plegadas.
+  const hidden = useQuery(api.hiddenPeople.mine, ready ? {} : "skip");
+  const mutedById = useMemo(
+    () => hidden && new Map(hidden.map((h) => [h.personId, h.muted])),
+    [hidden],
+  );
+
   const gifts = useMyGifts();
   // «Decidido» o «Comprado» en la fila: cómo vas con el regalo de su próxima ocasión.
   const giftByOccasion = useMemo(() => occasionGifts(gifts ?? []), [gifts]);
@@ -80,10 +88,11 @@ export function PeopleList({
   // Al buscar, las filas que quedan se deslizan a su sitio en vez de saltar.
   const { ref: rowsRef, capture: captureRows } = useFlip<HTMLUListElement>();
 
-  // Hasta que no están las dos consultas no hay lista: pintarla solo con las
-  // personas y reordenarla al llegar las fechas la haría saltar.
-  const rows = useMemo(() => {
-    if (!people || !upcoming) return undefined;
+  // Hasta que no están las tres consultas no hay lista: pintarla solo con las
+  // personas y reordenarla al llegar las fechas la haría saltar, y las ocultas
+  // se verían un momento.
+  const allRows = useMemo(() => {
+    if (!people || !upcoming || !mutedById) return undefined;
     const today = new Date();
     const windowDays = monthsWindowDays(WINDOW_MONTHS, today);
     const nextByPerson = new Map<Id<"people">, NextDate>();
@@ -98,7 +107,13 @@ export function PeopleList({
     return people
       .map((person) => {
         const next = nextByPerson.get(person._id) ?? null;
-        return { person, next, showIdeas: next !== null && next.days <= windowDays };
+        return {
+          person,
+          next,
+          showIdeas: next !== null && next.days <= windowDays,
+          hidden: mutedById.has(person._id),
+          muted: mutedById.get(person._id) === true,
+        };
       })
       .sort((a, b) => {
         // Quien no tiene fechas va al final; a igualdad, por nombre.
@@ -106,7 +121,8 @@ export function PeopleList({
         const db = b.next?.days ?? Infinity;
         return da !== db ? da - db : a.person.name.localeCompare(b.person.name, "es");
       });
-  }, [people, upcoming]);
+  }, [people, upcoming, mutedById]);
+  const rows = useMemo(() => allRows?.filter((r) => !r.hidden), [allRows]);
 
   // «3 ideas» en la fila: cuántas ideas guardadas tiene la próxima fecha de
   // cada uno. Las 100 fechas más cercanas, el tope de la consulta; ordenadas
@@ -126,16 +142,20 @@ export function PeopleList({
   );
   const actionsReady = gifts !== undefined && ideaCounts !== undefined;
 
+  // Para «Compartir fichas», que las marca todas: sin las ocultas. Una oculta
+  // se comparte desde su ficha.
   const ownPeople = useMemo(
-    () => (people ?? []).filter((p) => p.clerkUserId === userId),
-    [people, userId],
+    () => (rows ?? []).flatMap((r) => (r.person.clerkUserId === userId ? [r.person] : [])),
+    [rows, userId],
   );
 
   const showSearch = (rows?.length ?? 0) >= SEARCH_MIN_PEOPLE;
   // Sin buscador no filtra: si se borran personas con algo escrito, no se
   // queda un filtro invisible.
   const needle = showSearch ? fold(query.trim()) : "";
-  const visible = rows && needle ? rows.filter((r) => fold(r.person.name).includes(needle)) : rows;
+  const matches = (r: { person: { name: string } }) => !needle || fold(r.person.name).includes(needle);
+  const visible = rows?.filter(matches);
+  const hiddenRows = (allRows ?? []).filter((r) => r.hidden && matches(r));
   // En la columna, la ficha de al lado ya tiene su h1.
   const inColumn = variant === "column";
   const Title = inColumn ? "h2" : "h1";
@@ -189,7 +209,7 @@ export function PeopleList({
             />
           ))}
         </div>
-      ) : rows.length === 0 ? (
+      ) : allRows?.length === 0 ? (
         <EmptyState
           icon={Notebook}
           title="Una libreta en blanco"
@@ -247,9 +267,19 @@ export function PeopleList({
                 </li>
               ))}
             </ul>
-          ) : (
+          ) : rows.length === 0 ? (
+            <EmptyState compact icon={EyeOff} description="Has ocultado a todas las personas de tu lista." />
+          ) : hiddenRows.length === 0 ? (
             <EmptyState compact description="Nadie con ese nombre." />
-          )}
+          ) : null}
+
+          <HiddenPeople
+            rows={hiddenRows}
+            searching={needle !== ""}
+            currentUserId={userId}
+            selectedId={selectedId}
+            gridClassName={GRID[variant]}
+          />
         </div>
       )}
     </div>

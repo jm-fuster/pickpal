@@ -232,10 +232,11 @@ el navegador no puede llamar a `refund` y resetearse la cuota.
 
 ### Datos y trabajos
 
-Veinte tablas en Convex: `people`, `importantDates`, `userSettings`,
+Veinticuatro tablas en Convex: `people`, `importantDates`, `userSettings`,
 `emailNotifications`, `pushSubscriptions`, `recommendationUsage`, `rateLimitBuckets`,
-`recommendations`, `savedIdeas`, `ideaGivers`, `giftHistory`, `giftAskDismissals`, `personShares`, y las
-siete de «Mi lista»: `listItems`, `listAbout`, `listShares`, `listClaims`, `listBlocks`,
+`recommendations`, `savedIdeas`, `ideaGivers`, `giftHistory`, `giftAskDismissals`, `personShares`,
+`hiddenPeople`, `apiKeys`, `aiKeys`, `aiSpend`, y las siete de «Mi lista»: `listItems`,
+`listAbout`, `listShares`, `listClaims`, `listBlocks`,
 `listInviteEmails` y `managedLists`. El mapa de para qué sirve cada una está en
 [`docs/estructura.md`](docs/estructura.md).
 
