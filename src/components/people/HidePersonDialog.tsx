@@ -40,20 +40,23 @@ export function HidePersonDialog({
   const [muted, setMuted] = useState(false);
   const [hiding, setHiding] = useState(false);
 
-  const change = (next: boolean) => {
-    onOpenChange(next);
-    if (!next) setMuted(false);
-  };
-
   const handleHide = async () => {
     setHiding(true);
     const hidden = await onHide(muted);
     setHiding(false);
-    if (hidden) change(false);
+    if (hidden) onOpenChange(false);
   };
 
   return (
-    <Dialog open={open} onOpenChange={change}>
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      // Ya cerrado, no al cerrarse: si no, el interruptor se apagaba a la vista
+      // y el texto decía lo contrario de lo que se acababa de elegir.
+      onOpenChangeComplete={(next) => {
+        if (!next) setMuted(false);
+      }}
+    >
       <DialogContent>
         <DialogHeader>
           <DialogTitle>¿Ocultar a {personName}?</DialogTitle>
@@ -68,7 +71,7 @@ export function HidePersonDialog({
             <span className="text-xs font-normal text-muted-foreground">
               {muted
                 ? "No te avisaremos de sus fechas, su lista ni sus regalos."
-                : "Te seguiremos avisando de sus fechas, su lista y sus regalos."}
+                : "Sus avisos siguen como los tengas en Ajustes."}
             </span>
           </Label>
           <Switch id={`${id}-muted`} checked={muted} onCheckedChange={setMuted} disabled={hiding} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { EyeOff, Notebook, Plus, Search, Share2 } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
@@ -123,6 +123,20 @@ export function PeopleList({
       });
   }, [people, upcoming, mutedById]);
   const rows = useMemo(() => allRows?.filter((r) => !r.hidden), [allRows]);
+
+  // Al mostrar a la última oculta su sección desaparece: el foco pasa a su fila
+  // cuando llega. Sin deslizar la página, que con el dedo sería un salto.
+  const focusRow = useRef<Id<"people"> | null>(null);
+  const focusRowWhenShown = useCallback((id: Id<"people"> | null) => {
+    focusRow.current = id;
+  }, []);
+  useEffect(() => {
+    if (!focusRow.current) return;
+    const link = rowsRef.current?.querySelector<HTMLElement>(`[data-flip="${focusRow.current}"] a`);
+    if (!link) return;
+    focusRow.current = null;
+    link.focus({ preventScroll: true });
+  }, [rows, rowsRef]);
 
   // «3 ideas» en la fila: cuántas ideas guardadas tiene la próxima fecha de
   // cada uno. Las 100 fechas más cercanas, el tope de la consulta; ordenadas
@@ -273,13 +287,17 @@ export function PeopleList({
             <EmptyState compact description="Nadie con ese nombre." />
           ) : null}
 
-          <HiddenPeople
-            rows={hiddenRows}
-            searching={needle !== ""}
-            currentUserId={userId}
-            selectedId={selectedId}
-            gridClassName={GRID[variant]}
-          />
+          {/* Sin ninguna oculta se desmonta: la próxima que ocultes sale plegada. */}
+          {allRows?.some((r) => r.hidden) && (
+            <HiddenPeople
+              rows={hiddenRows}
+              searching={needle !== ""}
+              currentUserId={userId}
+              selectedId={selectedId}
+              gridClassName={GRID[variant]}
+              focusRowWhenShown={focusRowWhenShown}
+            />
+          )}
         </div>
       )}
     </div>

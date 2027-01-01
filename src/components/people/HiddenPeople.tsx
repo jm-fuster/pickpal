@@ -29,6 +29,7 @@ export function HiddenPeople({
   currentUserId,
   selectedId,
   gridClassName,
+  focusRowWhenShown,
 }: {
   rows: HiddenRow[];
   /** Hay algo escrito en el buscador: `rows` ya viene filtrado. */
@@ -37,35 +38,45 @@ export function HiddenPeople({
   selectedId?: string;
   /** La misma rejilla que la lista de arriba. */
   gridClassName: string;
+  /** Enfoca la fila de esa persona en cuanto salga en la lista de arriba; `null`, ya no. */
+  focusRowWhenShown: (personId: Id<"people"> | null) => void;
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [showing, setShowing] = useState<Id<"people"> | null>(null);
+  // Varias a la vez: pulsar «Mostrar» en otra no apaga la espera de la primera.
+  const [showing, setShowing] = useState<ReadonlySet<Id<"people">>>(new Set());
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const countRef = useRef<HTMLParagraphElement>(null);
   const showPerson = useMutation(api.hiddenPeople.show);
 
   if (rows.length === 0) return null;
   const expanded = open || searching;
 
   const handleShow = async (person: Doc<"people">) => {
-    setShowing(person._id);
+    setShowing((prev) => new Set(prev).add(person._id));
+    // Su fila se va con el botón pulsado. Para no perder el foco pasa a «N
+    // fichas ocultas» (al buscar no es un botón, solo el texto) o, si era la
+    // última y esto desaparece, a su fila en la lista.
+    const last = rows.length === 1;
+    if (last) focusRowWhenShown(person._id);
     try {
       await showPerson({ personId: person._id });
-      // Su fila se va con el botón pulsado: el foco pasa a «N fichas ocultas»
-      // en vez de perderse. Si era la última, no queda nada que enfocar.
-      toggleRef.current?.focus();
+      if (!last) (toggleRef.current ?? countRef.current)?.focus();
       toast.success(`${person.name} vuelve a salir en tu lista`);
     } catch (err) {
+      if (last) focusRowWhenShown(null);
       toast.error(userErrorMessage(err, "No se pudo volver a mostrar"));
     } finally {
-      setShowing(null);
+      setShowing((prev) => new Set([...prev].filter((p) => p !== person._id)));
     }
   };
 
   return (
     <section aria-label="Fichas ocultas" className="space-y-3">
       {searching ? (
-        <p className="text-sm font-medium text-muted-foreground">{countLabel(rows.length)}</p>
+        <p ref={countRef} tabIndex={-1} className="text-sm font-medium text-muted-foreground outline-none">
+          {countLabel(rows.length)}
+        </p>
       ) : (
         <button
           ref={toggleRef}
@@ -103,7 +114,7 @@ export function HiddenPeople({
                       variant="outline"
                       size="sm"
                       className="relative z-10 shrink-0"
-                      pending={showing === person._id}
+                      pending={showing.has(person._id)}
                       onClick={() => handleShow(person)}
                     >
                       Mostrar

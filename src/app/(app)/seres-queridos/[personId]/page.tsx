@@ -129,6 +129,8 @@ function PersonDetailContent({
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [hideOpen, setHideOpen] = useState(false);
+  const [showing, setShowing] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [removingDate, setRemovingDate] = useState<{ date: Dates[number]; ideas: number } | null>(null);
   const [giving, setGiving] = useState<GiveTarget | null>(null);
@@ -248,9 +250,20 @@ function PersonDetailContent({
     try {
       await showPerson({ personId: id });
       toast.success(`${person.name} vuelve a salir en tu lista`);
+      return true;
     } catch (err) {
       toast.error(userErrorMessage(err, "No se pudo volver a mostrar"));
+      return false;
     }
+  };
+
+  // Desde la línea de debajo de la cabecera: se va con el botón pulsado, así
+  // que el foco pasa a la ficha en vez de perderse.
+  const handleShowFromNotice = async () => {
+    setShowing(true);
+    const shown = await handleShow();
+    setShowing(false);
+    if (shown) mainRef.current?.focus({ preventScroll: true });
   };
 
   // Ocultarla cierra la ficha, como borrarla o dejar de verla: la lista de la
@@ -302,7 +315,7 @@ function PersonDetailContent({
     // @container: desde xl la ficha va al lado de la lista (layout de
     // /seres-queridos) y sus columnas dependen del sitio que le queda, no de
     // la ventana.
-    <main className="@container flex flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8 w-full max-w-6xl xl:sidebar-collapsed:max-w-[86rem] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--dur-swap)">
+    <main ref={mainRef} tabIndex={-1} className="@container flex flex-1 flex-col gap-6 p-4 outline-none sm:p-6 lg:p-8 w-full max-w-6xl xl:sidebar-collapsed:max-w-[86rem] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--dur-swap)">
       {/* Desde xl la lista está a la izquierda: no hay a dónde volver. */}
       <BackLink className="xl:hidden" />
 
@@ -337,7 +350,7 @@ function PersonDetailContent({
             <EyeOff className="size-4 shrink-0" aria-hidden />
             {hidden.muted ? "No sale en tu lista y sus avisos están silenciados." : "No sale en tu lista."}
           </p>
-          <Button variant="link" size="sm" className="h-auto px-0" onClick={handleShow}>
+          <Button variant="link" size="sm" className="h-auto px-0" pending={showing} onClick={handleShowFromNotice}>
             Volver a mostrar
           </Button>
         </div>
