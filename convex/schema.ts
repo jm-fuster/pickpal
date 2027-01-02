@@ -343,6 +343,19 @@ export default defineSchema({
     .index("by_person_and_user", ["personId", "clerkUserId"])
     .index("by_user", ["clerkUserId"]),
 
+  // «Ocultar de Seres queridos» (convex/hiddenPeople.ts): una fila por persona que
+  // ocultó esa ficha de sus «Seres queridos». Por usuario, porque en una ficha
+  // compartida cada uno decide la suya. `muted`: tampoco quiere avisos sobre
+  // ella. Se borra al volver a mostrarla, al desligarse, con la ficha y con la
+  // cuenta.
+  hiddenPeople: defineTable({
+    clerkUserId: v.string(),
+    personId: v.id("people"),
+    muted: v.boolean(),
+  })
+    .index("by_user_and_person", ["clerkUserId", "personId"])
+    .index("by_person", ["personId"]),
+
   // Listas a cargo (docs/encargo-listas-ninos.md, opción A): las que un adulto
   // lleva para alguien sin cuenta, como un hijo. Una por persona, sin campo de
   // ocasión, como mucho 5 por adulto (`lists.createManagedList`) y una sola

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use, useEffect, useRef, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, EyeOff, X } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 import { useMutation, useQuery } from "convex/react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -24,6 +24,7 @@ import { BackLink } from "@/components/layout/BackLink";
 import { LoadingFallback } from "@/components/layout/LoadingFallback";
 import { useIndicator, useSwapIn } from "@/components/layout/useIndicator";
 import { ShareDialog } from "@/components/people/ShareDialog";
+import { HidePersonDialog } from "@/components/people/HidePersonDialog";
 import { AddToHistoryDialog, type HistoryValues } from "@/components/people/AddToHistoryDialog";
 import { PersonHeader } from "@/components/people/PersonHeader";
 import { OccasionPanel } from "@/components/people/OccasionPanel";
@@ -72,6 +73,7 @@ function PersonDetailContent({
   people,
   favoriteStores,
   isOwner,
+  hidden,
   justCreated,
   askedOccasion,
 }: {
@@ -83,6 +85,8 @@ function PersonDetailContent({
   people: Array<{ _id: Id<"people">; name: string; avatarUrl?: string }>;
   favoriteStores: StoreId[];
   isOwner: boolean;
+  /** La has ocultado de tu lista (convex/hiddenPeople.ts); `null` si no. */
+  hidden: { muted: boolean } | null;
   /** Recién creada desde «Nueva persona»: se abre con «Gustos» en edición. */
   justCreated: boolean;
   /** `?ocasion=`: la ocasión con la que se abre («3 ideas» en la fila de la lista). */
@@ -92,6 +96,8 @@ function PersonDetailContent({
   const router = useRouter();
   const updatePerson = useMutation(api.people.update);
   const removePerson = useMutation(api.people.remove);
+  const hidePerson = useMutation(api.hiddenPeople.hide);
+  const showPerson = useMutation(api.hiddenPeople.show);
   const removeDate = useMutation(api.importantDates.remove);
   const giveIdea = useMutation(api.savedIdeas.give);
   const createHistoryEntry = useMutation(api.giftHistory.create);
@@ -122,6 +128,9 @@ function PersonDetailContent({
   // ── Dialogs, tabs, forms ──
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [hideOpen, setHideOpen] = useState(false);
+  const [showing, setShowing] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [removingDate, setRemovingDate] = useState<{ date: Dates[number]; ideas: number } | null>(null);
   const [giving, setGiving] = useState<GiveTarget | null>(null);
@@ -237,6 +246,59 @@ function PersonDetailContent({
     }
   };
 
+  const handleShow = async () => {
+    try {
+      await showPerson({ personId: id });
+      toast.dismiss(`hide-${id}`);
+      toast.success(`${person.name} vuelve a Seres queridos`, {
+        description: hidden?.muted ? "Sus avisos ya no están silenciados." : undefined,
+      });
+      return true;
+    } catch (err) {
+      toast.error(userErrorMessage(err, `No se pudo mostrar a ${person.name}`));
+      return false;
+    }
+  };
+
+  // Desde la línea de debajo de la cabecera: se va con el botón pulsado, así
+  // que el foco pasa a la ficha en vez de perderse.
+  const handleShowFromNotice = async () => {
+    setShowing(true);
+    const shown = await handleShow();
+    setShowing(false);
+    if (shown) mainRef.current?.focus({ preventScroll: true });
+  };
+
+  // Ocultarla cierra la ficha, como borrarla o dejar de verla: la lista de la
+  // que acaba de salir es lo que toca ver.
+  const handleHide = async (muted: boolean) => {
+    try {
+      await hidePerson({ personId: id, muted });
+    } catch (err) {
+      toast.error(userErrorMessage(err, `No se pudo ocultar a ${person.name}`));
+      return false;
+    }
+    toast.success(`Has ocultado a ${person.name}`, {
+      id: `hide-${id}`,
+      // Como los demás «Deshacer» (`UNDO_MS`).
+      duration: 6000,
+      description: muted ? "Sus avisos están silenciados." : undefined,
+      action: { label: "Deshacer", onClick: () => void handleShow() },
+    });
+    // Si mientras guardaba se ha ido a otra ficha, no se le saca de ella.
+    if (window.location.pathname === `/seres-queridos/${id}`) router.push("/seres-queridos");
+    return true;
+  };
+
+  const handleMutedChange = async (muted: boolean) => {
+    try {
+      await hidePerson({ personId: id, muted });
+      toast.success(muted ? "Avisos silenciados" : "Avisos activados");
+    } catch (err) {
+      toast.error(userErrorMessage(err, "No se pudieron cambiar sus avisos"));
+    }
+  };
+
   // Una ocasión cada vez: cada idea guardada y cada cosa que has marcado de su
   // lista cuenta en el chip de su ocasión, o en «Sin ocasión».
   const myItems = lists.flatMap((l) => l.items.filter((i) => i.state === "mine"));
@@ -260,7 +322,7 @@ function PersonDetailContent({
     // @container: desde xl la ficha va al lado de la lista (layout de
     // /seres-queridos) y sus columnas dependen del sitio que le queda, no de
     // la ventana.
-    <main className="@container flex flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8 w-full max-w-6xl xl:sidebar-collapsed:max-w-[86rem] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--dur-swap)">
+    <main ref={mainRef} tabIndex={-1} className="@container flex flex-1 flex-col gap-6 p-4 outline-none sm:p-6 lg:p-8 w-full max-w-6xl xl:sidebar-collapsed:max-w-[86rem] motion-safe:animate-in motion-safe:fade-in motion-safe:duration-(--dur-swap)">
       {/* Desde xl la lista está a la izquierda: no hay a dónde volver. */}
       <BackLink className="xl:hidden" />
 
@@ -270,6 +332,10 @@ function PersonDetailContent({
         isOwner={isOwner}
         save={save}
         onShare={() => setShareOpen(true)}
+        hidden={hidden}
+        onHide={() => setHideOpen(true)}
+        onShow={handleShow}
+        onMutedChange={handleMutedChange}
         onDelete={() => setConfirmDeleteOpen(true)}
         trailing={
           // Desde xl la ficha va al lado de la lista: la ✕ la cierra y la
@@ -283,6 +349,26 @@ function PersonDetailContent({
           </Link>
         }
         {...blockProps("cabecera")}
+      />
+
+      {hidden && (
+        <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+          <p className="flex items-center gap-2">
+            <EyeOff className="size-4 shrink-0" aria-hidden />
+            {hidden.muted ? "Ficha oculta y avisos silenciados." : "Ficha oculta."}
+          </p>
+          <Button variant="outline" size="sm" pending={showing} onClick={handleShowFromNotice}>
+            Volver a mostrar
+          </Button>
+        </div>
+      )}
+
+      <HidePersonDialog
+        personName={person.name}
+        isShared={!isOwner}
+        open={hideOpen}
+        onOpenChange={setHideOpen}
+        onHide={handleHide}
       />
 
       <ShareDialog
@@ -478,6 +564,7 @@ export default function PersonDetailPage({
   const lists = useQuery(api.lists.forPerson, ready ? { personId: id } : "skip");
   const people = useQuery(api.people.getAll, ready ? {} : "skip");
   const settings = useQuery(api.settings.getMine, ready ? {} : "skip");
+  const hiddenPeople = useQuery(api.hiddenPeople.mine, ready ? {} : "skip");
 
   useEffect(() => {
     void loadImportantDateForm();
@@ -490,7 +577,8 @@ export default function PersonDetailPage({
     dates === undefined ||
     giftHistory === undefined ||
     savedIdeas === undefined ||
-    lists === undefined
+    lists === undefined ||
+    hiddenPeople === undefined
   ) {
     return <LoadingFallback />;
   }
@@ -523,6 +611,7 @@ export default function PersonDetailPage({
       people={people ?? []}
       favoriteStores={favoriteStores}
       isOwner={person.clerkUserId === userId}
+      hidden={hiddenPeople.find((h) => h.personId === person._id) ?? null}
       justCreated={justCreated}
       askedOccasion={askedOccasion}
     />

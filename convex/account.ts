@@ -5,6 +5,7 @@ import { deleteSharesForUser, transferToOldestInviteeOrNull } from "./personShar
 import { deleteListDataForUser } from "./lists";
 import { deleteSavedIdea } from "./ideaPhotos";
 import { deleteGiftAskDismissalsForUser } from "./giftAsks";
+import { deleteHiddenForUser } from "./hiddenPeople";
 import { deletePushSubscriptionsForUser } from "./push";
 import { clearIdeaMarks } from "./ideaMarks";
 
@@ -42,6 +43,7 @@ import { clearIdeaMarks } from "./ideaMarks";
  *   con `clearIdeaMarks`, para que nadie siga viendo «Lo regala Ana».
  * - `giftAskDismissals` («Ahora no» a «¿Qué le regalaste?»), también los de
  *   fichas ajenas.
+ * - `hiddenPeople`: las fichas que habías ocultado de tu lista.
  * - `userSettings`, `emailNotifications`, `recommendationUsage`, `rateLimitBuckets`.
  * - `apiKeys`: tus claves de API dejan de valer en ese momento.
  * - `aiKeys` (la clave de IA propia, cifrada) y `aiSpend` (su gasto por mes).
@@ -104,6 +106,7 @@ export const deleteMyAccount = mutation({
     }
 
     await deleteGiftAskDismissalsForUser(ctx, clerkUserId);
+    await deleteHiddenForUser(ctx, clerkUserId);
     await deletePushSubscriptionsForUser(ctx, clerkUserId);
 
     const settings = await ctx.db

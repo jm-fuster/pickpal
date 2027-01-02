@@ -226,7 +226,7 @@ Buckets actuales: `gift_push` (30/día — avisos que provoca una persona en los
 
 Los cubos de «Mi lista» son **por persona, no por lista**: quien lleva listas a cargo comparte `create_list_item`, `import_list`, `invite_list`, `claim_list_item` y `list_photo_upload` entre la suya y las de sus hijos. Decidido así (docs/encargo-listas-ninos.md §5): con los topes de hoy no molesta, y un cubo por lista multiplicaría por seis lo que una cuenta puede crear al día.
 
-**Sin cubo, a propósito:** `lists.setAbout` («Una nota para quien te regala») no gasta cupo. Reescribe o borra siempre la misma fila de `listAbout` (como mucho una por usuario, con tope de 300 caracteres), así que repetirla no llena nada ni manda nada a nadie: no es superficie de DoS de almacenamiento. Si algún día avisara a los lectores al cambiarla, necesitaría cubo. `giftAsks.dismiss` («Ahora no» a «¿Qué le regalaste?») tampoco: crea como mucho una fila por usuario, evento y año, y solo acepta el año en curso o el anterior, así que no se pueden ir llenando años sueltos. Por lo mismo tampoco gastan cupo `lists.setBirthday` (la misma fila), `lists.moveItem` (reescribe `position` en dos filas que ya existen), `lists.setItemPhoto` y `lists.removeItemPhoto` (apuntan o quitan un archivo ya pagado con `list_photo_upload`), `lists.setClaimOccasion` (un campo de una marca propia), `lists.leaveAndBlock` y `lists.unblock` (como mucho una fila de `listBlocks` por pareja, y solo con un permiso recibido de por medio), y `lists.renameManagedList`, `lists.linkManagedListPerson` y `lists.deleteManagedList` (reescriben o borran filas que ya existen; no crean nada).
+**Sin cubo, a propósito:** `lists.setAbout` («Una nota para quien te regala») no gasta cupo. Reescribe o borra siempre la misma fila de `listAbout` (como mucho una por usuario, con tope de 300 caracteres), así que repetirla no llena nada ni manda nada a nadie: no es superficie de DoS de almacenamiento. Si algún día avisara a los lectores al cambiarla, necesitaría cubo. `giftAsks.dismiss` («Ahora no» a «¿Qué le regalaste?») tampoco: crea como mucho una fila por usuario, evento y año, y solo acepta el año en curso o el anterior, así que no se pueden ir llenando años sueltos. `hiddenPeople.hide` («Ocultar de la lista») tampoco: como mucho una fila por usuario y ficha con acceso (§9). Por lo mismo tampoco gastan cupo `lists.setBirthday` (la misma fila), `lists.moveItem` (reescribe `position` en dos filas que ya existen), `lists.setItemPhoto` y `lists.removeItemPhoto` (apuntan o quitan un archivo ya pagado con `list_photo_upload`), `lists.setClaimOccasion` (un campo de una marca propia), `lists.leaveAndBlock` y `lists.unblock` (como mucho una fila de `listBlocks` por pareja, y solo con un permiso recibido de por medio), y `lists.renameManagedList`, `lists.linkManagedListPerson` y `lists.deleteManagedList` (reescriben o borran filas que ya existen; no crean nada).
 
 **Cuota de recomendaciones = reserva atómica.** `api.recommendationUsage.reserve` (mutation) incrementa el contador **antes** de llamar a Gemini y lanza `ConvexError` si está agotado; al ser una transacción Convex, dos peticiones concurrentes en el límite no pueden superar las 10/día. Si la generación falla (saturación, timeout o validación del schema de Gemini), la API route llama a `refund` para devolver la unidad: como el `return` de éxito va tras el `upsert`, llegar al `catch` garantiza que no se persistió ninguna idea, así que un fallo de formato del proveedor no cuesta una generación. `refund` recibe el `day` UTC que devolvió `reserve` para devolver la unidad al bucket correcto aunque el fallo cruce la medianoche UTC. No existe un `consume` posterior al guardado: el patrón check-luego-consume tenía una carrera de coste y un caso "ideas guardadas pero el usuario ve error".
 
@@ -318,7 +318,7 @@ Flujo:
 3. Solo si el purge en Convex sale bien, se llama `clerkClient().users.deleteUser(userId)`.
 4. UI hace `signOut` y redirige a `/`.
 
-**Cascada de borrado de persona:** el helper `deletePersonCascade(ctx, personId)` ([`convex/people.ts`](../convex/people.ts)) borra `importantDates`, `giftHistory`, `recommendations`, `savedIdeas` y `personShares` de una persona y después la persona. Es el **único** camino válido para borrar una persona: lo usan `people.remove` y `account.deleteMyAccount` (cuando la persona no tiene invitados — ver §9). Si añades una tabla anidada bajo `people`, añádela al helper (no a los call sites).
+**Cascada de borrado de persona:** el helper `deletePersonCascade(ctx, personId)` ([`convex/people.ts`](../convex/people.ts)) borra `importantDates`, `giftHistory`, `recommendations`, `savedIdeas`, `personShares` y `hiddenPeople` de una persona y después la persona. Es el **único** camino válido para borrar una persona: lo usan `people.remove` y `account.deleteMyAccount` (cuando la persona no tiene invitados — ver §9). Si añades una tabla anidada bajo `people`, añádela al helper (no a los call sites).
 
 **Reglas al añadir tablas nuevas:** si guardas datos vinculados a un usuario, añade su limpieza a `deleteMyAccount`. La regla aplica también si la tabla no tiene un campo `clerkUserId` directo: el borrado debe alcanzarla por relación (ej. `importantDates` se borra siguiendo `people` → `by_person`). Si una tabla nueva no se puede asociar a un usuario, no se puede exponer.
 
@@ -420,6 +420,14 @@ cron de avisos por correo).
   `personShares.incoming`/`confirmIncoming` solo leen y escriben las filas
   de quien llama. El nombre de pila del dueño se copia del JWT al invitar
   (`ownerName`), como en `listShares`.
+- **Ocultar de Seres queridos es de cada uno (1-ene-2027).** `hiddenPeople` guarda
+  qué fichas ha ocultado cada usuario y si ha silenciado sus avisos.
+  `hiddenPeople.hide` exige acceso (`assertPersonAccess`, dueño o invitado);
+  `mine` y `show` solo leen y borran las filas de quien llama. Ocultar **no
+  quita el acceso** ni es una medida de privacidad: la ficha se abre igual y
+  nadie más se entera. Sin rate limit: como mucho hay una fila por ficha con
+  acceso. El índice `by_person` solo lo usa la cascada de borrado. La fila se
+  borra también al desligarse y con la cuenta.
 - **Sin cuenta, la invitación la manda quien comparte.** Las dos rutas de
   compartir devuelven `code: "no_account"` con el 404 y el diálogo ofrece
   «Copiar invitación» (o el menú de compartir del sistema en táctil): un

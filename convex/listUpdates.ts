@@ -39,7 +39,16 @@ export function oneLineName(name: string | undefined): string {
   return name?.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim() || "Alguien";
 }
 
-export async function listUpdatesFor(ctx: QueryCtx, clerkUserId: string): Promise<ListUpdate[]> {
+/**
+ * `muted`: las fichas que el lector tiene silenciadas (convex/hiddenPeople.ts).
+ * De una lista guardada en una de ellas no se avisa, y lo nuevo se queda sin
+ * contar: si vuelve a mostrarla, sale en el siguiente aviso.
+ */
+export async function listUpdatesFor(
+  ctx: QueryCtx,
+  clerkUserId: string,
+  muted: ReadonlySet<Id<"people">>,
+): Promise<ListUpdate[]> {
   const shares = await ctx.db
     .query("listShares")
     .withIndex("by_reader", (q) => q.eq("readerClerkUserId", clerkUserId))
@@ -47,6 +56,7 @@ export async function listUpdatesFor(ctx: QueryCtx, clerkUserId: string): Promis
   const out: ListUpdate[] = [];
   for (const share of shares) {
     if (share.hidden === true || share.ownerClerkUserId === clerkUserId) continue;
+    if (share.personId && muted.has(share.personId)) continue;
     const since = share.notifiedUpTo ?? share._creationTime;
     const fresh = await ctx.db
       .query("listItems")

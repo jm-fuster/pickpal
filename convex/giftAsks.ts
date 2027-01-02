@@ -3,6 +3,7 @@ import { mutation, query, type MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
 import { requireUser } from "./auth";
 import { assertPersonAccess, peopleWithAccess } from "./personShares";
+import { mutedPeople } from "./hiddenPeople";
 import { ideasGivenBy, MAX_IDEA_MARKS_READ } from "./ideaMarks";
 import { isBirthEvent } from "./birth";
 import { sameOccasion } from "./giftAskRules";
@@ -33,7 +34,8 @@ export const pending = query({
   args: {},
   handler: async (ctx) => {
     const clerkUserId = await requireUser(ctx);
-    const people = await peopleWithAccess(ctx, clerkUserId);
+    const muted = await mutedPeople(ctx, clerkUserId);
+    const people = (await peopleWithAccess(ctx, clerkUserId)).filter((p) => !muted.has(p._id));
     const given = new Set((await ideasGivenBy(ctx, clerkUserId, MAX_IDEA_MARKS_READ)).map((i) => i._id));
     const out = [];
     for (const person of people) {

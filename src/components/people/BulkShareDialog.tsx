@@ -76,20 +76,24 @@ export function BulkShareDialog({
       return out;
     });
 
-  const allSelected = selected.size === people.length;
+  const allSelected = people.every((p) => selected.has(p._id));
   const toggleAll = () =>
     setSelected(allSelected ? new Set() : new Set(people.map((p) => p._id)));
 
   const reset = (next: boolean) => {
     setOpen(next);
+    // También al abrir: la lista sigue montada en escritorio, y una ficha que
+    // se ocultó o se borró desde la última vez seguía marcada sin verse.
+    setSelected(new Set(people.map((p) => p._id)));
     if (!next) {
       setEmail("");
       setNoAccount(null);
-      setSelected(new Set(people.map((p) => p._id)));
     }
   };
 
-  const count = selected.size;
+  // Solo las que se ven: nunca se comparte una ficha que no está en la lista.
+  const chosen = people.filter((p) => selected.has(p._id));
+  const count = chosen.length;
 
   const handleShare = async () => {
     setSending(true);
@@ -97,7 +101,7 @@ export function BulkShareDialog({
       const res = await fetch("/api/people/share", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, personIds: [...selected] }),
+        body: JSON.stringify({ email, personIds: chosen.map((p) => p._id) }),
       });
       const data = await res.json();
       if (res.status === 404 && data.code === "no_account") {
@@ -144,7 +148,7 @@ export function BulkShareDialog({
               <InviteWithoutAccount
                 subject={
                   count === 1
-                    ? { kind: "person", personName: people.find((p) => selected.has(p._id))?.name ?? "" }
+                    ? { kind: "person", personName: chosen[0]?.name ?? "" }
                     : { kind: "people", count }
                 }
                 email={noAccount}

@@ -6,6 +6,7 @@ import { validatePersonInput } from "./validators";
 import { checkAndIncrement } from "./rateLimit";
 import { deleteSavedIdea } from "./ideaPhotos";
 import { deleteGiftAskDismissalsForDate } from "./giftAsks";
+import { deleteHiddenForPerson } from "./hiddenPeople";
 import {
   asSeenBy,
   assertIsOwner,
@@ -22,8 +23,8 @@ const CLEARABLE_PERSON_FIELDS = ["notes", "shoeSize", "clothingSize", "allergies
 
 /**
  * Borra todos los recursos anidados de una persona (fechas, historial,
- * recomendaciones, ideas guardadas y a quién se le había compartido) y
- * después la propia persona. Compartido entre `people.remove` y
+ * recomendaciones, ideas guardadas, a quién se le había compartido y quién la
+ * había ocultado) y después la propia persona. Compartido entre `people.remove` y
  * `account.deleteMyAccount` para que ningún camino de borrado deje filas
  * huérfanas.
  */
@@ -59,6 +60,7 @@ export async function deletePersonCascade(
   for (const s of saved) await deleteSavedIdea(ctx, s);
 
   await deleteSharesForPerson(ctx, personId);
+  await deleteHiddenForPerson(ctx, personId);
 
   await ctx.db.delete(personId);
 }

@@ -80,7 +80,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               <span className="text-foreground">Tus ajustes:</span>{" "}
-              preferencias de notificaciones por correo y tiendas favoritas. El
+              preferencias de notificaciones por correo, tiendas favoritas y qué
+              fichas has ocultado o silenciado. El
               tema claro u oscuro se queda en tu navegador, no llega a nuestros
               servidores.
             </li>
@@ -644,7 +645,7 @@ export default function PrivacyPage() {
         </section>
 
         <p className="text-xs text-muted-foreground">
-          Última actualización: 22 de diciembre de 2026.
+          Última actualización: 2 de enero de 2027.
         </p>
       </main>
 

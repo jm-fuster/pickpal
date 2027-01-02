@@ -10,6 +10,7 @@ import {
 } from "./lists";
 import { ideasGivenBy, MAX_IDEA_MARKS_READ } from "./ideaMarks";
 import { peopleWithAccess } from "./personShares";
+import { mutedPeople } from "./hiddenPeople";
 import { listUpdatesFor, type ListUpdate } from "./listUpdates";
 
 /**
@@ -248,7 +249,9 @@ export const findEventsForUser = internalQuery({
     // recibe los avisos de sus fechas con sus propios ajustes, en el mismo
     // correo del día que los de las suyas (docs/email-notifications.md,
     // «Fichas compartidas»).
-    const people = await peopleWithAccess(ctx, s.clerkUserId);
+    // Menos las que ha ocultado con los avisos silenciados.
+    const muted = await mutedPeople(ctx, s.clerkUserId);
+    const people = (await peopleWithAccess(ctx, s.clerkUserId)).filter((p) => !muted.has(p._id));
 
     const events: EventToNotify[] = [];
     for (const person of people) {
@@ -317,7 +320,7 @@ export const findEventsForUser = internalQuery({
       }
     }
 
-    const listUpdates = s.listUpdates ? await listUpdatesFor(ctx, s.clerkUserId) : [];
+    const listUpdates = s.listUpdates ? await listUpdatesFor(ctx, s.clerkUserId, muted) : [];
     if (events.length === 0 && listUpdates.length === 0) return null;
     return { clerkUserId: s.clerkUserId, email: s.email, push: s.push, events, listUpdates };
   },

@@ -34,6 +34,23 @@ const render = (props: Partial<ComponentProps<typeof PersonCard>> = {}) =>
 // «3 ideas»: en el móvil se ve solo la cifra; la palabra queda para el lector.
 const IDEAS = (n: number, word: string) => `${n}<span class="max-sm:sr-only"> ${word}</span>`;
 
+describe("PersonCard · ficha oculta", () => {
+  const soon = { ...next, days: 3 };
+
+  it("lo suyo de la derecha sustituye a cómo va el regalo", () => {
+    const html = render({ trailing: <button>Mostrar</button>, gift: "decided", ideas: 3, showIdeas: true });
+    expect(html).toContain("Mostrar");
+    expect(html).not.toContain("Decidido");
+    expect(html).not.toContain("Ideas de regalo");
+    expect(html).toContain('href="/seres-queridos/p1"');
+  });
+
+  it("con la fecha cerca no se marca como urgente", () => {
+    expect(render({ next: soon })).toContain("ring-primary/60");
+    expect(render({ next: soon, trailing: <button>Mostrar</button> })).not.toContain("ring-primary/60");
+  });
+});
+
 describe("PersonCard · lo de la derecha", () => {
   it("«Decidido» gana a las ideas guardadas y al botón", () => {
     const html = render({ gift: "decided", ideas: 3, showIdeas: true });

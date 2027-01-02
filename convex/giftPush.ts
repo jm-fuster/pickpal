@@ -2,6 +2,7 @@ import type { Infer } from "convex/values";
 import { internalQuery, type MutationCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { personHasAccess } from "./personShares";
+import { isMuted } from "./hiddenPeople";
 import { buildGiftPushMessage, type PushMessage } from "./pushMessage";
 import { tryIncrement } from "./rateLimit";
 import { giftEvent } from "./validators";
@@ -71,6 +72,7 @@ export const messagesFor = internalQuery({
     const out = [];
     for (const { clerkUserId } of givers) {
       if (clerkUserId === actorId || !(await personHasAccess(ctx, person, clerkUserId))) continue;
+      if (await isMuted(ctx, clerkUserId, person._id)) continue;
       const settings = await ctx.db
         .query("userSettings")
         .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))

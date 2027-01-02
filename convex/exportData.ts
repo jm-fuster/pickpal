@@ -82,6 +82,20 @@ export const mine = query({
       .withIndex("by_user", (q) => q.eq("clerkUserId", clerkUserId))
       .collect();
 
+    // Las que has ocultado de tu lista, tuyas o compartidas.
+    const ocultas = new Map(
+      (
+        await ctx.db
+          .query("hiddenPeople")
+          .withIndex("by_user_and_person", (q) => q.eq("clerkUserId", clerkUserId))
+          .collect()
+      ).map((h) => [h.personId, h]),
+    );
+    const enTuLista = (personId: Id<"people">) => ({
+      oculta: ocultas.has(personId),
+      avisosSilenciados: ocultas.get(personId)?.muted === true,
+    });
+
     const seresQueridos = [];
     for (const person of people) {
       const [fechas, historial, ideasGuardadas, ideasGeneradas, compartidoCon] = await Promise.all([
@@ -116,6 +130,7 @@ export const mine = query({
 
       seresQueridos.push({
         ...limpiar(person),
+        ...enTuLista(person._id),
         fechas: fechas.map(limpiar),
         historialDeRegalos: historial.map(limpiar),
         ideasGuardadas: await Promise.all(ideasGuardadas.map((idea) => conOcasion(ctx, idea, fechas, clerkUserId))),
@@ -153,6 +168,7 @@ export const mine = query({
           desde: s._creationTime,
           // La relación que elegiste tú para ella; vacío, la de quien la creó.
           relacion: s.relationship ?? null,
+          ...enTuLista(s.personId),
           ideasGeneradasPorLaIA: ideasGeneradas.map(limpiar),
           ideasQueVasARegalar: await Promise.all(
             ideasQueRegalas

@@ -5,6 +5,7 @@ import { requireUser } from "./auth";
 import { checkAndIncrement } from "./rateLimit";
 import { validatePersonInput } from "./validators";
 import { clearIdeaMarks } from "./ideaMarks";
+import { deleteHiddenForLeave, mutedPeople } from "./hiddenPeople";
 
 const MAX_INVITEES_PER_PERSON = 20;
 /** Fichas de una vez en «Compartir fichas» y en «Listo» de las recibidas. */
@@ -438,8 +439,9 @@ export const incoming = query({
       relationship: string;
       ownerName: string | null;
     }> = [];
+    const muted = await mutedPeople(ctx, clerkUserId);
     for (const share of shares) {
-      if (!share.pending) continue;
+      if (!share.pending || muted.has(share.personId)) continue;
       const person = await ctx.db.get(share.personId);
       if (!person) continue;
       result.push({
@@ -506,6 +508,7 @@ export const leave = mutation({
       )
       .collect();
     for (const r of recs) await ctx.db.delete(r._id);
+    await deleteHiddenForLeave(ctx, clerkUserId, personId);
     // Lo que había dicho que regalaba de esa ficha deja de estar cogido.
     await clearIdeaMarks(ctx, clerkUserId, personId);
   },
