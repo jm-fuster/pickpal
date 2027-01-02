@@ -6,7 +6,7 @@
 
 > **Bloqueo resuelto (20-sep-2026):** `pickpal@jorgemolinafuster.com` ya entrega, vía Cloudflare Email Routing sobre el apex `jorgemolinafuster.com` (3 MX de Cloudflare + `v=spf1 include:_spf.mx.cloudflare.net ~all`, reenvío a buzón personal). Comprobado con un envío real desde fuera del dominio. El subdominio `pickpal.jorgemolinafuster.com` sigue siendo un CNAME a Vercel y **no puede** recibir correo; no intentes ponerle MX.
 
-Última actualización: `21 de diciembre de 2026`
+Última actualización: `2 de enero de 2027`
 
 > Cuando se publique la app, este contenido debe servirse en `/privacy` (p. ej. `src/app/(legal)/privacy/page.tsx`) y enlazarse desde el footer y desde la pantalla de registro.
 
@@ -250,6 +250,13 @@ lista» y en las listas que lleva. Detalle técnico en
   marcó, lo mismo que él ve en la app. Nada de las fichas de seres queridos
   (tampoco datos de salud como alergias), de quién lee la lista ni de lo que
   han marcado otros.
+- **Qué entra por la clave:** lo que la herramienta apunta y, desde el
+  2-ene-2027, la foto de cada cosa (por MCP). Esas fotos no pasan por el
+  navegador, así que la ubicación y los demás metadatos los quita el servidor
+  antes de ponerlas (`convex/photoMetadata.ts`) y el archivo original se borra
+  en ese momento, igual que si la foto se rechaza. Si se sube y no se llega a
+  poner, se borra solo en unos días.
+  `/privacidad` («Tu lista») lo dice.
 - **Destinatario:** la herramienta que el usuario conecta y su proveedor, si
   es un asistente de IA. No es un encargado de PickPal: PickPal no le manda
   nada por su cuenta, lo pide el usuario con su clave, igual que cuando

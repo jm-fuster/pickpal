@@ -22,16 +22,21 @@ export const IDEA_PHOTO_REJECTED = "Esa foto no vale: tiene que ser JPG, PNG o W
 export async function isUsablePhoto(ctx: MutationCtx, storageId: Id<"_storage">): Promise<boolean> {
   const meta = await ctx.db.system.get("_storage", storageId);
   if (!meta || !isAllowedListPhoto(meta)) return false;
+  return !(await isPhotoInUse(ctx, storageId));
+}
+
+/** ¿Es ya la foto de un elemento de una lista o de una idea guardada? */
+export async function isPhotoInUse(ctx: QueryCtx | MutationCtx, storageId: Id<"_storage">): Promise<boolean> {
   const inList = await ctx.db
     .query("listItems")
     .withIndex("by_photo", (q) => q.eq("photoStorageId", storageId))
     .first();
-  if (inList) return false;
+  if (inList) return true;
   const inIdea = await ctx.db
     .query("savedIdeas")
     .withIndex("by_photo", (q) => q.eq("photoStorageId", storageId))
     .first();
-  return !inIdea;
+  return inIdea !== null;
 }
 
 export async function ideaPhotoUrl(ctx: QueryCtx, idea: Doc<"savedIdeas">): Promise<string | null> {

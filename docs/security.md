@@ -222,7 +222,7 @@ Aplícalo a cualquier mutation que:
 - Llame a APIs externas de pago (cuota).
 - Envíe notificaciones / emails.
 
-Buckets actuales: `gift_push` (30/día — avisos que provoca una persona en los regalos a medias; con `tryIncrement`, que no lanza: al llegar al tope la acción sigue y solo deja de avisar), `create_person` (50/día), `create_date` (100/día), `save_idea` (50/día), `invite_person` (20/día — compartir una ficha, o varias con la misma persona de una vez, ver §9), `invite_lookup` (30/día — comprobar un email antes de invitar, ver §9; lo comparten las fichas y «Mi lista»), `create_list_item` (100/día), `import_list` (5/día — «Pegar una lista»: una unidad por importación, no por fila, porque fila a fila una lista de 100 gastaría el cupo entero de `create_list_item`; `lists.importItems` valida todas las filas antes de insertar ninguna, con el número de fila en el error, y comprueba el tope de 100 elementos antes que el cupo, así que ni una fila inválida ni una lista que no cabe gastan la unidad; ver §11), `claim_list_item` (100/día — marcar «Lo regalo yo»), `invite_list` (20/día — compartir tu lista, por email o de vuelta; ver §11; también se gasta cuando quien recibe te tiene bloqueado, ver §11), `list_photo_upload` (30/día — direcciones de subida de fotos de «Mi lista»; se gasta en `lists.generatePhotoUploadUrl`, antes de que el navegador suba nada, porque lo que ocupa almacenamiento es la subida y no el apunte), `create_managed_list` (10/día — empezar una lista a cargo, ver §11; `lists.createManagedList` comprueba antes el tope de 5 listas por adulto, así que llegar a él no gasta la unidad, y como borrar una lista no devuelve nada, crear y borrar en bucle se para en 10), `generate_ideas_attempt` (30/día, 60 con clave de IA propia — cada `recommendationUsage.reserve` que pasa, salga o no la generación; ver abajo), `ai_key_check` (10/día — cada clave que `/api/ai-key` prueba contra el proveedor, valga o no; ver «Clave de IA propia» abajo), `create_gift_history` (100/día — `giftHistory.create`; se gasta después de validar, así que una entrada inválida no cuesta nada; hasta el 12-dic-2026 no tenía cubo y era la única mutation que creaba filas sin tope), `push_failure_log` (20/día — `push.reportSubscribeFailure`, una línea en el log cuando el navegador no logra activar los avisos; ver «Lo que NO está implementado»), `create_api_key` (10/día — `apiKeys.insertKey`, después de validar todo y de comprobar el tope de 10 claves, así que una petición inválida no lo gasta; ver §13), `api_request` (1.000/día — cada llamada a la API pública y cada herramienta de MCP con una clave válida, salga bien o mal, sumando todas las claves del usuario; el saludo de MCP no cuenta; ver §13), `recommendationUsage` (10/día, tabla aparte por motivos históricos).
+Buckets actuales: `gift_push` (30/día — avisos que provoca una persona en los regalos a medias; con `tryIncrement`, que no lanza: al llegar al tope la acción sigue y solo deja de avisar), `create_person` (50/día), `create_date` (100/día), `save_idea` (50/día), `invite_person` (20/día — compartir una ficha, o varias con la misma persona de una vez, ver §9), `invite_lookup` (30/día — comprobar un email antes de invitar, ver §9; lo comparten las fichas y «Mi lista»), `create_list_item` (100/día), `import_list` (5/día — «Pegar una lista»: una unidad por importación, no por fila, porque fila a fila una lista de 100 gastaría el cupo entero de `create_list_item`; `lists.importItems` valida todas las filas antes de insertar ninguna, con el número de fila en el error, y comprueba el tope de 100 elementos antes que el cupo, así que ni una fila inválida ni una lista que no cabe gastan la unidad; ver §11), `claim_list_item` (100/día — marcar «Lo regalo yo»), `invite_list` (20/día — compartir tu lista, por email o de vuelta; ver §11; también se gasta cuando quien recibe te tiene bloqueado, ver §11), `list_photo_upload` (30/día — direcciones de subida de fotos de «Mi lista»; se gasta en `lists.createPhotoUploadFor`, que usan la app y el MCP, antes de que se suba nada, porque lo que ocupa almacenamiento es la subida y no el apunte), `create_managed_list` (10/día — empezar una lista a cargo, ver §11; `lists.createManagedList` comprueba antes el tope de 5 listas por adulto, así que llegar a él no gasta la unidad, y como borrar una lista no devuelve nada, crear y borrar en bucle se para en 10), `generate_ideas_attempt` (30/día, 60 con clave de IA propia — cada `recommendationUsage.reserve` que pasa, salga o no la generación; ver abajo), `ai_key_check` (10/día — cada clave que `/api/ai-key` prueba contra el proveedor, valga o no; ver «Clave de IA propia» abajo), `create_gift_history` (100/día — `giftHistory.create`; se gasta después de validar, así que una entrada inválida no cuesta nada; hasta el 12-dic-2026 no tenía cubo y era la única mutation que creaba filas sin tope), `push_failure_log` (20/día — `push.reportSubscribeFailure`, una línea en el log cuando el navegador no logra activar los avisos; ver «Lo que NO está implementado»), `create_api_key` (10/día — `apiKeys.insertKey`, después de validar todo y de comprobar el tope de 10 claves, así que una petición inválida no lo gasta; ver §13), `api_request` (1.000/día — cada llamada a la API pública y cada herramienta de MCP con una clave válida, salga bien o mal, sumando todas las claves del usuario; el saludo de MCP no cuenta; ver §13), `recommendationUsage` (10/día, tabla aparte por motivos históricos).
 
 Los cubos de «Mi lista» son **por persona, no por lista**: quien lleva listas a cargo comparte `create_list_item`, `import_list`, `invite_list`, `claim_list_item` y `list_photo_upload` entre la suya y las de sus hijos. Decidido así (docs/encargo-listas-ninos.md §5): con los topes de hoy no molesta, y un cubo por lista multiplicaría por seis lo que una cuenta puede crear al día.
 
@@ -665,7 +665,7 @@ a uno solo:
 - **La foto de cada cosa la sube el dueño, y solo él.** El servidor nunca la
   saca de la tienda (no abre enlaces, ver arriba). Son tres pasos:
   `generatePhotoUploadUrl` gasta `list_photo_upload` (30/día, §4) y devuelve
-  una dirección de subida de un solo uso; el navegador sube el archivo;
+  una dirección de subida temporal; el navegador sube el archivo;
   `setItemPhoto` lo apunta al elemento tras `assertOwnItem`. Como una mutation
   no puede leer el archivo, la comprobación es sobre lo que Convex apuntó al
   recibirlo en `_storage` (`ctx.db.system.get`): tipo declarado JPG, PNG o
@@ -674,10 +674,11 @@ a uno solo:
   lo que lo acota es que la foto solo se pinta en un `<img>`, nunca se abre
   como documento, y que el archivo no puede pasar de 1,5 MB. **Los EXIF (y con
   ellos el GPS) los quita el navegador** al volver a codificar la imagen antes
-  de subirla. El servidor no puede comprobarlo: un cliente modificado puede
+  de subirla. El servidor no lo comprueba: un cliente modificado puede
   subir un JPG con su ubicación, pero solo la del propio dueño y solo en su
-  lista. Un archivo que ya es la foto de otro elemento o de una idea guardada
-  no vale (`isUsablePhoto`, índices `by_photo` de `listItems` y `savedIdeas`):
+  lista. Las que pone un asistente por MCP no pasan por un navegador, y a esas
+  se los quita el servidor (§13). Un archivo que ya es la foto de otro
+  elemento o de una idea guardada no vale (`isUsablePhoto`, índices `by_photo` de `listItems` y `savedIdeas`):
   si alguien llegara a conocer el id de un archivo ajeno, podría apuntárselo a
   una cosa suya y, al quitarlo, borrar la foto del otro. Pasó de verdad hasta
   el 4-nov-2026 con las fotos de las ideas, cuyo id devolvía
@@ -796,9 +797,41 @@ una clave: `internalMutation`s que reciben el hash) y
   `list:write`, `list:delete`, por separado), listas (la propia y/o algunas
   a cargo) y caducidad obligatoria (7, 30, 90 o 365 días). No existe un
   permiso «todo»: lo que no es «Mi lista» o una lista a cargo no tiene ruta.
-  Fichas, fechas, alergias, lectores, marcas, nota, cumpleaños y subida de
-  fotos quedan fuera a propósito. Un permiso nuevo es una decisión, no un
-  `scope` más: hay que añadirlo aquí.
+  Fichas, fechas, alergias, lectores, marcas, nota y cumpleaños quedan fuera a
+  propósito. Un permiso nuevo es una decisión, no un `scope` más: hay que
+  añadirlo aquí.
+- **Fotos por MCP (2-ene-2027).** Poner la foto de un elemento entra en
+  `list:write`, sin permiso propio: es un campo más de lo que ya se puede
+  editar, y las claves con `list:write` creadas antes también pueden. Son los
+  mismos pasos que en la app: `create_photo_upload` da la dirección de subida de
+  Convex, el asistente manda el archivo y `set_item_photo` lo apunta.
+  Lo que cambia es quién limpia la foto:
+  - **La limpia el servidor.** Entre la subida y el apunte, la HTTP action lee
+    el archivo y `cleanPhoto` ([`convex/photoMetadata.ts`](../convex/photoMetadata.ts))
+    copia solo los bloques que hacen falta para pintar la imagen (lista de
+    permitidos): fuera EXIF, GPS, XMP, IPTC, comentarios, miniaturas y lo
+    pegado detrás. Del EXIF se conserva únicamente la orientación. Se guarda
+    la copia y el archivo subido se borra en la misma transacción que la
+    apunta; si no vale, se borra al rechazarlo (`discardPhotoUpload`).
+  - **El tipo sale de los bytes.** Lo que no sea un JPG, PNG o WebP entero no se
+    apunta, diga lo que diga la subida. El tipo declarado y el tope de 1,5 MB
+    se miran además antes de leer el archivo, con la misma regla que la app
+    (`isAllowedListPhoto`): lo que no la cumple lo puede borrar
+    `dropUnusableUploads` en cualquier momento.
+  - **Como mucho 4096 px por lado** (`MAX_PHOTO_SIDE`). Una imagen lisa de
+    16.000 px cabe en 1,5 MB y ocupa 1 GB de memoria al pintarla, también en el
+    móvil de quien lee la lista. La app no necesita el tope porque reduce a
+    1200 px antes de subir.
+  - **Un `storageId` ajeno no sirve.** `checkPhotoUpload` rechaza, antes de
+    abrirlo y con el mismo error que si no existiera, el que ya es la foto de
+    un elemento o de una idea (`isPhotoInUse`), y `setItemPhoto` lo vuelve a
+    mirar: de dos llamadas a la vez con el mismo, solo pasa una. La respuesta
+    nunca lleva el id del archivo que queda, solo `photoUrl`.
+  - **PickPal sigue sin abrir enlaces.** No hay herramienta que reciba la
+    dirección de una imagen: sería SSRF (§11) y `/privacidad` promete lo
+    contrario. Si el asistente saca la imagen de una tienda, la descarga él.
+  - Lo que se sube y no se llega a apuntar lo recogen los barridos de §11;
+    hasta entonces puede llevar la ubicación, pero nadie recibe su dirección.
 - **La clave no se guarda.** Se genera en una action (`apiKeys.create`) con
   `crypto.getRandomValues`, 32 bytes, porque en queries y mutations el
   azar va sembrado para que sean deterministas y no sirve para un secreto. Se
@@ -819,7 +852,8 @@ una clave: `internalMutation`s que reciben el hash) y
   autorizar (existe, no ha caducado, tiene el permiso, cubre la lista) y, en
   la misma transacción, llama al mismo núcleo que la app (`addItemFor`,
   `importItemsFor`, `updateItemFor`, `setFavoriteFor`, `removeItemFor`,
-  `myItemsFor` en `lists.ts`) con el dueño de la clave. Así no hay una
+  `createPhotoUploadFor`, `setItemPhotoFor`, `myItemsFor` en `lists.ts`) con
+  el dueño de la clave. Así no hay una
   validación, un tope ni un cupo distintos, y una clave revocada entre los
   dos pasos no escribe nada. Hasta la revisión del 19-dic-2026 el cupo se
   gastaba dentro de la operación, y cualquier error lo devolvía: las
@@ -898,7 +932,7 @@ Antes de mergear, verifica que el cambio no rompe ninguno de estos:
 - [ ] Sin nombres de env vars en mensajes de error visibles al cliente.
 
 ### Si tocas la API pública o el MCP (`convex/publicApi.ts`, `convex/apiAccess.ts`):
-- [ ] Cada operación nueva es una `internalMutation` que empieza con `authorize(ctx, tokenHash, <permiso>)`.
+- [ ] Cada operación nueva es una `internalMutation` (o `internalQuery` si solo lee) que empieza con `authorize(ctx, tokenHash, <permiso>)`.
 - [ ] Pasa por el mismo núcleo de `lists.ts` que la app, no por una copia.
 - [ ] Recibe el hash, nunca la clave en claro.
 - [ ] Un permiso o un alcance nuevo está explicado en §13.
@@ -975,12 +1009,12 @@ Decisiones explícitas de "ahora no":
 - **El dueño no puede revocar a un invitado.** Solo existe `personShares.leave` (el invitado se va solo). Añadir un `personShares.revoke` (dueño quita a un invitado concreto) es sencillo con la tabla actual, pero no lo pedía el encargo y no hay un caso de uso claro que lo motive todavía — revisar si aparece.
 - **Compartir concede acceso al momento, sin que el invitado acepte.** `personShares.invite` resuelve el email y da acceso en la misma llamada; no hay un estado "pendiente" ni una notificación al invitado de que ahora tiene acceso a una ficha con datos de salud. Aceptable para el caso de uso (hermanos que ya han hablado de compartir antes de escribir el email), pero si se abre a compartir con desconocidos, esto necesita revisarse.
 - **El email tiene que coincidir con una cuenta existente.** No hay invitación por email a alguien sin cuenta todavía (sin flujo de "cuando se registre, dale acceso"). Quien invita ve "No hay ninguna cuenta de PickPal con ese email" y tiene que pedirle a esa persona que se registre primero. Vale igual para compartir «Mi lista» (§11): invitar a quien aún no tiene cuenta quedó fuera de la primera versión porque obliga a escribir a alguien que no es usuario.
-- **El servidor no comprueba que la foto de un elemento venga sin EXIF.** Lo quita el navegador al volver a codificarla (§11); una mutation no puede leer el archivo, y comprobarlo exigiría una action que lo descargue y lo analice. El riesgo se limita a que un cliente modificado publique la ubicación de su propio dueño en su propia lista. Revisar si las fotos llegan a venir de otro sitio que no sea la cámara o la galería del dueño.
+- **El servidor no comprueba que la foto que sube la app venga sin EXIF.** Lo quita el navegador al volver a codificarla (§11); una mutation no puede leer el archivo, y comprobarlo exigiría una action que lo descargue y lo analice. El riesgo se limita a que un cliente modificado publique la ubicación de su propio dueño en su propia lista. Las que llegan por MCP sí se limpian en el servidor desde el 2-ene-2027 (`cleanPhoto`, §13); pasar por ahí también las de la app es cambiar `setItemPhoto` y `savedIdeas.addOwn` de mutation a action.
 - **Avisos de regalos a medias (`giftPush.ts`, 21-dic-2026)**: los destinatarios salen de `ideaGivers` al enviar, no de un argumento, y se vuelve a comprobar que cada uno conserva la ficha (`personHasAccess`). Llevan el nombre de pila de quien actúa y el de la ficha, nunca el regalo. Lo programado guarda ids y, solo al quitarse, el nombre de pila; Convex lo borra a los 7 días. Al cerrar la cuenta no se guarda ni eso.
 - **Avisos en el móvil (Web Push)**: `push.subscribe` exige sesión, endpoint https (≤1000) y claves base64url (≤200), con tope de 10 por usuario. No se comprueba que el endpoint sea de un servicio de push conocido: el servidor solo hace POST cifrado a esa URL desde `pushSend` (Node), con un cuerpo que el propio usuario ya puede ver. Revisar si se abre a gente de fuera (lista de hosts permitidos). Las claves VAPID viven solo en Convex, distintas por entorno. `push.reportSubscribeFailure` (12-dic-2026) es lo único que el cliente escribe en el log: exige sesión, gasta `push_failure_log` (20/día), no guarda filas y la línea no lleva el id de quien llama; el error y la etiqueta de navegador llegan del cliente, así que se filtran a letras, números y puntuación y se recortan (120 y 40) antes del `console.warn`.
 - **Cerrar sesión desde el menú de la cuenta no limpia el dispositivo.** El `UserButton` de Clerk v7 no deja interceptar su «Cerrar sesión», así que la limpieza de §12 solo corre con el botón de Ajustes. Tampoco al caducar la sesión de 7 días: escuchar `isSignedIn` borraría la suscripción de avisos cada semana a quien no ha cerrado nada. Si el móvil es compartido, la suscripción sigue hasta que el servicio de avisos la dé por caducada (`push.removeGone` con el 410). Revisar si se cambia el menú de la cuenta por uno propio.
 - **Los avisos de novedades no piden que el lector acepte la lista.** Compartir da acceso al momento (igual que con las fichas), y con él llegan los correos de novedades a quien tenga los avisos encendidos. Lo frena el tope de invitaciones (`invite_list`), el plazo de 30 días del correo de invitación y que el lector puede dejar la lista y bloquear a quien la comparte (`leaveAndBlock`). Pedir aceptación es una decisión de producto, no un arreglo: revisar si se abre a gente de fuera.
-- **El tipo de una foto es el que declara la subida.** No se miran los bytes del archivo (mismo motivo). Lo acotan el tope de 1,5 MB y que solo se pinta en `<img>`.
+- **El tipo de una foto subida desde la app es el que declara la subida.** No se miran los bytes del archivo (mismo motivo; las de MCP, sí). Lo acotan el tope de 1,5 MB y que solo se pinta en `<img>`.
 
 ---
 

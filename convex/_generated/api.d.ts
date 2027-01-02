@@ -34,6 +34,7 @@ import type * as migrations from "../migrations.js";
 import type * as notifications from "../notifications.js";
 import type * as people from "../people.js";
 import type * as personShares from "../personShares.js";
+import type * as photoMetadata from "../photoMetadata.js";
 import type * as policyNotice from "../policyNotice.js";
 import type * as publicApi from "../publicApi.js";
 import type * as push from "../push.js";
@@ -81,6 +82,7 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   people: typeof people;
   personShares: typeof personShares;
+  photoMetadata: typeof photoMetadata;
   policyNotice: typeof policyNotice;
   publicApi: typeof publicApi;
   push: typeof push;

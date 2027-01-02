@@ -3,6 +3,8 @@ import { z } from "zod";
 import { httpAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { sha256Hex, TOKEN_PATTERN, type ApiScope } from "./apiKeys";
+import { cleanPhoto, MAX_PHOTO_SIDE, type PhotoProblem } from "./photoMetadata";
+import { LIST_PHOTO_TYPES, MAX_LIST_PHOTO_BYTES } from "./validators";
 
 /**
  * La API pública y el servidor MCP de «Mi lista» (docs/api.md). Son HTTP
@@ -143,6 +145,7 @@ function toProblem(err: unknown): Problem {
 
 const listRef = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const itemRef = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
+const storageRef = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 const itemInput = z.strictObject({
   title: z.string().max(1000),
   url: z.string().max(4096).optional(),
@@ -165,6 +168,13 @@ function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   return parsed.data;
 }
 
+const PHOTO_PROBLEMS: Record<PhotoProblem, string> = {
+  unreadable:
+    "No se ha podido leer esa foto: tiene que ser un JPG, PNG o WebP entero y sin animación. " +
+    "Vuelve a guardarla en uno de esos formatos y súbela otra vez.",
+  "too-many-pixels": `Esa foto mide demasiado: como mucho ${MAX_PHOTO_SIDE} px por lado. Redúcela y súbela otra vez.`,
+};
+
 // ─── Operaciones (las comparten REST y MCP) ─────────────────────────────────
 
 // Cada llamada a REST y cada `tools/call` de MCP pasan antes por `meter`, que
@@ -182,6 +192,29 @@ const ops = {
     ctx.runMutation(internal.apiAccess.updateItem, { tokenHash, itemId, patch }),
   deleteItem: (ctx: ActionCtx, tokenHash: string, itemId: string, reason: "got" | undefined) =>
     ctx.runMutation(internal.apiAccess.deleteItem, { tokenHash, itemId, reason }),
+  createPhotoUpload: async (ctx: ActionCtx, tokenHash: string, itemId: string) => ({
+    ...(await ctx.runMutation(internal.apiAccess.createPhotoUpload, { tokenHash, itemId })),
+    method: "POST",
+    contentTypes: LIST_PHOTO_TYPES,
+    maxBytes: MAX_LIST_PHOTO_BYTES,
+    maxSidePixels: MAX_PHOTO_SIDE,
+  }),
+  /**
+   * Lo que en la app hace el navegador antes de subir la foto (quitarle la
+   * ubicación y los demás metadatos) se hace aquí, entre la subida y el
+   * apunte: se guarda una copia limpia y el archivo subido se borra.
+   */
+  setItemPhoto: async (ctx: ActionCtx, tokenHash: string, itemId: string, storageId: string) => {
+    const uploadId = await ctx.runQuery(internal.apiAccess.checkPhotoUpload, { tokenHash, itemId, storageId });
+    const upload = await ctx.storage.get(uploadId);
+    const photo = upload ? cleanPhoto(new Uint8Array(await upload.arrayBuffer())) : "unreadable";
+    if (typeof photo === "string") {
+      await ctx.runMutation(internal.apiAccess.discardPhotoUpload, { tokenHash, uploadId });
+      throw new ConvexError(PHOTO_PROBLEMS[photo]);
+    }
+    const photoId = await ctx.storage.store(new Blob([photo.bytes], { type: photo.type }));
+    return ctx.runMutation(internal.apiAccess.setItemPhoto, { tokenHash, itemId, uploadId, photoId });
+  },
 };
 
 // ─── REST: /api/v1/… ─────────────────────────────────────────────────────────
@@ -245,7 +278,7 @@ export const restApi = httpAction(async (ctx, req) => {
 // lo que la especificación prevé para un servidor que no abre streams.
 
 const MCP_PROTOCOL_VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26"];
-const MCP_SERVER_INFO = { name: "pickpal", title: "PickPal · Mi lista", version: "1.0.0" };
+const MCP_SERVER_INFO = { name: "pickpal", title: "PickPal · Mi lista", version: "1.1.0" };
 const MCP_INSTRUCTIONS =
   "PickPal is a Spanish gift-planning app. These tools manage the user's wishlist " +
   "(«Mi lista»: things they would like to receive) and, if the key allows it, lists " +
@@ -253,7 +286,10 @@ const MCP_INSTRUCTIONS =
   "to see which lists and permissions this key has. Before adding, call get_items to " +
   "avoid duplicates. A list holds at most 100 items and 5 favorites. Adding several " +
   "items in one add_items call is all-or-nothing and spends one of 5 bulk imports per " +
-  "day; single adds count against 100 per day. Errors come back in Spanish.";
+  "day; single adds count against 100 per day. To put a photo on an item: " +
+  "create_photo_upload, send the image file to the URL it returns, then set_item_photo " +
+  "(one photo per item, 30 uploads per day). PickPal never downloads images from a link, " +
+  "so you need to be able to send the file yourself. Errors come back in Spanish.";
 
 const LIST_PROP = {
   type: "string",
@@ -366,6 +402,60 @@ const MCP_TOOLS: McpTool[] = [
     run: (ctx, tokenHash, args) => {
       const { itemId, ...patch } = parse(itemPatch.extend({ itemId: itemRef }), args ?? {});
       return ops.updateItem(ctx, tokenHash, itemId, patch);
+    },
+  },
+  {
+    name: "create_photo_upload",
+    scope: "list:write",
+    definition: {
+      title: "Get a photo upload URL",
+      description:
+        "Step 1 of 2 to put a photo on an item. Returns a temporary uploadUrl for one image, valid for " +
+        "about an hour. POST the raw image bytes to it with the image's Content-Type (not multipart, no " +
+        "API key), for example: " +
+        "curl -sS -X POST -H 'Content-Type: image/jpeg' --data-binary @photo.jpg '<uploadUrl>'. " +
+        'The response is {"storageId": "..."}: pass it to set_item_photo. JPG, PNG or WebP, not animated, ' +
+        `at most 1.5 MB and ${MAX_PHOTO_SIDE} px per side; 1200 px on the long side is plenty, so shrink ` +
+        "bigger images first. Use a photo of the thing itself, not of a person. Each call spends one of " +
+        "30 uploads per day.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          itemId: { type: "string", description: "The item id from get_items or add_items." },
+        },
+        required: ["itemId"],
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    run: (ctx, tokenHash, args) => {
+      const { itemId } = parse(z.strictObject({ itemId: itemRef }), args ?? {});
+      return ops.createPhotoUpload(ctx, tokenHash, itemId);
+    },
+  },
+  {
+    name: "set_item_photo",
+    scope: "list:write",
+    definition: {
+      title: "Set an item's photo",
+      description:
+        "Step 2 of 2: put the uploaded image on the item and return the item with its photoUrl. Replaces " +
+        "the photo it had, if any. Location and other metadata are removed from the image. A storageId " +
+        "works once; to use the same image on another item, upload it again.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          itemId: { type: "string", description: "The item id from get_items or add_items." },
+          storageId: { type: "string", description: "The storageId returned by the upload." },
+        },
+        required: ["itemId", "storageId"],
+        additionalProperties: false,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
+    },
+    run: (ctx, tokenHash, args) => {
+      const { itemId, storageId } = parse(z.strictObject({ itemId: itemRef, storageId: storageRef }), args ?? {});
+      return ops.setItemPhoto(ctx, tokenHash, itemId, storageId);
     },
   },
   {

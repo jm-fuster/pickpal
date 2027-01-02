@@ -13,6 +13,7 @@ import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
 import { sha256Hex, TOKEN_PATTERN } from "./apiKeys";
+import { exif, insertAt, JPEG, PNG, text } from "./photo.fixtures";
 
 const modules = import.meta.glob("./**/*.ts");
 
@@ -526,6 +527,152 @@ describe("el servidor MCP", () => {
       body: JSON.stringify([{ jsonrpc: "2.0", id: 1, method: "ping" }]),
     });
     expect(lote.status).toBe(400);
+  });
+});
+
+describe("poner una foto por MCP", () => {
+  const usar = async (t: T, token: string, name: string, args: unknown) => {
+    const { result } = (await mcp(t, token, "tools/call", { name, arguments: args })).body;
+    return { error: result.isError ? (result.content[0].text as string) : null, out: result.structuredContent };
+  };
+  /** Como el `curl` a la dirección de subida, con el tipo que declare. */
+  const subir = (t: T, bytes: Uint8Array<ArrayBuffer>, type = "image/jpeg") =>
+    t.run((ctx) => ctx.storage.store(new Blob([bytes], { type })));
+  const archivos = (t: T) => t.run((ctx) => ctx.db.system.query("_storage").collect());
+  const contenido = async (t: T, id: Id<"_storage">) =>
+    new Uint8Array(await t.run(async (ctx) => (await ctx.storage.get(id))!.arrayBuffer()));
+  const apuntar = async (t: T, token: string, title = "Vela") =>
+    (await usar(t, token, "add_items", { items: [{ title }] })).out.ids[0] as Id<"listItems">;
+
+  test("pide dirección, sube y la pone, sin la ubicación", async () => {
+    const t = convexTest(schema, modules);
+    const { token } = await nuevaClave(t);
+    const itemId = await apuntar(t, token);
+
+    const paso1 = await usar(t, token, "create_photo_upload", { itemId });
+    expect(paso1.error).toBeNull();
+    expect(paso1.out).toMatchObject({ method: "POST", maxBytes: 1_500_000 });
+    expect(paso1.out.uploadUrl).toMatch(/^https:/);
+
+    const storageId = await subir(t, insertAt(JPEG, 2, exif({ orientation: 1, extra: "GPS 40.4168" })), "image/png");
+    const paso2 = await usar(t, token, "set_item_photo", { itemId, storageId });
+    expect(paso2.error).toBeNull();
+    expect(paso2.out).toMatchObject({ id: itemId, title: "Vela" });
+    expect(paso2.out.photoUrl).toMatch(/^https:/);
+
+    // Solo queda la copia limpia, con el tipo de verdad: la subida decía otro.
+    const guardados = await archivos(t);
+    expect(guardados).toHaveLength(1);
+    expect(guardados[0]._id).not.toBe(storageId);
+    expect(guardados[0].contentType).toBe("image/jpeg");
+    expect(await contenido(t, guardados[0]._id)).toEqual(JPEG);
+
+    // Y no cuenta como edición, igual que en la app.
+    expect((await t.run((ctx) => ctx.db.get(itemId)))!.editedAt).toBeUndefined();
+  });
+
+  test("cambiarla borra la anterior, y un storageId vale una vez", async () => {
+    const t = convexTest(schema, modules);
+    const { token } = await nuevaClave(t);
+    const itemId = await apuntar(t, token);
+    const primera = await subir(t, JPEG, "image/jpeg");
+    expect((await usar(t, token, "set_item_photo", { itemId, storageId: primera })).error).toBeNull();
+    expect((await usar(t, token, "set_item_photo", { itemId, storageId: primera })).error).toMatch(/recién subida/);
+
+    const segunda = await subir(t, PNG, "image/png");
+    expect((await usar(t, token, "set_item_photo", { itemId, storageId: segunda })).error).toBeNull();
+    expect((await archivos(t)).map((f) => f.contentType)).toEqual(["image/png"]);
+  });
+
+  test("lo que no es una foto no se pone, diga lo que diga la subida, y se borra al momento", async () => {
+    const t = convexTest(schema, modules);
+    const { token } = await nuevaClave(t);
+    const itemId = await apuntar(t, token);
+    const enorme = PNG.slice();
+    enorme.set([0, 0, 0x3e, 0x80], 16); // 16.000 px de ancho
+    const malas: [Uint8Array<ArrayBuffer>, RegExp][] = [
+      [text("<script>alert(1)</script>"), /No se ha podido leer esa foto/],
+      [enorme, /como mucho 4096 px por lado/],
+    ];
+    for (const [bytes, error] of malas) {
+      const storageId = await subir(t, bytes);
+      expect((await usar(t, token, "set_item_photo", { itemId, storageId })).error).toMatch(error);
+      expect(await archivos(t)).toEqual([]);
+    }
+    expect((await t.run((ctx) => ctx.db.get(itemId)))!.photoStorageId).toBeUndefined();
+  });
+
+  test("lo que pesa demasiado o no dice su tipo no se abre, y el error explica qué falta", async () => {
+    const t = convexTest(schema, modules);
+    const { token } = await nuevaClave(t);
+    const itemId = await apuntar(t, token);
+    const malas = [
+      await subir(t, insertAt(PNG, PNG.length, new Uint8Array(1_500_000)), "image/png"),
+      await subir(t, JPEG, ""),
+      await subir(t, JPEG, "application/x-www-form-urlencoded"), // lo que manda curl sin cabecera
+    ];
+    for (const storageId of malas) {
+      expect((await usar(t, token, "set_item_photo", { itemId, storageId })).error).toMatch(/Content-Type.*1,5 MB/);
+    }
+  });
+
+  test("dos llamadas a la vez con el mismo storageId: solo pasa una", async () => {
+    const t = convexTest(schema, modules);
+    const { token } = await nuevaClave(t);
+    const [vela, libro] = [await apuntar(t, token), await apuntar(t, token, "Libro")];
+    const storageId = await subir(t, JPEG);
+    const [a, b] = await Promise.all(
+      [vela, libro].map((itemId) => usar(t, token, "set_item_photo", { itemId, storageId })),
+    );
+    expect([a.error, b.error].filter((e) => e === null)).toHaveLength(1);
+    expect([a.error, b.error].filter((e) => /recién subida/.test(e ?? ""))).toHaveLength(1);
+  });
+
+  test("la foto que ya es de otra cosa ni se coge ni se borra", async () => {
+    const t = convexTest(schema, modules);
+    const { token } = await nuevaClave(t);
+    const itemId = await apuntar(t, token);
+    const deBob = await t.withIdentity(BOB).mutation(api.lists.addItem, { title: "Libro" });
+    const foto = await subir(t, JPEG, "image/jpeg");
+    await t.withIdentity(BOB).mutation(api.lists.setItemPhoto, { id: deBob, storageId: foto });
+
+    const ajena = await usar(t, token, "set_item_photo", { itemId, storageId: foto });
+    const inventada = await usar(t, token, "set_item_photo", { itemId, storageId: "noexiste" });
+    expect(ajena.error).toMatch(/recién subida/);
+    expect(inventada.error).toBe(ajena.error);
+    expect((await archivos(t)).map((f) => f._id)).toEqual([foto]);
+  });
+
+  test("pide permiso de escribir y un elemento que cubra la clave, antes de gastar cupo", async () => {
+    const t = convexTest(schema, modules);
+    const lucia = await t.withIdentity(ALICE).mutation(api.lists.createManagedList, { forName: "Lucía" });
+    const deLucia = await t.withIdentity(ALICE).mutation(api.lists.addItem, { title: "Puzle", listId: lucia });
+    const deBob = await t.withIdentity(BOB).mutation(api.lists.addItem, { title: "Libro" });
+    const storageId = await subir(t, JPEG, "image/jpeg");
+
+    const { token } = await nuevaClave(t);
+    for (const itemId of [deLucia, deBob, "noexiste"]) {
+      expect((await usar(t, token, "create_photo_upload", { itemId })).error).toBe("Elemento no encontrado.");
+      expect((await usar(t, token, "set_item_photo", { itemId, storageId })).error).toBe("Elemento no encontrado.");
+    }
+
+    const { token: soloVer } = await nuevaClave(t, ALICE, { scopes: ["list:read", "list:delete"] });
+    const mio = await t.withIdentity(ALICE).mutation(api.lists.addItem, { title: "Vela" });
+    expect((await usar(t, soloVer, "create_photo_upload", { itemId: mio })).error).toMatch(/list:write/);
+    expect((await usar(t, soloVer, "set_item_photo", { itemId: mio, storageId })).error).toMatch(/list:write/);
+
+    const cubos = await t.run((ctx) => ctx.db.query("rateLimitBuckets").collect());
+    expect(cubos.some((c) => c.bucket === "list_photo_upload")).toBe(false);
+    expect((await archivos(t)).map((f) => f._id)).toEqual([storageId]);
+  });
+
+  test("comparte el cupo de fotos con la app", async () => {
+    const t = convexTest(schema, modules);
+    const { token } = await nuevaClave(t);
+    const itemId = await apuntar(t, token);
+    for (let i = 0; i < 29; i++) await t.withIdentity(ALICE).mutation(api.lists.generatePhotoUploadUrl, {});
+    expect((await usar(t, token, "create_photo_upload", { itemId })).error).toBeNull();
+    expect((await usar(t, token, "create_photo_upload", { itemId })).error).toMatch(/Límite diario alcanzado \(30\)/);
   });
 });
 
