@@ -420,7 +420,7 @@ cron de avisos por correo).
   `personShares.incoming`/`confirmIncoming` solo leen y escriben las filas
   de quien llama. El nombre de pila del dueño se copia del JWT al invitar
   (`ownerName`), como en `listShares`.
-- **Ocultar de la lista es de cada uno (1-ene-2027).** `hiddenPeople` guarda
+- **Ocultar de Seres queridos es de cada uno (1-ene-2027).** `hiddenPeople` guarda
   qué fichas ha ocultado cada usuario y si ha silenciado sus avisos.
   `hiddenPeople.hide` exige acceso (`assertPersonAccess`, dueño o invitado);
   `mine` y `show` solo leen y borran las filas de quien llama. Ocultar **no

@@ -139,8 +139,10 @@ Con la ficha silenciada no sale nada sobre esa persona:
 | Novedades de la lista guardada en su ficha, correo y móvil | `listUpdates.listUpdatesFor` |
 | Regalos a medias, móvil | `giftPush.messagesFor`, al enviar |
 | «¿Qué le regalaste?» y «Ya ha nacido», encima de la lista | `giftAsks.pending`, `birthOffers.pending` |
+| «… te ha compartido la ficha de …», encima de la lista | `personShares.incoming` |
 
 - **Al volver a mostrarla o activar sus avisos** vuelve todo desde ese momento. Un recordatorio cuyo día ya pasó no se recupera. Lo nuevo en su lista sí: no se dio por avisado, así que sale en el siguiente correo, como al encender de nuevo «Listas compartidas».
+- **Al borrar la ficha silenciada o desligarse de ella**, lo que se apuntó en su lista mientras estaba callada se da por avisado (`deleteHiddenForPerson`, `deleteHiddenForLeave`). La lista sigue compartida y avisa de lo que se apunte desde entonces.
 - **Una lista que no está guardada en ninguna ficha** sigue avisando: no se sabe de quién es.
 
 Tests en [`convex/hiddenPeople.test.ts`](../convex/hiddenPeople.test.ts).

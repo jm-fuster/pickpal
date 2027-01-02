@@ -12,7 +12,7 @@
 ```
 pickpal/
 ├── convex/                          # backend: base de datos y lógica de servidor
-│   ├── schema.ts                    # las 23 tablas
+│   ├── schema.ts                    # las 24 tablas
 │   ├── auth.ts                      # requireUser(ctx) → identity.subject
 │   ├── auth.config.ts               # valida el JWT de Clerk (plantilla "convex")
 │   ├── validators.ts                # revalidación server-side; espeja los Zod de src/lib

@@ -15,11 +15,11 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 
 /**
- * «Ocultar de la lista» (1-ene-2027), desde el «⋯» de la ficha. Pregunta una
+ * «Ocultar de Seres queridos» (1-ene-2027), desde el «⋯» de la ficha. Pregunta una
  * sola cosa: si se silencian también los avisos. Nace apagado, porque quien
  * solo quiere ordenar la lista no debe perderse un cumpleaños sin saberlo.
  *
- * Ver docs/design-system.md · «Ocultar de la lista».
+ * Ver docs/design-system.md · «Ocultar de Seres queridos».
  */
 export function HidePersonDialog({
   personName,
@@ -61,17 +61,15 @@ export function HidePersonDialog({
         <DialogHeader>
           <DialogTitle>¿Ocultar a {personName}?</DialogTitle>
           <DialogDescription>
-            Su ficha pasará a «Fichas ocultas», al final de la lista. No se borra nada y puedes volver a mostrarla
-            cuando quieras.{isShared ? " Los demás la seguirán viendo igual." : ""}
+            No se borra nada: su ficha queda al final de Seres queridos.
+            {isShared ? " Los demás la seguirán viendo." : ""}
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center justify-between gap-3">
           <Label htmlFor={`${id}-muted`} className="min-h-11 flex-1 flex-col items-start justify-center gap-1 py-1.5">
             Silenciar también sus avisos
             <span className="text-xs font-normal text-muted-foreground">
-              {muted
-                ? "No te avisaremos de sus fechas, su lista ni sus regalos."
-                : "Sus avisos siguen como los tengas en Ajustes."}
+              Los de sus fechas, su lista y sus regalos.
             </span>
           </Label>
           <Switch id={`${id}-muted`} checked={muted} onCheckedChange={setMuted} disabled={hiding} />

@@ -249,10 +249,13 @@ function PersonDetailContent({
   const handleShow = async () => {
     try {
       await showPerson({ personId: id });
-      toast.success(`${person.name} vuelve a salir en tu lista`);
+      toast.dismiss(`hide-${id}`);
+      toast.success(`${person.name} vuelve a Seres queridos`, {
+        description: hidden?.muted ? "Sus avisos ya no están silenciados." : undefined,
+      });
       return true;
     } catch (err) {
-      toast.error(userErrorMessage(err, "No se pudo volver a mostrar"));
+      toast.error(userErrorMessage(err, `No se pudo mostrar a ${person.name}`));
       return false;
     }
   };
@@ -275,11 +278,15 @@ function PersonDetailContent({
       toast.error(userErrorMessage(err, `No se pudo ocultar a ${person.name}`));
       return false;
     }
-    toast.success(`${person.name} ya no sale en tu lista`, {
+    toast.success(`Has ocultado a ${person.name}`, {
+      id: `hide-${id}`,
+      // Como los demás «Deshacer» (`UNDO_MS`).
+      duration: 6000,
       description: muted ? "Sus avisos están silenciados." : undefined,
       action: { label: "Deshacer", onClick: () => void handleShow() },
     });
-    router.push("/seres-queridos");
+    // Si mientras guardaba se ha ido a otra ficha, no se le saca de ella.
+    if (window.location.pathname === `/seres-queridos/${id}`) router.push("/seres-queridos");
     return true;
   };
 
@@ -348,9 +355,9 @@ function PersonDetailContent({
         <div className="-mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
           <p className="flex items-center gap-2">
             <EyeOff className="size-4 shrink-0" aria-hidden />
-            {hidden.muted ? "No sale en tu lista y sus avisos están silenciados." : "No sale en tu lista."}
+            {hidden.muted ? "Ficha oculta y avisos silenciados." : "Ficha oculta."}
           </p>
-          <Button variant="link" size="sm" className="h-auto px-0" pending={showing} onClick={handleShowFromNotice}>
+          <Button variant="outline" size="sm" pending={showing} onClick={handleShowFromNotice}>
             Volver a mostrar
           </Button>
         </div>

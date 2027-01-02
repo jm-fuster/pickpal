@@ -214,12 +214,12 @@ export function PersonHeader({
           {
             actions: hidden
               ? [
-                  { label: "Volver a mostrar en la lista", icon: Eye, onSelect: onShow },
+                  { label: "Mostrar en Seres queridos", icon: Eye, onSelect: onShow },
                   hidden.muted
                     ? { label: "Activar sus avisos", icon: Bell, onSelect: () => onMutedChange(false) }
                     : { label: "Silenciar sus avisos", icon: BellOff, onSelect: () => onMutedChange(true) },
                 ]
-              : [{ label: "Ocultar de la lista", icon: EyeOff, onSelect: onHide }],
+              : [{ label: "Ocultar de Seres queridos", icon: EyeOff, onSelect: onHide }],
           },
           // Borrar la ficha para todos es solo de quien la creó (decisión 1
           // de docs/dudas.md); un invitado se desliga desde «Compartir».

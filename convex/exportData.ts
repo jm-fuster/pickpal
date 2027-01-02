@@ -92,7 +92,7 @@ export const mine = query({
       ).map((h) => [h.personId, h]),
     );
     const enTuLista = (personId: Id<"people">) => ({
-      ocultaDeTuLista: ocultas.has(personId),
+      oculta: ocultas.has(personId),
       avisosSilenciados: ocultas.get(personId)?.muted === true,
     });
 

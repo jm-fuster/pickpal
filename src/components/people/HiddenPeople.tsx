@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { BellOff, ChevronDown } from "lucide-react";
 import { useMutation } from "convex/react";
 import { toast } from "sonner";
@@ -21,7 +21,7 @@ const countLabel = (n: number) => (n === 1 ? "1 ficha oculta" : `${n} fichas ocu
  * abriendo su ficha. Al buscar salen abiertas, solo las que coinciden: buscar
  * a alguien oculto y no encontrarlo parecería que se ha borrado.
  *
- * Ver docs/design-system.md · «Ocultar de la lista».
+ * Ver docs/design-system.md · «Ocultar de Seres queridos».
  */
 export function HiddenPeople({
   rows,
@@ -47,6 +47,14 @@ export function HiddenPeople({
   const [showing, setShowing] = useState<ReadonlySet<Id<"people">>>(new Set());
   const toggleRef = useRef<HTMLButtonElement>(null);
   const countRef = useRef<HTMLParagraphElement>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  // Está al final de la página: al abrirla, las filas quedarían por debajo de
+  // la pantalla y parecería que no ha pasado nada.
+  useEffect(() => {
+    if (!open) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    sectionRef.current?.scrollIntoView({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
+  }, [open]);
   const showPerson = useMutation(api.hiddenPeople.show);
 
   if (rows.length === 0) return null;
@@ -62,17 +70,21 @@ export function HiddenPeople({
     try {
       await showPerson({ personId: person._id });
       if (!last) (toggleRef.current ?? countRef.current)?.focus();
-      toast.success(`${person.name} vuelve a salir en tu lista`);
+      // Si acaba de ocultarla, el aviso con «Deshacer» diría lo contrario.
+      toast.dismiss(`hide-${person._id}`);
+      toast.success(`${person.name} vuelve a Seres queridos`, {
+        description: rows.find((r) => r.person._id === person._id)?.muted ? "Sus avisos ya no están silenciados." : undefined,
+      });
     } catch (err) {
       if (last) focusRowWhenShown(null);
-      toast.error(userErrorMessage(err, "No se pudo volver a mostrar"));
+      toast.error(userErrorMessage(err, `No se pudo mostrar a ${person.name}`));
     } finally {
       setShowing((prev) => new Set([...prev].filter((p) => p !== person._id)));
     }
   };
 
   return (
-    <section aria-label="Fichas ocultas" className="space-y-3">
+    <section ref={sectionRef} aria-label="Fichas ocultas" className="scroll-mb-24 space-y-3 max-xl:pb-20">
       {searching ? (
         <p ref={countRef} tabIndex={-1} className="text-sm font-medium text-muted-foreground outline-none">
           {countLabel(rows.length)}
@@ -118,7 +130,7 @@ export function HiddenPeople({
                       onClick={() => handleShow(person)}
                     >
                       Mostrar
-                      <span className="sr-only"> a {person.name} en la lista</span>
+                      <span className="sr-only"> a {person.name}</span>
                     </Button>
                   </>
                 }

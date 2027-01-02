@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // @vitest-environment edge-runtime
 
-// «Ocultar de la lista» (convex/hiddenPeople.ts): es de cada uno, no quita el
+// «Ocultar de Seres queridos» (convex/hiddenPeople.ts): es de cada uno, no quita el
 // acceso, y los avisos solo se callan si se pidió silenciarlos.
 
 import { convexTest } from "convex-test";
@@ -209,6 +209,45 @@ describe("los avisos", () => {
   });
 });
 
+test("la tarjeta de ficha recién compartida: solo se calla silenciando", async () => {
+  const t = convexTest(schema, modules);
+  const { bob, marta } = await setup(t);
+  const recibidas = async () => (await bob.query(api.personShares.incoming, {})).length;
+  await bob.mutation(api.hiddenPeople.hide, { personId: marta, muted: false });
+  expect(await recibidas()).toBe(1);
+  await bob.mutation(api.hiddenPeople.hide, { personId: marta, muted: true });
+  expect(await recibidas()).toBe(0);
+  await bob.mutation(api.hiddenPeople.show, { personId: marta });
+  expect(await recibidas()).toBe(1);
+});
+
+describe("si la ficha silenciada desaparece, lo callado de su lista no llega de golpe", () => {
+  for (const camino of ["desligarse", "borrarla la dueña"]) {
+    test(camino, async () => {
+      const t = convexTest(schema, modules);
+      const { alice, bob, marta } = await setup(t);
+      const duena = t.withIdentity(quien("marta"));
+      const { shareId } = await duena.mutation(api.lists.invite, { readerClerkUserId: BOB.subject });
+      await bob.mutation(api.lists.associate, { shareId, personId: marta });
+      await bob.mutation(api.hiddenPeople.hide, { personId: marta, muted: true });
+      const pasa = () => vi.setSystemTime(Date.now() + 86_400_000);
+      const novedades = async () =>
+        (await t.action(internal.notifications.findEventsNeedingEmail, {})).find((u) => u.clerkUserId === BOB.subject)
+          ?.listUpdates ?? [];
+      pasa();
+      await duena.mutation(api.lists.addItem, { title: "Una cafetera" });
+      pasa();
+      if (camino === "desligarse") await bob.mutation(api.personShares.leave, { personId: marta });
+      else await alice.mutation(api.people.remove, { id: marta });
+      expect(await novedades()).toEqual([]);
+      // Lo que apunte desde ahora sí se avisa.
+      pasa();
+      await duena.mutation(api.lists.addItem, { title: "Un libro" });
+      expect(await novedades()).toHaveLength(1);
+    });
+  }
+});
+
 describe("no deja filas sueltas", () => {
   test("al desligarse: si se la vuelven a compartir, sale en la lista", async () => {
     const t = convexTest(schema, modules);
@@ -243,13 +282,13 @@ test("la exportación dice cuáles ocultaste, tuyas y compartidas, y nada de los
   const { alice, bob, marta } = await setup(t);
   await bob.mutation(api.hiddenPeople.hide, { personId: marta, muted: true });
   expect((await bob.query(api.exportData.mine, {})).fichasQueTeComparten).toMatchObject([
-    { nombre: "Marta", ocultaDeTuLista: true, avisosSilenciados: true },
+    { nombre: "Marta", oculta: true, avisosSilenciados: true },
   ]);
   expect((await alice.query(api.exportData.mine, {})).seresQueridos).toMatchObject([
-    { name: "Marta", ocultaDeTuLista: false, avisosSilenciados: false },
+    { name: "Marta", oculta: false, avisosSilenciados: false },
   ]);
   await alice.mutation(api.hiddenPeople.hide, { personId: marta, muted: false });
   expect((await alice.query(api.exportData.mine, {})).seresQueridos).toMatchObject([
-    { ocultaDeTuLista: true, avisosSilenciados: false },
+    { oculta: true, avisosSilenciados: false },
   ]);
 });

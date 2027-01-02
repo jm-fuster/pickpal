@@ -5,9 +5,9 @@ import { requireUser } from "./auth";
 import { assertPersonAccess } from "./personShares";
 
 /**
- * «Ocultar de la lista» (1-ene-2027): la persona deja de salir en «Seres
+ * «Ocultar de Seres queridos» (1-ene-2027): la persona deja de salir en «Seres
  * queridos» y pasa a «N fichas ocultas», al final. No borra nada y se deshace.
- * Ver docs/design-system.md · «Ocultar de la lista».
+ * Ver docs/design-system.md · «Ocultar de Seres queridos».
  *
  * Es de cada uno, no de la ficha: en una compartida, que un hermano la oculte
  * no se la quita a los demás. Por eso va en su tabla y no en `people`.
@@ -105,13 +105,37 @@ export async function deleteHiddenPerson(
   if (row) await ctx.db.delete(row._id);
 }
 
+/**
+ * La ficha silenciada desaparece, pero la lista que guardaba sigue compartida:
+ * lo apuntado mientras estaba callada se da por avisado, para que no llegue
+ * todo de golpe al día siguiente.
+ */
+async function forgetMutedBacklog(ctx: MutationCtx, clerkUserId: string, personId: Id<"people">) {
+  const shares = await ctx.db
+    .query("listShares")
+    .withIndex("by_person", (q) => q.eq("personId", personId))
+    .collect();
+  for (const s of shares) {
+    if (s.readerClerkUserId === clerkUserId) await ctx.db.patch(s._id, { notifiedUpTo: Date.now() });
+  }
+}
+
+/** Para `personShares.leave`. */
+export async function deleteHiddenForLeave(ctx: MutationCtx, clerkUserId: string, personId: Id<"people">) {
+  if (await isMuted(ctx, clerkUserId, personId)) await forgetMutedBacklog(ctx, clerkUserId, personId);
+  await deleteHiddenPerson(ctx, clerkUserId, personId);
+}
+
 /** Para `deletePersonCascade`: las filas de todos los que la habían ocultado. */
 export async function deleteHiddenForPerson(ctx: MutationCtx, personId: Id<"people">) {
   const rows = await ctx.db
     .query("hiddenPeople")
     .withIndex("by_person", (q) => q.eq("personId", personId))
     .collect();
-  for (const r of rows) await ctx.db.delete(r._id);
+  for (const r of rows) {
+    if (r.muted) await forgetMutedBacklog(ctx, r.clerkUserId, personId);
+    await ctx.db.delete(r._id);
+  }
 }
 
 /** Para `account.deleteMyAccount`. */

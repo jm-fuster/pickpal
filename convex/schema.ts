@@ -343,7 +343,7 @@ export default defineSchema({
     .index("by_person_and_user", ["personId", "clerkUserId"])
     .index("by_user", ["clerkUserId"]),
 
-  // «Ocultar de la lista» (convex/hiddenPeople.ts): una fila por persona que
+  // «Ocultar de Seres queridos» (convex/hiddenPeople.ts): una fila por persona que
   // ocultó esa ficha de sus «Seres queridos». Por usuario, porque en una ficha
   // compartida cada uno decide la suya. `muted`: tampoco quiere avisos sobre
   // ella. Se borra al volver a mostrarla, al desligarse, con la ficha y con la

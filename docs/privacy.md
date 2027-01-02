@@ -6,7 +6,7 @@
 
 > **Bloqueo resuelto (20-sep-2026):** `pickpal@jorgemolinafuster.com` ya entrega, vía Cloudflare Email Routing sobre el apex `jorgemolinafuster.com` (3 MX de Cloudflare + `v=spf1 include:_spf.mx.cloudflare.net ~all`, reenvío a buzón personal). Comprobado con un envío real desde fuera del dominio. El subdominio `pickpal.jorgemolinafuster.com` sigue siendo un CNAME a Vercel y **no puede** recibir correo; no intentes ponerle MX.
 
-Última actualización: `21 de diciembre de 2026`
+Última actualización: `2 de enero de 2027`
 
 > Cuando se publique la app, este contenido debe servirse en `/privacy` (p. ej. `src/app/(legal)/privacy/page.tsx`) y enlazarse desde el footer y desde la pantalla de registro.
 
@@ -113,12 +113,11 @@ de la propia app, no un tercero pasivo.
   decisión que no tomó él. Ver §6.
 - **Base legal:** ejecución de contrato — es una funcionalidad que el usuario
   activa explícitamente, no un tratamiento por defecto.
-- **Ocultar de la lista (desde el 1-ene-2027):** de cada ficha, tuya o
+- **Ocultar de Seres queridos (desde el 1-ene-2027):** de cada ficha, tuya o
   compartida, se guarda si la has ocultado y si has silenciado sus avisos
   (`hiddenPeople`). Es una preferencia tuya: no la ve nadie más, sale en tu
   exportación y se borra al volver a mostrarla, al desligarte, con la ficha y
-  con la cuenta. Sin aviso de §11: no hay proveedor ni finalidad nuevos, y
-  quién ve qué no cambia.
+  con la cuenta.
 - **Avisos por correo (desde el 16-oct-2026):** quien recibe el acceso recibe
   también los avisos de las fechas de esa ficha si tiene activados los suyos,
   con sus antelaciones y en el mismo correo del día que los de sus fichas

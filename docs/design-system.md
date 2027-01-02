@@ -2224,18 +2224,19 @@ La Agenda y «Seres queridos» pasan a ser una sola pantalla, `/seres-queridos`,
 - **Código borrado:** `src/app/(app)/agenda/`, `UpcomingDateCard` y `DateGroupedList`. `GiftAskCard` pasa de `components/dashboard/` a `components/people/`, y la carpeta `dashboard` desaparece.
 - **En el Figma: pendiente.** `Screens & prototype` sigue con las pantallas de Agenda y la rejilla de fichas, `Person Card` con cuatro líneas, `Upcoming Date Card` como componente vivo, y el menú con cuatro secciones. Las capturas `agenda-*` del README también son de la pantalla vieja.
 
-### Ocultar de la lista (1-ene-2027)
+### Ocultar de Seres queridos (1-ene-2027)
 
 Para sacar a alguien de «Seres queridos» sin borrar su ficha: un ex, alguien con quien ya no hay trato, una ficha compartida que no te toca. Hasta ahora solo se podía borrar o desligarse.
 
-- **Dónde:** en el «⋯» de la ficha, «Ocultar de la lista», en su propio grupo entre editar y eliminar. No está en la fila: la lista no tiene menús, y ocultar se hace pocas veces.
-- **El diálogo (`HidePersonDialog`) pregunta una sola cosa:** «Silenciar también sus avisos», con un `Switch`. Nace **apagado**: quien solo quiere ordenar la lista no debe perderse un cumpleaños sin saberlo. La línea de debajo dice qué pasa en cada posición; apagado, remite a Ajustes y no promete avisos que quizá no tenga encendidos. En una ficha que te han compartido añade que los demás la seguirán viendo igual.
-- **Al ocultarla** se vuelve a la lista, con un aviso que lo confirma y «Deshacer».
-- **En la lista (`HiddenPeople`):** al final, «N fichas ocultas», plegado. Abierto, las mismas filas que arriba (`PersonCard`) con «Mostrar» en lugar de cómo va el regalo (`trailing`), y una campana tachada si sus avisos están silenciados. Nunca llevan el anillo de fecha cercana. La fila sigue abriendo la ficha. Al pulsar «Mostrar», el foco pasa a «N fichas ocultas» o, si era la última, a su fila en la lista. Cada vez que la sección vuelve a salir, sale plegada.
+- **Dónde:** en el «⋯» de la ficha, «Ocultar de Seres queridos», en su propio grupo entre editar y eliminar. No está en la fila: la lista no tiene menús, y ocultar se hace pocas veces.
+- **El diálogo (`HidePersonDialog`) pregunta una sola cosa:** «Silenciar también sus avisos», con un `Switch`. Nace **apagado**: quien solo quiere ordenar la lista no debe perderse un cumpleaños sin saberlo. La línea de debajo, «Los de sus fechas, su lista y sus regalos.», no cambia al pulsarlo: dice cuáles son sin prometer avisos que quizá no tenga encendidos. En una ficha que te han compartido añade que los demás la seguirán viendo igual.
+- **Cómo se nombra:** «Seres queridos» y «ficha», nunca «tu lista», que en la app es «Mi lista».
+- **Al ocultarla** se vuelve a la lista, con «Has ocultado a {nombre}» y «Deshacer» durante 6 s. Si mientras guardaba se ha abierto otra ficha, no se sale de ella.
+- **En la lista (`HiddenPeople`):** al final, «N fichas ocultas», plegado. Abierto, las mismas filas que arriba (`PersonCard`) con «Mostrar» en lugar de cómo va el regalo (`trailing`), y una campana tachada si sus avisos están silenciados. Nunca llevan el anillo de fecha cercana. La fila sigue abriendo la ficha. Al pulsar «Mostrar», el foco pasa a «N fichas ocultas» o, si era la última, a su fila en la lista. Sin ninguna oculta la sección se desmonta: la próxima que ocultes sale plegada. Al abrirla, la página baja hasta ella, y por debajo de `xl` lleva `pb-20` para que un aviso no tape el botón. Si estaba silenciada, el aviso al mostrarla añade «Sus avisos ya no están silenciados.».
 - **El buscador también encuentra a las ocultas,** bajo la lista y ya abiertas: buscar a alguien y no encontrarlo parecería que se ha borrado. El buscador sale según cuántas personas hay a la vista, sin contar las ocultas.
-- **En su ficha,** una línea bajo la cabecera dice que no sale en la lista (y si está silenciada), con «Volver a mostrar». En el «⋯», además, «Silenciar sus avisos» o «Activar sus avisos», sin tener que mostrarla.
+- **En su ficha,** una línea bajo la cabecera, «Ficha oculta.» o «Ficha oculta y avisos silenciados.», con «Volver a mostrar» (`outline sm`). En el «⋯», además, «Silenciar sus avisos» o «Activar sus avisos», sin tener que mostrarla.
 - **«Compartir fichas» no las incluye,** porque las marca todas de entrada. Una oculta se comparte desde su ficha.
-- **Qué se silencia:** recordatorios de fechas y novedades de su lista (correo y móvil), regalos a medias (móvil), «¿Qué le regalaste?» y «Ya ha nacido» encima de la lista. Ver [`email-notifications.md`](email-notifications.md) · «Silenciar a una persona».
+- **Qué se silencia:** recordatorios de fechas y novedades de su lista (correo y móvil), regalos a medias (móvil) y, encima de la lista, «¿Qué le regalaste?», «Ya ha nacido» y la ficha que te acaban de compartir. Ver [`email-notifications.md`](email-notifications.md) · «Silenciar a una persona».
 - **Qué no cambia:** «Lo que vas a regalar» (es lo que tú te has comprometido a regalar) y los selectores de persona de «Mi lista», donde sigue saliendo.
 - **En el Figma: pendiente.** No hay tokens nuevos.
 
@@ -2268,7 +2269,7 @@ Se probó en el Playground del Figma (sección `Playground · Person profile · 
 - **Fila de evento**: el nombre y, debajo, «24 jun · 30 – 60 €». El presupuesto con el formato de la Agenda.
 - **Los datos de la persona se leen como texto**: filas etiqueta–valor sin bordes ni botones por campo; los vacíos no ocupan fila. Cómo se editan, en «Una forma por acción», justo debajo. (Hasta el 14-oct-2026 cada dato vacío era su propio botón «Añadir talla de zapato» y los chips llevaban un «Editar» cada uno: tres formas distintas de editar en la misma card.)
 - **«Su cumpleaños: …» en la lista** solo sale si la ficha aún no tiene esa fecha.
-- **Cabecera** (`PersonHeader`): avatar 64 px en móvil y 96 desde `sm`, el nombre como `h1` en serif y la relación como texto debajo, y un «⋯» con «Compartir la ficha», «Editar nombre y foto» y «Eliminar a {nombre}» (solo quien la creó). Ya no hay campo sin borde en el nombre ni `Select` sin borde en la relación: se edita como los demás bloques.
+- **Cabecera** (`PersonHeader`): avatar 64 px en móvil y 96 desde `sm`, el nombre como `h1` en serif y la relación como texto debajo, y un «⋯» con «Compartir la ficha», «Editar nombre y foto», «Ocultar de Seres queridos» y «Eliminar a {nombre}» (solo quien la creó). Ya no hay campo sin borde en el nombre ni `Select` sin borde en la relación: se edita como los demás bloques.
 
 ### Ficha: una ocasión cada vez (12-dic-2026)
 
@@ -2496,7 +2497,8 @@ Set único: [`lucide-react`](https://lucide.dev). Stroke 2 (default), tamaño `s
 
 Iconos en uso:
 - `CalendarDays` — botón que abre el selector del cumpleaños en móvil (`PersonForm`). Era también el icono de la Agenda y de «Eventos», que ya no existen.
-- ~~`Bell`~~ — campanita de notificaciones. **No se usa** desde el 13-dic-2026 (eca9dbd).
+- `Bell` / `BellOff` — activar o silenciar los avisos de una ficha oculta, y `BellOff` en su fila. Hasta el 13-dic-2026 `Bell` era la campanita de notificaciones (eca9dbd).
+- `Eye` / `EyeOff` — mostrar u ocultar una ficha; `EyeOff` también en la línea de su ficha y en el vacío de todas ocultas.
 - ~~`Menu`~~ — hamburguesa del menú móvil. **No se usa** desde el 8-dic-2026, con la barra inferior (a2c6f24).
 - `Plus` — crear nueva entidad.
 - ~~`Sparkles`~~ — **no se usa** desde el 2-nov-2026 (cb503e3); el botón "Ideas de regalo" usa `Gift` (ver regla más abajo).
@@ -2609,12 +2611,13 @@ Componente compartido: `src/components/layout/EmptyState.tsx`. Usado en [`src/ap
 - **El CTA debe ir al destino más directo**: el vacío de «Seres queridos» sin personas lleva a `/seres-queridos/new`, al formulario, sin paso intermedio.
 - **Empty states contextuales**: cuando hay más de una razón posible para que algo esté vacío, distinguir cuál aplica y adaptar mensaje + CTA. No mostrar siempre el mismo empty state genérico.
 
-**Seres queridos — dos variantes** (`src/app/(app)/seres-queridos/page.tsx`):
+**Seres queridos — tres variantes** (`src/app/(app)/seres-queridos/page.tsx`):
 
 | Situación | Icono | Título | CTA |
 |---|---|---|---|
 | Sin personas (`people.length === 0`) | `Notebook` | "Una libreta en blanco" | "Añadir la primera persona" → `/seres-queridos/new` |
 | Hay personas pero el buscador no encuentra a ninguna | — | — (solo `description`, `compact`) | Sin CTA — «Nadie con ese nombre.» |
+| Todas las fichas están ocultas | `EyeOff` | — (solo `description`, `compact`) | Sin CTA — «Has ocultado todas las fichas.» |
 
 Los dos vacíos de la Agenda («Aún no hay nadie» y «Todo tranquilo», con `Coffee`) desaparecieron con ella el 12-dic-2026. «Todo tranquilo» era la pantalla de entrada mandando a la otra pestaña; ahora quien no tiene fechas cerca ve igualmente a su gente.
 

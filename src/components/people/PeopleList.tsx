@@ -141,13 +141,15 @@ export function PeopleList({
   // «3 ideas» en la fila: cuántas ideas guardadas tiene la próxima fecha de
   // cada uno. Las 100 fechas más cercanas, el tope de la consulta; ordenadas
   // por id para que la suscripción no cambie si solo cambia el orden.
+  // De todas, también las ocultas: si no, ocultar o mostrar cambiaría la consulta
+  // y los botones de todas las filas se irían hasta que contestara.
   const dateIds = useMemo(
     () =>
-      rows
+      allRows
         ?.flatMap((r) => (r.next ? [r.next.dateId] : []))
         .slice(0, 100)
         .sort(),
-    [rows],
+    [allRows],
   );
   const ideaCounts = useQuery(api.savedIdeas.countsByDate, ready && dateIds ? { dateIds } : "skip");
   const ideasByDate = useMemo(
@@ -164,6 +166,9 @@ export function PeopleList({
   );
 
   const showSearch = (rows?.length ?? 0) >= SEARCH_MIN_PEOPLE;
+  // Se vacía al irse el buscador: si no, al volver a mostrar a alguien
+  // reaparecía con el texto de antes y tapaba a los demás.
+  if (rows && !showSearch && query) setQuery("");
   // Sin buscador no filtra: si se borran personas con algo escrito, no se
   // queda un filtro invisible.
   const needle = showSearch ? fold(query.trim()) : "";
@@ -282,7 +287,7 @@ export function PeopleList({
               ))}
             </ul>
           ) : rows.length === 0 ? (
-            <EmptyState compact icon={EyeOff} description="Has ocultado a todas las personas de tu lista." />
+            <EmptyState compact icon={EyeOff} description="Has ocultado todas las fichas." />
           ) : hiddenRows.length === 0 ? (
             <EmptyState compact description="Nadie con ese nombre." />
           ) : null}
