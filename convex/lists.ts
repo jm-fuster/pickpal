@@ -1219,33 +1219,38 @@ export const removeItem = mutation({
 });
 
 /**
- * Primer paso para poner foto a un elemento: una dirección de subida de un
- * solo uso. Gasta cupo aquí, antes de que el navegador suba nada, porque es
- * lo que ocupa almacenamiento. No apunta la foto a ningún elemento: eso lo
+ * Primer paso para poner foto a un elemento: una dirección de subida temporal.
+ * Gasta cupo aquí, antes de que el navegador suba nada, porque es lo que ocupa
+ * almacenamiento. No apunta la foto a ningún elemento: eso lo
  * hace `setItemPhoto`, que es quien comprueba el archivo.
  */
 export const generatePhotoUploadUrl = mutation({
   args: {},
   handler: async (ctx) => {
     const clerkUserId = await requireUser(ctx);
-    await checkAndIncrement(
-      ctx,
-      clerkUserId,
-      "list_photo_upload",
-      PHOTO_UPLOAD_DAILY_LIMIT,
-    );
-    // La dirección de subida no admite tope de tamaño. Lo que no podrá ser
-    // foto (demasiado grande o de otro tipo) se borra a los 15 minutos, sin
-    // esperar al barrido de huérfanas del día siguiente, y otra vez cuando la
-    // dirección ya ha caducado: si no, lo subido a partir del minuto 16 se
-    // quedaba hasta el barrido, uno o dos días.
-    const after = Date.now() - 1000;
-    for (const delay of UPLOAD_CHECK_DELAYS_MS) {
-      await ctx.scheduler.runAfter(delay, internal.lists.dropUnusableUploads, { after });
-    }
-    return await ctx.storage.generateUploadUrl();
+    return await createPhotoUploadFor(ctx, clerkUserId);
   },
 });
+
+/** Lo de arriba sin sesión: lo usa también la API con clave (convex/apiAccess.ts). */
+export async function createPhotoUploadFor(ctx: MutationCtx, clerkUserId: string): Promise<string> {
+  await checkAndIncrement(
+    ctx,
+    clerkUserId,
+    "list_photo_upload",
+    PHOTO_UPLOAD_DAILY_LIMIT,
+  );
+  // La dirección de subida no admite tope de tamaño. Lo que no podrá ser
+  // foto (demasiado grande o de otro tipo) se borra a los 15 minutos, sin
+  // esperar al barrido de huérfanas del día siguiente, y otra vez cuando la
+  // dirección ya ha caducado: si no, lo subido a partir del minuto 16 se
+  // quedaba hasta el barrido, uno o dos días.
+  const after = Date.now() - 1000;
+  for (const delay of UPLOAD_CHECK_DELAYS_MS) {
+    await ctx.scheduler.runAfter(delay, internal.lists.dropUnusableUploads, { after });
+  }
+  return await ctx.storage.generateUploadUrl();
+}
 
 // La dirección de subida de Convex dura alrededor de una hora: la segunda
 // comprobación va con margen después.
@@ -1292,7 +1297,8 @@ export const dropUnusableUploads = internalMutation({
  * apuntó al recibirlo: el tipo declarado tiene que ser JPG, PNG o WebP y el
  * tamaño real de como mucho 1,5 MB. Quitar los EXIF (el GPS) es cosa del
  * navegador, que vuelve a codificar la imagen antes de subirla; aquí no se
- * puede comprobar.
+ * puede comprobar. Las que llegan por MCP las limpia antes la HTTP action
+ * (convex/photoMetadata.ts).
  *
  * Un archivo que ya es la foto de otro elemento o de una idea guardada no
  * vale: compartirlo haría que quitar la foto de uno borrase la del otro, y la
@@ -1310,16 +1316,26 @@ export const setItemPhoto = mutation({
   args: { id: v.id("listItems"), storageId: v.id("_storage") },
   handler: async (ctx, { id, storageId }) => {
     const clerkUserId = await requireUser(ctx);
-    const item = await assertOwnItem(ctx, id, clerkUserId);
-    if (item.photoStorageId === storageId) return;
-    if (!(await isUsablePhoto(ctx, storageId))) {
-      throw new ConvexError(PHOTO_REJECTED);
-    }
-
-    if (item.photoStorageId) await deleteFileIfExists(ctx, item.photoStorageId);
-    await ctx.db.patch(id, { photoStorageId: storageId });
+    await setItemPhotoFor(ctx, clerkUserId, id, storageId);
   },
 });
+
+/** Lo de arriba sin sesión: lo usa también la API con clave (convex/apiAccess.ts). */
+export async function setItemPhotoFor(
+  ctx: MutationCtx,
+  clerkUserId: string,
+  id: Id<"listItems">,
+  storageId: Id<"_storage">,
+) {
+  const item = await assertOwnItem(ctx, id, clerkUserId);
+  if (item.photoStorageId === storageId) return;
+  if (!(await isUsablePhoto(ctx, storageId))) {
+    throw new ConvexError(PHOTO_REJECTED);
+  }
+
+  if (item.photoStorageId) await deleteFileIfExists(ctx, item.photoStorageId);
+  await ctx.db.patch(id, { photoStorageId: storageId });
+}
 
 /** Quita la foto de un elemento y borra el archivo. Tampoco pone `editedAt`. */
 export const removeItemPhoto = mutation({

@@ -11,10 +11,11 @@ de IA conectado por MCP que la rellena por ti. Decisiones de seguridad en
 ## Alcance
 
 Solo «Mi lista» y las listas a cargo, y solo sus elementos: título, enlace,
-nota, precio aproximado y «lo que más ilusión te haría». La API **no** llega a
-los seres queridos ni a sus fechas, notas o alergias, ni a quién lee la lista,
-ni a lo que han marcado otros, ni a la nota o el cumpleaños de la lista, ni a
-las fotos (se ven por `photoUrl`, pero no se suben por aquí).
+nota, precio aproximado, foto y «lo que más ilusión te haría». La API **no**
+llega a los seres queridos ni a sus fechas, notas o alergias, ni a quién lee la
+lista, ni a lo que han marcado otros, ni a la nota o el cumpleaños de la lista.
+Las fotos se ven por `photoUrl` en los dos sitios, pero solo se ponen por MCP
+(ver «Poner una foto»); REST no tiene ruta para subirlas.
 
 ## Claves
 
@@ -75,12 +76,40 @@ Herramientas (solo salen las que permite la clave):
 | `get_items` | `list:read` | Elementos de una lista, en su orden |
 | `add_items` | `list:write` | Apunta de 1 a 100; varios van todos o ninguno |
 | `update_item` | `list:write` | Cambia campos sueltos; `null` quita enlace, nota o precio; `favorite` |
+| `create_photo_upload` | `list:write` | Dirección temporal para subir la foto de un elemento |
+| `set_item_photo` | `list:write` | Pone la foto subida; si ya tenía una, la cambia |
 | `delete_item` | `list:delete` | Borra; `reason: "got"` es «Ya lo tengo» |
 
 `list` es `"own"` (la tuya) o el id de una lista a cargo, y se puede omitir si
 la clave cubre una sola lista. Un ejemplo de lo que se le puede pedir al
 asistente: «Esta es mi lista de deseos de Amazon: [pegada]. Pásala a mi lista
 de PickPal con enlace y precio, sin repetir lo que ya tenga.»
+
+### Poner una foto
+
+Son tres pasos, porque un asistente no puede mandar una foto dentro de una
+llamada de MCP (tendría que escribirla entera en base64):
+
+1. `create_photo_upload` con el `itemId` → `{ uploadUrl, method,
+   contentTypes, maxBytes, maxSidePixels }`.
+2. Mandar el archivo tal cual a `uploadUrl`, con su `Content-Type` (sin él no
+   vale). La dirección dura alrededor de una hora y no lleva la clave. Responde
+   `{"storageId": "…"}`.
+
+   ```bash
+   curl -sS -X POST -H 'Content-Type: image/jpeg' --data-binary @foto.jpg '<uploadUrl>'
+   ```
+3. `set_item_photo` con el `itemId` y ese `storageId` → el elemento, con su `photoUrl`.
+
+JPG, PNG o WebP (sin animar) de como mucho 1,5 MB y 4096 px por lado. PickPal
+le quita al archivo la ubicación y los demás metadatos, pero no lo reduce: si
+se pasa, lo encoge antes el asistente (con 1200 px por el lado largo sobra). Un
+`storageId` vale una vez.
+
+El paso 2 lo da el asistente, así que tiene que poder mandar un archivo por
+HTTP: Claude Code y los que tienen terminal pueden; uno que solo sepa llamar a
+herramientas, no. PickPal no descarga la imagen de un enlace, a propósito
+(`security.md` §13).
 
 ## REST
 
@@ -123,4 +152,5 @@ claves y lo que haga en la app:
   fallan. Conectarse al MCP (`initialize`, `ping`, `tools/list`) no cuenta.
 - 100 elementos apuntados de uno en uno (`create_list_item`).
 - 5 lotes de varios elementos (`import_list`), de hasta 100 cada uno.
+- 30 subidas de fotos (`list_photo_upload`), una por `create_photo_upload`.
 - 100 elementos por lista y 5 «lo que más ilusión te haría».

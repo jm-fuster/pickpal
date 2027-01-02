@@ -16,7 +16,7 @@ const PREP_ERRORS = {
 
 /**
  * Subir la foto de un elemento: se prepara en el navegador (src/lib/photoPrep.ts),
- * se sube a la URL de un solo uso que da Convex y se asocia al elemento, que
+ * se sube a la URL temporal que da Convex y se asocia al elemento, que
  * comprueba tipo y tamaño en el servidor.
  */
 export function usePhotoUpload() {

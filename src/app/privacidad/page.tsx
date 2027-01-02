@@ -366,9 +366,11 @@ export default function PrivacyPage() {
             También puedes dejar una nota para todos los que la leen y tu
             cumpleaños (día y mes, sin año). Las fotos se reducen en tu
             navegador antes de subirlas, y al hacerlo pierden los datos que
-            lleva el archivo, como la ubicación donde se hicieron; se guardan en
-            Convex y se borran al quitarlas, al borrar la cosa o al cerrar tu
-            cuenta. Si traes una lista pegada de
+            lleva el archivo, como la ubicación donde se hicieron; si la foto la
+            pone una app con una clave tuya, esos datos los quita PickPal antes
+            de ponerla, y lo que esa app suba y no llegue a poner se borra en
+            unos días. Se guardan en Convex y se borran al quitarlas, al borrar
+            la cosa o al cerrar tu cuenta. Si traes una lista pegada de
             otra app, de una nota o de un mensaje, se lee en tu navegador: a
             PickPal solo llega lo que eliges apuntar. Solo la ven las
             personas con cuenta en PickPal a las que tú invitas, hasta un

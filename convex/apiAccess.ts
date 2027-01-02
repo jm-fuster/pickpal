@@ -3,14 +3,18 @@ import { internalMutation, internalQuery, MutationCtx, QueryCtx } from "./_gener
 import type { Doc, Id } from "./_generated/dataModel";
 import { checkAndIncrement } from "./rateLimit";
 import type { ApiScope } from "./apiKeys";
+import { isPhotoInUse } from "./ideaPhotos";
 import {
   addItemFor,
+  createPhotoUploadFor,
   importItemsFor,
   myItemsFor,
   removeItemFor,
   setFavoriteFor,
+  setItemPhotoFor,
   updateItemFor,
 } from "./lists";
+import { isAllowedListPhoto } from "./validators";
 
 /**
  * Lo que puede hacer una clave de API (convex/apiKeys.ts). Solo lo llama la
@@ -44,6 +48,10 @@ export const API_REQUEST_DAILY_LIMIT = 1000;
 const LAST_USED_GRANULARITY_MS = 60 * 1000;
 const LIST_NOT_FOUND = "Lista no encontrada.";
 const ITEM_NOT_FOUND = "Elemento no encontrado.";
+const UPLOAD_NOT_FOUND =
+  "No hay ninguna foto recién subida con ese storageId. Pide otra dirección de subida y vuelve a subirla.";
+const UPLOAD_REJECTED =
+  "Esa foto no vale: súbela con la cabecera Content-Type image/jpeg, image/png o image/webp, y de como mucho 1,5 MB.";
 
 export type ApiErrorCode = "unauthorized" | "forbidden" | "not_found";
 
@@ -183,6 +191,14 @@ function itemOut(i: OwnerItemView) {
   };
 }
 
+/** El elemento como queda después de un cambio. */
+async function itemAfter(ctx: MutationCtx, key: Doc<"apiKeys">, item: Doc<"listItems">) {
+  const items = await myItemsFor(ctx, key.clerkUserId, item.managedListId);
+  const updated = items.find((i) => i._id === item._id);
+  if (!updated) throw apiError("not_found", ITEM_NOT_FOUND);
+  return itemOut(updated);
+}
+
 const itemInput = v.object({
   title: v.string(),
   url: v.optional(v.string()),
@@ -276,10 +292,88 @@ export const updateItem = internalMutation({
     if (patch.favorite !== undefined) {
       await setFavoriteFor(ctx, key.clerkUserId, item._id, patch.favorite);
     }
-    const items = await myItemsFor(ctx, key.clerkUserId, item.managedListId);
-    const updated = items.find((i) => i._id === item._id);
-    if (!updated) throw apiError("not_found", ITEM_NOT_FOUND);
-    return itemOut(updated);
+    return itemAfter(ctx, key, item);
+  },
+});
+
+/**
+ * Primer paso para poner una foto: la misma dirección de subida que usa la
+ * app, con su cupo (`list_photo_upload`). Pide ya el elemento para
+ * que un id malo falle aquí, antes de gastar cupo y de subir nada.
+ */
+export const createPhotoUpload = internalMutation({
+  args: { tokenHash: v.string(), itemId: v.string() },
+  handler: async (ctx, { tokenHash, itemId }) => {
+    const key = await authorize(ctx, tokenHash, "list:write");
+    await resolveItem(ctx, key, itemId);
+    return { uploadUrl: await createPhotoUploadFor(ctx, key.clerkUserId) };
+  },
+});
+
+/**
+ * Un archivo recién subido que todavía no es la foto de nada. Mismo error si el
+ * id está mal, si no existe o si ya está en uso (puede ser la foto de otra
+ * persona).
+ */
+async function resolveUpload(ctx: QueryCtx | MutationCtx, storageId: string) {
+  const id = ctx.db.system.normalizeId("_storage", storageId);
+  const upload = id ? await ctx.db.system.get("_storage", id) : null;
+  if (!upload || (await isPhotoInUse(ctx, upload._id))) throw new ConvexError(UPLOAD_NOT_FOUND);
+  return upload;
+}
+
+/**
+ * ¿Se puede leer este archivo para ponerlo de foto? Va antes de que la capa
+ * HTTP lo abra. Pide el mismo tipo declarado y el mismo tamaño que la app,
+ * aunque el tipo de verdad lo saca luego `cleanPhoto` de los bytes: lo que no
+ * los cumple lo puede borrar `lists.dropUnusableUploads` en cualquier momento,
+ * y aceptarlo aquí haría que fallara solo a veces.
+ */
+export const checkPhotoUpload = internalQuery({
+  args: { tokenHash: v.string(), itemId: v.string(), storageId: v.string() },
+  handler: async (ctx, { tokenHash, itemId, storageId }) => {
+    const key = await authorize(ctx, tokenHash, "list:write");
+    await resolveItem(ctx, key, itemId);
+    const upload = await resolveUpload(ctx, storageId);
+    if (!isAllowedListPhoto(upload)) throw new ConvexError(UPLOAD_REJECTED);
+    return upload._id;
+  },
+});
+
+/**
+ * Pone la foto ya limpia (`photoId`) por el mismo núcleo que la app y borra el
+ * archivo que se subió (`uploadId`), que puede llevar la ubicación. Vuelve a
+ * mirar que siga ahí: de dos llamadas a la vez con el mismo, solo pasa una. Si
+ * falla no cambia nada, y lo que sobre lo recoge `lists.sweepOrphanPhotos`.
+ */
+export const setItemPhoto = internalMutation({
+  args: {
+    tokenHash: v.string(),
+    itemId: v.string(),
+    uploadId: v.id("_storage"),
+    photoId: v.id("_storage"),
+  },
+  handler: async (ctx, { tokenHash, itemId, uploadId, photoId }) => {
+    const key = await authorize(ctx, tokenHash, "list:write");
+    const item = await resolveItem(ctx, key, itemId);
+    await resolveUpload(ctx, uploadId);
+    await setItemPhotoFor(ctx, key.clerkUserId, item._id, photoId);
+    await ctx.storage.delete(uploadId);
+    return itemAfter(ctx, key, item);
+  },
+});
+
+/**
+ * Borra una subida que `cleanPhoto` ha rechazado, sin esperar al barrido:
+ * puede llevar la ubicación y ya se sabe que no va a ser foto de nada.
+ */
+export const discardPhotoUpload = internalMutation({
+  args: { tokenHash: v.string(), uploadId: v.id("_storage") },
+  handler: async (ctx, { tokenHash, uploadId }) => {
+    await authorize(ctx, tokenHash, "list:write");
+    await resolveUpload(ctx, uploadId);
+    await ctx.storage.delete(uploadId);
+    return null;
   },
 });
 

@@ -33,6 +33,7 @@ pickpal/
 │   ├── apiKeys.ts                   # claves de API de grano fino: crear, ver, revocar
 │   ├── apiAccess.ts                 # internal: lo que puede hacer una clave (por hash)
 │   ├── publicApi.ts                 # HTTP actions: API REST /api/v1/* y servidor MCP /mcp
+│   ├── photoMetadata.ts             # quita GPS y metadatos a las fotos que llegan por MCP
 │   ├── http.ts                      # rutas HTTP de Convex: /baja, la API y el MCP
 │   ├── policyNotice.ts              # aviso por email de cambios en la política, internal y a mano
 │   ├── notifications.ts             # internal: qué eventos tocan por email hoy
